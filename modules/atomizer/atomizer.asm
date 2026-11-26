@@ -585,9 +585,7 @@ amqdone:
         move    x:(r7+$21),x0
         move    x0,x:(r7+$49)
 amqpair:
-        move    r7,a
-        add     #$20,a
-        move    a1,r4
+        lua     (r7+$20),r4             ; T12 (+$48 is past lua's -64..63: trap-lua)
         nop
         nop
         bsr     amsafe
