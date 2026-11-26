@@ -104,7 +104,7 @@ amgclr:
         move    a1,x0
         move    x0,x:(r7+$38)           ; MODE << 16
         clr     b
-        move    #>$010000,y0
+        move    #$1,y0
         move    x0,a
         tst     a
         teq     y0,b                    ; AUTO's choice: POST in DDEN, else RCYC
@@ -132,7 +132,7 @@ amlaysame:
         move    x:(r7+$01),a
         tst     a
         beq     amrun
-        sub     #>$1,a
+        sub     #$1,a
         move    a,x:(r7+$01)
         move    a,b
         asl     #$8,a,a
@@ -186,7 +186,7 @@ amrun:
         move    a,x:(r7+$55)            ; live, and captured
         move    x:(r6+4),a
         and     #>$7f0000,a
-        move    #>$7f0000,x0
+        move    #$7f,x0
         cmp     x0,a
         beq     amrsdone                ; FREZ 127: the ring keeps what it holds
         move    #>15779,a
@@ -198,7 +198,7 @@ amrun:
         move    x0,x:(r7+$39)           ; the ring's length N
         move    #>7587,a
         move    x:(r7+$34),b
-        move    #>$020000,x0
+        move    #$2,x0
         cmp     x0,b
         move    #>3793,x0
         teq     x0,a
@@ -230,13 +230,13 @@ amrun:
         clr     a
         move    a,y:(r5)
         move    x:(r7+$34),b
-        move    #>$020000,x0
+        move    #$2,x0
         cmp     x0,b
         bne     amrsadv
         move    a,y:(r5+n5)
 amrsadv:
         move    x:(r7+$50),a
-        add     #>$1,a
+        add     #$1,a
         move    x:(r7+$52),x0
         cmp     x0,a
         move    #0,x0
@@ -251,7 +251,7 @@ amrsnx:
         nop
         move    y1,y:(r4)
         move    x:(r7+$04),a
-        add     #>$1,a
+        add     #$1,a
         move    x:(r7+$39),x0
         cmp     x0,a
         move    #0,x0
@@ -360,7 +360,7 @@ amlhalf:
 amdsync:
         move    x0,a
         asr     #$4,a,a
-        add     #>$8,a                  ; TIME's half-ticks at +8
+        add     #$8,a                  ; TIME's half-ticks at +8
         move    a1,n5
         move    x:(r7+$46),r5
         nop
@@ -423,7 +423,7 @@ amdset:
         mpy     y0,x0,a                 ; a0 = 58 P^2
         asr     #$b,a,a                 ; 29 P^2 >> 10
         move    a0,b
-        add     #>$5,b
+        add     #$5,b
         move    b1,x0                   ; the phase step per sample
         move    n7,y0
         mpy     y0,x0,a
@@ -432,7 +432,7 @@ amdset:
         move    x:(r7+$0e),a
         add     x0,a
         move    a1,y1                   ; phase
-        move    #>$400000,x0
+        move    #$40,x0
         sub     x0,a
         move    a1,x1                   ; phase - 2^22
         tst     a
@@ -464,7 +464,7 @@ amdset:
         asr     #$7,b,b
         move    b1,x0
         move    x0,b
-        sub     #>12,b
+        sub     #$c,b
         asl     #$8,b,b
         move    b1,x0
         move    x0,x:(r7+$3f)           ; s, Q8
@@ -486,19 +486,19 @@ amdset:
         move    #>$3,x0
         move    x0,x:(r7+$27)           ; shift: w = 8 m Kf
         move    x:(r7+$38),a
-        move    #>$010000,x0
+        move    #$1,x0
         cmp     x0,a
         blt     amqden
         beq     amqlfo
-        move    #>$030000,x0
+        move    #$3,x0
         cmp     x0,a
         blt     amqrev
         beq     amqpch
-        move    #>$050000,x0
+        move    #$5,x0
         cmp     x0,a
         blt     amqrnd
         beq     amqdtn
-        move    #>$070000,x0
+        move    #$7,x0
         cmp     x0,a
         blt     amqplf
         bra     amqpdn
@@ -577,7 +577,7 @@ amqpdn:                                 ; PITCH + DENS
         bsr     amdens
 amqdone:
         move    x:(r7+$38),a
-        move    #>$050000,x0
+        move    #$5,x0
         cmp     x0,a
         beq     amqpair                 ; PDTN keeps B
         move    x:(r7+$20),x0
@@ -586,7 +586,7 @@ amqdone:
         move    x0,x:(r7+$49)
 amqpair:
         move    r7,a
-        add     #>$20,a
+        add     #$20,a
         move    a1,r4
         nop
         nop
@@ -609,7 +609,7 @@ amqpair:
         and     #>$007f00,a
         asr     #$8,a,a
         move    a1,x0                   ; TONE 0..127
-        add     #>$2,a
+        add     #$2,a
         move    a1,y0
         mpy     y0,x0,a                 ; 2 T (T + 2)
         asl     #$8,a,a                 ; T (T + 2) << 9
@@ -622,14 +622,14 @@ amqpair:
         move    x0,x:(r7+$2d)
         move    x:(r6+5),a
         and     #>$7f0000,a
-        move    #>$7f0000,x0
+        move    #$7f,x0
         cmp     x0,a
         bne     ammix
         move    #>$7fffff,a
 ammix:
         asl     a
         move    a,y0                    ; g = min(1, 2m)
-        move    #>$400000,x0
+        move    #$40,x0
         sub     x0,a
         sub     x0,a                    ; 2m - 1
         move    #0,x0
@@ -653,7 +653,7 @@ ammix:
         move    #>$1,x0
         tst     a
         tne     x0,b                    ; 1..126: frozen while quiet
-        move    #>$7f0000,x0
+        move    #$7f,x0
         cmp     x0,a
         move    #>$2,x0
         teq     x0,b                    ; 127: frozen
@@ -677,7 +677,7 @@ ammix:
         move    x1,x:(r7+$35)           ; the envelopes run
         move    #>7587,a                ; the aux: 7,587 words, PING two of 3,793
         move    x:(r7+$34),b
-        move    #>$020000,x0
+        move    #$2,x0
         cmp     x0,b
         move    #>3793,x0
         teq     x0,a
@@ -694,14 +694,14 @@ ammix:
         move    b1,x0                   ; 2L
         move    x:(r7+$3e),a            ; D
         move    x:(r7+$38),b
-        move    #>$050000,y0
+        move    #$5,y0
         cmp     y0,b
         tge     x0,a                    ; the pitched modes: 2L
         move    #>64,x0
         cmp     x0,a
         tlt     x0,a
         move    x:(r7+$52),b
-        sub     #>$2,b
+        sub     #$2,b
         move    b1,x0
         cmp     x0,a
         tgt     x0,a
@@ -764,7 +764,7 @@ ammix:
         move    x0,a
         sub     b,a
         move    a,x1
-        move    #>$040000,y0
+        move    #$4,y0
         mac     x1,y0,b
         move    b,x:(r2+$19)
         move    x:(r2+$1a),b
@@ -780,7 +780,7 @@ ammix:
         move    x:(r2+$03),x0
         tst     a
         teq     x0,b                    ; armed: SYNC and no hold-off
-        sub     #>$1,a
+        sub     #$1,a
         move    #0,x0
         tlt     x0,a
         move    a1,x0
@@ -818,7 +818,7 @@ amonend:
 amfzset:
 ; a grain starts?
         move    x:(r7+$05),a
-        sub     #>$1,a
+        sub     #$1,a
         move    a,x:(r7+$05)
         tst     a
         bgt     amnostart
@@ -849,10 +849,10 @@ amv1off:
         move    x:(r7+$34),a
         tst     a
         beq     amfrc
-        move    #>$010000,x0
+        move    #$1,x0
         cmp     x0,a
         beq     amfpo
-        move    #>$020000,x0
+        move    #$2,x0
         cmp     x0,a
         beq     amfpi
         bra     amfre
@@ -926,16 +926,16 @@ amfre:                                  ; REP .. RPCT: slots of L, live or the c
         tst     a
         bne     amrpgo
         move    x:(r7+$34),a            ; a slot starts
-        move    #>$060000,x0
+        move    #$6,x0
         cmp     x0,a
         beq     amslpct
-        move    #>$030000,x0
+        move    #$3,x0
         cmp     x0,a
         bne     amslpr
         move    x:(r2+$15),a            ; REP: live, then N repeats
         tst     a
         beq     amsllive
-        sub     #>$1,a
+        sub     #$1,a
         move    a1,x0
         move    x0,x:(r2+$15)
         bra     amslrep
@@ -943,7 +943,7 @@ amslpr:
         move    x:(r2+$15),a            ; R1/2, R1/4: a fresh capture every N + 1, else a coin
         tst     a
         beq     amsllive
-        sub     #>$1,a
+        sub     #$1,a
         move    a1,x0
         move    x0,x:(r2+$15)
         bsr     amrand
@@ -953,9 +953,9 @@ amslpr:
         move    x0,x1                   ; u
         move    x:(r7+$34),a
         move    #>$400000,b
-        move    #>$040000,y0
+        move    #$4,y0
         cmp     y0,a
-        move    #>$200000,y0
+        move    #$20,y0
         tne     y0,b                    ; p
         move    x1,a
         sub     b,a                     ; u - p
@@ -994,7 +994,7 @@ amslrep:
 amrpgo:
         move    x:(r2+$13),a
         move    x:(r2+$16),b
-        sub     #>$1,b
+        sub     #$1,b
         sub     a,b
         move    b1,x0                   ; slot - 1 - t
         cmp     x0,a
@@ -1030,7 +1030,7 @@ amrpcap:
         move    x0,y:(r4)               ; capture
 amrpnx:
         move    x:(r2+$13),a
-        add     #>$1,a
+        add     #$1,a
         move    a1,x0
         move    x0,x:(r2+$13)
         move    x:(r2+$05),x0
@@ -1047,7 +1047,7 @@ amfbend:
         nop
         move    x0,y:(r4)
         move    x:(r7+$04),a
-        add     #>$1,a
+        add     #$1,a
         move    x:(r7+$39),x0
         cmp     x0,a
         move    #0,x0
@@ -1094,11 +1094,11 @@ amstart:
         move    a1,x1
         move    x1,x:(r7+$06)           ; the other voice next time
         move    r7,a
-        add     #>$20,a
+        add     #$20,a
         add     y0,a
         move    a1,r5
         move    r7,a
-        add     #>$10,a
+        add     #$10,a
         add     y1,a
         move    a1,r4
         move    x:(r7+$04),a
@@ -1144,7 +1144,7 @@ amvoice:
         move    x:(r7+$00),y0
         add     y0,a
         move    a1,r5                   ; y:(r5) = ring[idx]
-        add     #>$1,b
+        add     #$1,b
         move    x:(r7+$39),y0
         cmp     y0,b
         move    #0,x0
@@ -1212,7 +1212,7 @@ amaddw:
 ; wp2 += 1, wrapped at the aux length
 amadv:
         move    x:(r2+$10),a
-        add     #>$1,a
+        add     #$1,a
         move    x:(r2+$12),x0
         cmp     x0,a
         move    #0,x0
@@ -1309,7 +1309,7 @@ amdens:
         move    a1,x0                   ; 7L/8
         move    x:(r7+$25),a
         cmp     x0,a
-        move    #>$200000,x0
+        move    #$20,x0
         move    x:(r7+$26),b
         tlt     x0,b                    ; overlapped: triangles, two windows never sum past 1
         move    b1,x0
@@ -1335,7 +1335,7 @@ amqsel:
 ampitch:
         clr     a
         move    a,x:(r7+$20)
-        move    #>$200000,x0
+        move    #$20,x0
         move    x0,x:(r7+$26)
         move    x:(r7+$3d),a
         asr     a
@@ -1354,7 +1354,7 @@ amexp:
         add     #>3072,a
         move    a1,x1
         asr     #$8,a,a
-        add     #>16,a
+        add     #$10,a
         move    a1,n5
         move    x:(r7+$46),r5
         move    x1,a
@@ -1395,10 +1395,10 @@ amsfup:
         mpy     y0,x0,b
         move    b1,x0
         move    x0,b
-        add     #>$1,b
+        add     #$1,b
 amsfend:
         move    x:(r4),a
-        add     #>$2,a
+        add     #$2,a
         add     b,a
         move    a1,x0
         move    x0,x:(r4)
@@ -1418,10 +1418,10 @@ amlmax:
         tgt     x0,a
         move    a1,y0                   ; min(ring - 128, 8128)
         move    x:(r7+$38),a            ; (no bls: dsp_asm writes its target absolute)
-        move    #>$020000,x0
+        move    #$2,x0
         cmp     x0,a
         blt     amlmx1                  ; 0, 1: the short ceiling
-        move    #>$040000,x0
+        move    #$4,x0
         cmp     x0,a
         bne     amlmx2                  ; 2, 3, 5, 6, 7 keep ring/2 - 64
 amlmx1:
@@ -1435,15 +1435,15 @@ amdrange:
         move    x:(r7+$3d),x0
         sub     x0,a
         move    x:(r7+$38),b
-        move    #>$020000,y0
+        move    #$2,y0
         cmp     y0,b
         blt     amdr1                   ; 0, 1: span L
-        move    #>$040000,y0
+        move    #$4,y0
         cmp     y0,b
         beq     amdr1                   ; 4: span L
         sub     x0,a                    ; 2, 3, 5, 6, 7: span 2L
 amdr1:
-        sub     #>$4,a
+        sub     #$4,a
         move    #0,x0
         tst     a
         tlt     x0,a
