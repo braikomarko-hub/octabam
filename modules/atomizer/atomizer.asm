@@ -1127,68 +1127,71 @@ amstart:
 
 ; ---- one voice: r4 -> pos inc u du gl gr. No control transfer. ------------------
 amvoice:
+; Scheduled (DSP_AUDIT T25, Yves Rosius's checklist): each load that does not depend on the
+; instruction before it sits between an ALU result and its move, so the move does not wait.
+; Same instructions and operands as before, in another order (verify_ident: identical).
         move    x:(r4+2),x0             ; u
         move    #>$7fffff,a
         sub     x0,a                    ; 1 - u
         cmp     x0,a
         tge     x0,a                    ; m = min(u, 1 - u)
-        move    a,y1
         move    x:(r7+$26),x1           ; Kf
+        move    a,y1
         mpy     y1,x1,a
         move    x:(r7+$27),x0
         asl     x0,a,a                  ; m Kf << shift
+        move    x:(r7+$00),y0
         move    a,x1                    ; w (the move limits at 1)
         move    x:(r4),a                ; pos
         asr     #$9,a,a                 ; idx, 0 .. N-1
+        move    #0,x0
         move    a1,b
-        move    x:(r7+$00),y0
         add     y0,a
+        move    x:(r7+$39),y0
         move    a1,r5                   ; y:(r5) = ring[idx]
         add     #$1,b
-        move    x:(r7+$39),y0
         cmp     y0,b
-        move    #0,x0
         tge     x0,b                    ; idx + 1 wraps to 0
         move    x:(r7+$00),y0
         add     y0,b
-        move    b1,r3                   ; y:(r3) = ring[idx + 1]
         move    x:(r4),a
+        move    b1,r3                   ; y:(r3) = ring[idx + 1]
         and     #>$1ff,a
         asl     #$e,a,a
+        move    y:(r3),b                ; s1
         move    a1,y0                   ; frac, Q23
         move    y:(r5),a                ; s0
-        move    y:(r3),b                ; s1
         sub     a,b                     ; s1 - s0
         move    b,x0
         mpy     y0,x0,b
         add     a,b                     ; s0 + frac (s1 - s0)
+        move    x:(r4+4),y0             ; gl
         move    b,x0
         mpy     x1,x0,a                 ; s = v w
+        move    x:(r2+$00),b
         move    a,x0
         move    x:(r2+$02),a
         add     x0,a
+        mac     y0,x0,b
         move    a,x:(r2+$02)            ; wet mono
-        move    x:(r4+4),y0
-        move    x:(r2+$00),a
-        mac     y0,x0,a
-        move    a,x:(r2+$00)            ; wet L
-        move    x:(r4+5),y0
+        move    x:(r4+5),y0             ; gr
+        move    b,x:(r2+$00)            ; wet L
         move    x:(r2+$01),a
         mac     y0,x0,a
+        move    x:(r4+1),x0             ; inc
         move    a,x:(r2+$01)            ; wet R
         move    x:(r4),a
-        move    x:(r4+1),x0
         add     x0,a                    ; pos + inc: -(N<<9) .. 2(N<<9)
         move    x:(r7+$3a),x0
         move    a,b
         sub     x0,b
-        move    b1,y0
         tst     b
+        move    b1,y0
         tge     y0,a                    ; past the end: back by N
         move    a,b
         add     x0,b
-        move    b1,y0
         tst     a
+        move    b1,y0
         tlt     y0,a                    ; before the start (reverse): on by N
         move    a1,x0
         move    x0,x:(r4)               ; pos += inc, wrapped
