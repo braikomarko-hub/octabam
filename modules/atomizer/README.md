@@ -155,7 +155,8 @@ T25 for the voice routine): 1,602 -> 1,548 words and 625 -> 588 cycles, with
 sambanks/main's widened `verify_ident` (Yves's: the output and the r7 block after every
 block) showing 94 of 94 settings bit-identical, before RSPD was added. RSPD's code uses
 only instruction forms with a site in the stock payloads; the rest of AtoMizer carries
-about 70 that have none, and has not yet run on a unit (trap-chip-form). The manifest declares `max_per_core = 1`
+about 70 that have none, all of them run on the author's MKI in the aCiDtRacK images
+before ACIDV91 (MaMarko, 29 Nov 2026). The manifest declares `max_per_core = 1`
 (one instance per core: in acidtrack four AtoMizer beside four DISTORX on FX1
 priced 3,552 at 599); the unit does not enforce it, so a remix README states it.
 
@@ -220,9 +221,13 @@ the reference, not the pedal.
 
 ## Open
 
-- **The unit.** Nothing has run on hardware: not the code from the window, not
-  the cost beside other effects (LOAD METER will show it), not the ~25 ms of dry
-  audio while the block arrives.
+- **The unit.** AtoMizer ran a lot on the author's MKI in the aCiDtRacK images
+  before ACIDV91 (loaded on demand; MaMarko, 29 Nov 2026). Not yet there: RSPD,
+  the DSP_AUDIT savings, the harvested-run placement of `acidatom`, and its cost
+  beside the other effects there (LOAD METER will show it).
+- **A part saved with AtoMizer before RSPD** holds a 0..127 byte where RSPD now
+  has 4 values (trap-part-layout): `tools/hw/ot_project.py stamp-defaults
+  <project> acidatom` on the card before play, or a new project.
 - **T8's FX2.** AtoMizer is silent there in `test/atomizer` (above). A toast
   like the loader's `NEEDS Tn FX2 FREE` would say why; not done.
 - Not yet: the FV-1's memory colour (its 1s3e10m memory and 32 kHz band limit:

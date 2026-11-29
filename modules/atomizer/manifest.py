@@ -53,8 +53,10 @@ MODULE = Module(
     key="ATOMIZER",
     kind=Kind.DSP_EFFECT,
     category=Category.TRACK, author="Marko Brajković", author_url="https://github.com/braikomarko-hub",
-    proof=Proof.RENDER,
-    proof_note="its own render gates (dsp_host, bit-exact against atomizer_ref.py); not on hardware",
+    proof=Proof.HARDWARE,
+    proof_note="ran a lot on the author's MKI in the aCiDtRacK images before ACIDV91 (Nov 2026, loaded on demand; "
+               "MaMarko, 29 Nov 2026); RSPD and the DSP_AUDIT savings (29 Nov 2026) only in dsp_host, bit-exact "
+               "against atomizer_ref.py",
     doc="Granular delay after the Red Panda Particle V1: 8 modes, freeze, recycle/post/ping/repeat feedback; FX2.",
     menu=MenuEntry(
         fx2_id=0x1e,                  # preferred; the remix assigns the id (registry.assign_ids)

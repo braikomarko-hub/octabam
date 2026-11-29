@@ -25,9 +25,11 @@ aCiDhYb built after that is laid out differently from ACIDV103 (the same code, o
   the play gate; in dsp_host: verify_dirty_state, verify_atomizer (AtoMizer bit-exact against its model, every RSPD
   on every repeating FBMD, free and synced, on both payloads), and before RSPD sambanks/main's widened verify_ident
   (Yves Rosius's DSP_AUDIT savings: 94 of 94 settings identical).
-- The risk this image carries: AtoMizer has never run on a unit, and about 70 of its instruction forms have no
-  site in the stock payloads (RSPD's own code has none of those). A form the chip has never run is not proven by
-  the port (trap-chip-form); if AtoMizer misbehaves on the unit, that is the first suspect.
+- AtoMizer itself ran a lot on the author's MKI in the aCiDtRacK images before ACIDV91 (loaded on demand;
+  MaMarko, 29 Nov 2026). New on a unit here: RSPD (only forms with a stock site), the DSP_AUDIT savings, the
+  placement in a harvested run.
+- RSPD changed slot 11's count (V1's 0..127 to 4 values): a part saved with AtoMizer before it wants
+  `tools/hw/ot_project.py stamp-defaults <project> acidatom` before play (trap-part-layout), or a new project.
 
 ## Cost
 
