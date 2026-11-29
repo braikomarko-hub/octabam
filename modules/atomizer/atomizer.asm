@@ -43,6 +43,10 @@
 ;   $54 slot plays the capture   $55 repeats left   $56 slot length   $57 2^23 / fade
 ;   $58 slot captures   $59 fast env   $5a slow env   $5b onset hold-off
 ;   $5c freeze threshold   $5d REP's repeats   $5e RPCT's probability
+; ---- r7 slots $60..$69: RSPD (MaMarko's idea, 26 Nov 2026) -----------------
+;   $60 RSPD (V1): 0 1X, 1 1/2, 2 1/4, 3 REV   $61 repeats since the capture (0..3)   $62 seg0
+;   $63 head A's pos   $64 the phase   $65 head B's pos   $67 G   $68 2^23 / (G/2)   $69 G/2
+;   $6a the capture's Y address (base + $2000)
 ; The P table: CHOP's half-ticks (+0), TIME's (+8), 512 2^(s/12) for s = -12..+13 (+16).
 ;
 ; Lighter (27 Oct 2026), what is not heard is not computed:
@@ -63,7 +67,7 @@ init:
         move    r7,r4
         clr     a
         nop
-        do      #$60,>amzero
+        do      #$70,>amzero
         move    a,x:(r4)+
 amzero:
         nop
@@ -159,7 +163,7 @@ amwipe:
         move    (r4)+n4
         nop
         nop
-        do      #$5c,>amwipx            ; $04..$5f
+        do      #$6c,>amwipx            ; $04..$6f
         move    a,x:(r4)+
 amwipx:
         nop
@@ -720,6 +724,30 @@ ammix:
         bsr     amdivl
         move    a0,x0
         move    x0,x:(r7+$57)           ; 2^23 / fade
+; ---- RSPD (V1, r6+$e lo): the replay's speed; the stretch's grains ----------
+        move    x:(r6+$e),a
+        and     #>$000300,a
+        asr     #$8,a,a
+        move    a1,x0
+        move    x0,x:(r7+$60)           ; 0 1X, 1 1/2, 2 1/4, 3 REV
+        move    x:(r7+$56),a
+        asr     #$2,a,a
+        move    #>512,x0
+        cmp     x0,a
+        tgt     x0,a
+        move    a1,x0
+        move    x0,x:(r7+$69)           ; G/2 = min(slot/4, 512)
+        move    x0,a
+        add     x0,a
+        move    a1,y0
+        move    y0,x:(r7+$67)           ; G
+        bsr     amdivl
+        move    a0,x0
+        move    x0,x:(r7+$68)           ; 2^23 / (G/2)
+        move    x:(r7+$00),a
+        add     #>$2000,a
+        move    a1,x0
+        move    x0,x:(r7+$6a)           ; the capture's Y address (base + $2000)
         move    x:(r6+3),a
         and     #>$7f0000,a
         move    a1,x0
@@ -964,7 +992,7 @@ amslpr:
         move    x0,x:(r2+$14)
         clr     a
         move    a,x:(r2+$18)
-        bra     amrpgo
+        bra     amslend
 amslpct:
         bsr     amrand                  ; RPCT: repeat with probability FDBK
         move    x0,a
@@ -983,12 +1011,53 @@ amslcap:
         move    a,x:(r2+$14)
         move    #>$1,x0
         move    x0,x:(r2+$18)
-        bra     amrpgo
+        bra     amslend
 amslrep:
         move    #>$1,x0
         move    x0,x:(r2+$14)
         clr     a
         move    a,x:(r2+$18)
+amslend:                                ; RSPD: where the stretched replay starts in the capture
+        move    x:(r2+$18),a
+        tst     a
+        beq     amsle1
+        clr     a
+        move    a,x:(r2+$21)            ; a capture: the repeats count from 0
+        bra     amrpgo
+amsle1:
+        move    x:(r2+$14),a
+        tst     a
+        beq     amrpgo                  ; live, no capture: nothing
+        move    x:(r2+$21),x1           ; c: the c-th repeat plays the c-th half (1/2) or quarter
+        move    x:(r2+$16),x0           ; the slot
+        clr     b
+        move    x1,a
+        and     #>$1,a
+        tst     a
+        beq     amsle2
+        add     x0,b
+amsle2:
+        move    x:(r2+$20),a
+        sub     #$1,a
+        tst     a
+        beq     amsle3                  ; 1/2: c & 1, >> 1
+        move    x1,a
+        and     #>$2,a
+        tst     a
+        beq     amsle4
+        add     x0,b
+        add     x0,b
+amsle4:
+        asr     #$1,b,b                 ; 1/4 (and 1X, REV: unused): c & 3, >> 2
+amsle3:
+        asr     #$1,b,b
+        move    b1,x0
+        move    x0,x:(r2+$22)           ; seg0
+        move    x1,a
+        add     #$1,a
+        and     #>$3,a
+        move    a1,x0
+        move    x0,x:(r2+$21)
 amrpgo:
         move    x:(r2+$13),a
         move    x:(r2+$16),b
@@ -1012,7 +1081,134 @@ amrpgo:
         move    x:(r2+$14),a
         tst     a
         beq     amrpcap
-        move    y:(r4),a
+; ---- RSPD: the replayed sample (MaMarko's idea, 26 Nov 2026) ------------------
+; r4 = the capture at t (1X reads it); y1 = the slot's window (kept). Out: a.
+; REV reads capture[slot - 1 - t]. 1/2 and 1/4: two heads read at speed 1 (the pitch
+; stays), each restarting every G at a base that walks through the capture at 1/2 or
+; 1/4 (seg0 + (t + 1) >> 1 or >> 2); triangles G long, half a grain apart, sum to 1.
+; head A
+; head B
+        move    x:(r2+$20),b            ; RSPD
+        tst     b
+        bne     amxrev
+        move    y:(r4),a                ; 1X
+        bra     amxend
+amxrev:
+        move    #>$3,x0
+        cmp     x0,b
+        bne     amxstr
+        move    x:(r2+$16),a            ; REV
+        move    x:(r2+$13),x0
+        sub     x0,a
+        sub     #$1,a
+        move    x:(r2+$2a),x0
+        add     x0,a
+        move    a1,r5
+        nop
+        nop
+        move    y:(r5),a
+        bra     amxend
+amxstr:
+        move    x:(r2+$13),a            ; t
+        tst     a
+        bne     amxrun
+        move    x:(r2+$22),x0           ; t = 0: both heads at seg0, phase 0 (B's is G/2 on)
+        move    x0,x:(r2+$23)
+        move    x0,x:(r2+$25)
+        clr     a
+        move    a,x:(r2+$24)
+amxrun:
+; Scheduled as DSP_AUDIT T25 asks: a load between each ALU result and its move.
+        move    y1,x:(r2+$0f)           ; the slot's window, kept (the scratch $4f)
+        move    x:(r2+$27),a            ; G
+        move    x:(r2+$24),x0           ; the phase
+        sub     x0,a
+        move    x:(r2+$2a),y0           ; the capture's address
+        cmp     x0,a
+        tgt     x0,a
+        move    x:(r2+$23),b            ; A's pos
+        move    a1,x1                   ; m = min(phase, G - phase)
+        add     y0,b
+        move    x:(r2+$25),a            ; B's pos
+        add     y0,a
+        move    b1,r5                   ; head A
+        move    x:(r2+$28),y0           ; 2^23 / (G/2)
+        move    a1,r3                   ; head B
+        move    x1,x0
+        mpy     y0,x0,a
+        move    x:(r2+$29),b            ; G/2
+        asl     #$17,a,a
+        sub     x1,b                    ; G/2 - m
+        move    a,y1                    ; A's window, limited at 1
+        move    b1,x0
+        mpy     y0,x0,a
+        move    y:(r5),x0
+        asl     #$17,a,a
+        mpy     x0,y1,b
+        move    a,x1                    ; B's window
+        move    y:(r3),x0
+        mac     x1,x0,b                 ; the sum
+        move    x:(r2+$16),y0           ; the slot
+        move    x:(r2+$23),a
+        move    b,x0
+        add     #$1,a
+        move    x0,x:(r2+$1f)           ; the sum, limited (the scratch $5f)
+        move    #0,x0
+        cmp     y0,a
+        tge     x0,a                    ; pos + 1 wraps at the slot
+        move    x:(r2+$25),b
+        add     #$1,b
+        cmp     y0,b
+        tge     x0,b
+        move    a1,x1                   ; A's next pos
+        move    b1,y0                   ; B's
+        move    x:(r2+$24),a
+        add     #$1,a                   ; the phase + 1
+        move    x:(r2+$27),x0
+        cmp     x0,a
+        bge     amxnb
+        move    x:(r2+$29),x0
+        cmp     x0,a
+        bne     amxput
+amxnb:                                  ; a grain ends: nb = seg0 + (t + 1) >> RSPD, wrapped
+        move    a1,x0
+        move    x0,x:(r2+$24)
+        move    x:(r2+$13),b
+        add     #$1,b
+        asr     #$1,b,b
+        move    x:(r2+$20),a
+        move    #>$2,x0
+        cmp     x0,a
+        bne     amxsh1
+        asr     #$1,b,b
+amxsh1:
+        move    x:(r2+$22),x0
+        add     x0,b
+        move    x:(r2+$16),x0           ; the slot
+        cmp     x0,b
+        blt     amxw
+        sub     x0,b
+        cmp     x0,b
+        blt     amxw
+        clr     b                       ; the slot shrank under a seg0 of the longer one
+amxw:
+        move    x:(r2+$24),a
+        move    x:(r2+$27),x0
+        cmp     x0,a
+        blt     amxbe
+        clr     a                       ; A's grain ends: phase 0, A at nb
+        move    b1,x1
+        bra     amxput
+amxbe:
+        move    b1,y0                   ; B's grain ends: B at nb
+amxput:
+        move    a1,x0
+        move    x0,x:(r2+$24)
+        move    x1,x:(r2+$23)
+        move    y0,x:(r2+$25)
+        move    x:(r2+$0f),y1
+        move    x:(r2+$1f),a            ; the sum
+amxend:
         move    x:(r2+$02),x0
         sub     x0,a
         move    a,x0

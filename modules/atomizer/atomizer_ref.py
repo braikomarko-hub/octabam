@@ -77,7 +77,7 @@ class AtoMizer:
     """One instance: `s` is its r7 block, `y` its Y slot (indices relative to the allocator's base)."""
 
     def __init__(self):
-        self.s = [0] * 0x60
+        self.s = [0] * 0x70
         self.y = [0] * 0x3E00
         self.s[0x01] = 0x3E
         self.s[0x03] = 0x5A5A5B
@@ -106,7 +106,7 @@ class AtoMizer:
             for i in range(n):
                 y[(c << 8) + i] = 0
             if c == 0:
-                for i in range(0x04, 0x60):
+                for i in range(0x04, 0x70):
                     s[i] = 0
             return [tuple(f) for f in frames]
         if k[5] == 0:                          # MIX 0: at rest (the block passes as it came)
@@ -228,6 +228,10 @@ class AtoMizer:
         Ls = min(L, LSMAX)
         s[0x56] = Ls
         s[0x57] = du_of(min(128, Ls >> 2))
+        # RSPD (V1): the replay's speed; the stretch's grains: G = 2 Gh, Gh = min(slot/4, 512)
+        s[0x60] = k[11] & 3
+        Gh = min(Ls >> 2, 512)
+        s[0x67], s[0x68], s[0x69] = 2 * Gh, du_of(Gh), Gh
         s[0x5D] = (k[3] * 9) >> 7
         s[0x5E] = k[3] << 16
         # ---- the samples
@@ -407,15 +411,66 @@ class AtoMizer:
             t = 0
         if t == 0:
             self.slot(fbm)
+            self.seg()
         m = min(t, s[0x56] - 1 - t)
         w = min(m * s[0x57], FS)
         if s[0x54]:
-            d = lim(ld(sx(y[AUXB + t])) - ld(wm))
+            d = lim(ld(self.rspd(t)) - ld(wm))
             dl = lim(mpy(w, d))
             self.addw(dl, dl)
         if s[0x58]:
             y[AUXB + t] = wm
         s[0x53] = t + 1
+
+    def seg(self):                     # RSPD: where the stretched replay starts in the capture
+        s = self.s
+        if s[0x58]:                       # a capture: the repeats count from 0
+            s[0x61] = 0
+        elif s[0x54]:                     # the c-th repeat plays the c-th half (1/2) or quarter (1/4)
+            c, Ls = s[0x61], s[0x56]
+            if s[0x60] == 1:
+                p, sh = (c & 1) * Ls, 1
+            else:
+                p, sh = (c & 3) * Ls, 2
+            s[0x62] = p >> sh
+            s[0x61] = (c + 1) & 3
+
+    def rspd(self, t):                 # the replayed sample: 1X capture[t], REV capture[slot-1-t], 1/2 1/4 stretched
+        s, y = self.s, self.y
+        r, Ls = s[0x60], s[0x56]
+        if r == 0:
+            return sx(y[AUXB + t])
+        if r == 3:
+            return sx(y[AUXB + Ls - 1 - t])
+        # two heads read at speed 1 (the pitch stays), restarting every G at a base that walks at 1/2 or 1/4;
+        # triangles G long, half a grain apart, so the two windows sum to 1 (one phase: B's is A's + G/2)
+        nb = s[0x62] + ((t + 1) >> r)
+        if nb - Ls >= 0:
+            nb -= Ls
+            if nb - Ls >= 0:              # the slot shrank under a seg0 of the longer one
+                nb = 0
+        if t == 0:
+            s[0x63] = s[0x65] = s[0x62]
+            s[0x64] = 0
+        G, kG, Gh = s[0x67], s[0x68], s[0x69]
+        c = s[0x64]                       # A's phase; B's is half a grain on
+        m = min(c, G - c)
+        # the windows: m x 2^23/(G/2) through the limiting move (a phase left past a G that shrank
+        # gives m < 0: the limiter's -1, as on the chip)
+        wa = max(min(m * kG, FS), -(1 << 23))
+        wb = max(min((Gh - m) * kG, FS), -(1 << 23))
+        acc_ = mac(0, wa, sx(y[AUXB + s[0x63]]))
+        acc_ = mac(acc_, wb, sx(y[AUXB + s[0x65]]))
+        for P in (0x63, 0x65):
+            pos = s[P] + 1
+            s[P] = 0 if pos - Ls >= 0 else pos
+        c += 1
+        if c - G >= 0:                    # A's grain ends
+            c, s[0x63] = 0, nb
+        elif c - Gh == 0:                 # B's grain ends
+            s[0x65] = nb
+        s[0x64] = c
+        return lim(acc_)
 
     def slot(self, fbm):
         s = self.s

@@ -86,8 +86,9 @@ MODULE = Module(
               doc="random stereo spread of the grains"),
         Param(b"SYNC", 0, 2, active=True, formatter=Formatter.STEPPED, labels=("FREE", "SYNC"),
               doc="SYNC: CHOP and TIME are divisions of the tempo, grains restart on the input's attacks"),
-        Param(b"V1", 0, 128, active=True, formatter=_P,
-              doc="reserved: the FV-1's memory colour (not yet read)"),
+        Param(b"RSPD", 0, 4, active=True, formatter=Formatter.STEPPED, labels=("1X", "1/2", "1/4", "REV"),
+              doc="the repeat's speed (REP, R1/2, R1/4, RPCT): 1X as captured, 1/2 and 1/4 stretched at the same "
+                  "pitch (each repeat plays the next half or quarter of the capture), REV backwards"),
     ),
     mode_slot=6,
     mode_views=tuple(ModeView(mode=m, names=n) for m, n in _NAMES.items()),
@@ -114,5 +115,5 @@ MODULE = Module(
     harness=Harness(layout_char=None, is_server=False),
     gates=(Gate("tools/verify/verify_atomizer.py", remix_arg=False),),
     dear={"CHOP": 127, "TIME": 127, "PARA": 0, "FDBK": 127, "FREZ": 0, "MIX": 64,
-          "MODE": 5, "TONE": 0, "FBMD": 4, "SPRD": 127, "SYNC": 0},
+          "MODE": 5, "TONE": 0, "FBMD": 4, "SPRD": 127, "SYNC": 0, "RSPD": 1},
 )

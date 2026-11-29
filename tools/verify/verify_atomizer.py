@@ -369,6 +369,50 @@ def gate_automation(g, host, work):
                 f'{n} words differ{at}; {sum(1 for a, b in zip(calls, calls[1:]) if a[8] & 7 != b[8] & 7)} FBMD changes')
 
 
+def gate_rspd(g, host, work):
+    """RSPD (V1): 1X, 1/2, 1/4, REV on every repeating FBMD, free and synced, both cores; then RSPD, CHOP
+    and FBMD moving every 7 blocks (a slot shrinking under a seg0 of the longer one)."""
+    sig = signal(1.6)
+    blocks = len(sig) // FR
+    inp = write_raw(work / 'rspd_in.raw', sig)
+    frames = words(inp)
+    for core in (0, 1):
+        for f, fname in ((4, 'REP'), (5, 'R1/2'), (6, 'R1/4'), (7, 'RPCT')):
+            for sync in (0, 1):
+                outs = {}
+                for r, rname in enumerate(('1X', '1/2', '1/4', 'REV')):
+                    if core == 1 and (sync or f in (5, 6)):
+                        continue
+                    k = knobs(FBMD=f, MIX=127, FDBK=100, CHOP=100 if not sync else 40, SYNC=sync, RSPD=r,
+                              MODE=0 if f != 7 else 5)
+                    _, (out,) = host.run([dict(core=core, pos=core, knobs=k)], blocks, [inp])
+                    ref = reference(frames, [k] * blocks)
+                    n, at = differ(out, ref)
+                    peak = max(abs(v) for v in out)
+                    outs[r] = out
+                    moved = '' if r == 0 else f'; {differ(out, outs[0])[0]} words apart from 1X'
+                    g.check(f'rspd: core {core}, {fname} {"SYNC" if sync else "FREE"} {rname}',
+                            n == 0 and peak > 0 and (r == 0 or differ(out, outs[0])[0] > 0),
+                            f'{n} of {len(ref)} words differ{at}; peak {dbfs(peak):.1f} dBFS{moved}')
+    rnd = random.Random(23)
+    calls, cur = [], knobs(FBMD=4, MIX=127, FDBK=100, CHOP=127, RSPD=1)
+    for b in range(blocks):
+        if b % 7 == 0:
+            cur = list(cur)
+            cur[NAMES.index('RSPD')] = rnd.randrange(4)
+            cur[NAMES.index('CHOP')] = rnd.choice((0, 20, 60, 127))
+            cur[NAMES.index('FBMD')] = rnd.choice((4, 5, 6, 7))
+            cur[NAMES.index('SYNC')] = rnd.randrange(2)
+        calls.append(cur)
+    pf = paramfile(work / 'rspd.csv', calls)
+    for split in (0, 5):
+        extra = ('-split', str(split)) if split else ()
+        _, (out,) = host.run([dict(core=0, pos=0, knobs=calls[0], paramfile=pf)], blocks, [inp], extra)
+        n, at = differ(out, reference(frames, calls, split))
+        g.check(f'rspd: RSPD, CHOP, FBMD, SYNC moving every 7 blocks{", split %d" % split if split else ""}', n == 0,
+                f'{n} words differ{at}')
+
+
 def gate_idle(g, host, work):
     sig = signal(1.6, stop=0.6)
     blocks = len(sig) // FR
@@ -527,7 +571,7 @@ def main():
         gate_placement(g, log)
         host = Host(mems, work)
         only = sys.argv[1:]
-        for gate in (gate_dry, gate_reference, gate_automation, gate_idle, gate_isolation, gate_garbage,
+        for gate in (gate_dry, gate_reference, gate_automation, gate_rspd, gate_idle, gate_isolation, gate_garbage,
                      gate_demand):
             if not only or gate.__name__[5:] in only:
                 gate(g, host, work)
