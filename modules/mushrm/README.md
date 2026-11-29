@@ -71,6 +71,7 @@ defaults (230 instructions), 488 with every feature on (DIRT, GATE, series). Abo
 
 ## Not covered
 
-- The unit: the cycles are the model's (`interlock_scan`), the sound has been heard only from the model.
+- The unit: it plays on the author's MKI (every knob doing its work); its cycles there are not yet read (the
+  figures above are `interlock_scan`'s).
 - The photocell's law, the clock's leak and the noise's level are choices, made by ear on the model, not
   measured from a Mu-Tron III or a Sherman Filterbank.

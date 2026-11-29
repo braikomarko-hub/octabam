@@ -39,7 +39,7 @@ MODULE = Module(
     kind=Kind.DSP_EFFECT,
     category=Category.TRACK, author="MaMarko", author_url="https://github.com/braikomarko-hub",
     proof=Proof.CHECK,
-    proof_note="bit-exact against its integer model in dsp_host on both payloads (verify_mushrm), 26 Nov 2026; not yet on a unit",
+    proof_note="bit-exact against its integer model in dsp_host on both payloads (verify_mushrm), 26 Nov 2026; on the author's MKI in ACIDV103 the same day: every knob doing its work",
     doc="The Mu-Tron III's photocell on two dirty Sherman-style filters: auto-wah, two resonances, side-chain KEY from any track, GATE.",
     menu=MenuEntry(
         fx2_id=0x0b,                  # preferred, not a stock id: the remix may move it (registry.assign_ids)

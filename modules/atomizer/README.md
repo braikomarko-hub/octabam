@@ -45,7 +45,7 @@ overtakes the write head.
 | SETUP, C | FBMD | AUTO, RCYC, POST, PING, REP, R1/2, R1/4, RPCT (AUTO) | The feedback mode (below). Moving between RCYC and the others clears the slot: 62 calls of dry, about 22 ms. |
 | SETUP, D | SPRD | 0–127 (0) | Random stereo spread of the grains. |
 | SETUP, E | SYNC | FREE / SYNC | SYNC: CHOP and TIME are divisions of the Octatrack's tempo, and an attack in the input (a fast envelope over twice a slow one) restarts the grain and the REP slot. |
-| SETUP, F | V1 | 0–127 (0) | Reserved for the FV-1's memory colour; does nothing yet. |
+| SETUP, F | RSPD | 1X, 1/2, 1/4, REV (1X) | The repeat's speed in REP, R1/2, R1/4 and RPCT (below): 1X as captured; 1/2 and 1/4 slower at the same pitch; REV backwards. The other FBMDs ignore it. |
 
 ## Feedback modes (FBMD)
 
@@ -65,6 +65,29 @@ overtakes the write head.
 
 A replayed slot crossfades in and out over min(128, L/4) samples, so slot
 edges do not click.
+
+## RSPD: the repeat's speed
+
+MaMarko's idea (26 Nov 2026), after the STR SYNC of repeat98's Amiga sampler
+(modwerk, MIT: the idea, not its code). RSPD changes how a replayed slot reads
+the capture; the slots, their grid and the capture stay as they were.
+
+- **1X**: the capture as it came (as before RSPD).
+- **REV**: the capture backwards.
+- **1/2**, **1/4**: the capture at half or a quarter of its speed, at the same
+  pitch (a half-time or quarter-time repeat). Two heads read the capture at
+  speed 1, each restarting every G samples (G = 2 min(L/4, 512): 32..1,024,
+  0.7..23 ms) at a point that walks through the capture at 1/2 or 1/4; their
+  triangle windows are half a grain apart and sum to 1. A slot holds L samples
+  of output, so it plays half (or a quarter) of the capture: the first repeat
+  after a capture plays its first half, the next the second half, and so on
+  (1/4: four quarters), so the repeats stay on the slot grid; the counter
+  restarts at each capture.
+
+No memory beyond the r7 block (`$60..$6a`). A CHOP move in the middle of a
+stretched slot leaves the heads where they were; each one restarts inside the
+new slot at its next grain (a phase left past a smaller G gives one sample of
+a limited window).
 
 ## Memory and cost
 
@@ -99,8 +122,9 @@ Live input through a stopped sequencer cannot be frozen: FREZ reads 0 while stop
 
 0x1e is the id AtoMizer prefers; `registry.assign_ids` gives it the remix's
 own, so it replaces no stock effect. Its code goes either into a harvested
-donor run (1,635 words with the table, which takes SPRING REV, PLATE REV and
-DARK REV) or into the shared window, loaded on demand while a track uses it
+donor run (1,750 words, the table parked in the stock curve bank; 1,635 with the
+table before RSPD and Yves Rosius's DSP_AUDIT savings, 29 Nov 2026), which takes SPRING REV, PLATE REV and
+DARK REV, or, in `acidatom`, a run harvested from the stock effects that remix leaves out) or into the shared window, loaded on demand while a track uses it
 (`Remix.window_demand`). `remixes/test/atomizer` does the latter: the code at
 `P:0x35000`, offset +$1000 of T8's FX2 slot on core A, beside all 14 stock
 effects, with LOAD METER, DLPUMP and DLCOPY; the stock reverbs are wrapped by
@@ -120,9 +144,15 @@ another remix can put its id on an FX1 slot, and the loader would then load
 it. On a base below Y:$4000 the instance passes the audio through and writes
 nothing.
 
-`cycle_count.py`: 547 cycles a sample per instance (599 before 27 Oct 2026),
-pricing a grain start on every sample, both voices sounding and the worst
-feedback mode; MIX 0's loop is 53. The manifest declares `max_per_core = 1`
+`cycle_count.py`: 700 cycles a sample per instance since RSPD (547 before 29 Nov
+2026, 599 before 27 Oct 2026), pricing a grain start on every sample, both voices
+sounding and the worst feedback mode with the stretch; MIX 0's loop is 53.
+`interlock_scan` (Yves Rosius's model of the chip from the DSP56300 manual, not a
+measurement): PDTN at every knob's maximum, REP, 565 cycles a sample at 1X, 660
+stretched (1/2, 1/4), 587 REV; before 29 Nov 2026 the same setting read 625. Yves's
+DSP_AUDIT checklist was applied on 29 Nov 2026 (T34 and T31 short immediates, T12,
+T25 for the voice routine): 1,602 -> 1,548 words and 625 -> 588 cycles, with
+`verify_ident` showing 94 of 94 settings bit-identical, before RSPD was added. The manifest declares `max_per_core = 1`
 (one instance per core: in acidtrack four AtoMizer beside four DISTORX on FX1
 priced 3,552 at 599); the unit does not enforce it, so a remix README states it.
 
@@ -192,5 +222,6 @@ the reference, not the pedal.
   audio while the block arrives.
 - **T8's FX2.** AtoMizer is silent there in `test/atomizer` (above). A toast
   like the loader's `NEEDS Tn FX2 FREE` would say why; not done.
-- Not yet: the V1 colour (the FV-1's 1s3e10m memory and 32 kHz band limit),
+- Not yet: the FV-1's memory colour (its 1s3e10m memory and 32 kHz band limit:
+  V1's knob is RSPD since 29 Nov 2026),
   the LFO restart at the pattern start (the Particle's TAP), a smoothed MIX.

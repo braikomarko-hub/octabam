@@ -15,8 +15,9 @@ ACIDV101 and ACIDV102 left stock FILTER out (SPECTRUM, then MODULATION, took its
 
 ## Where it has run
 
-- ACIDV103 (MU-SHRM in place of MODULATION, stock FILTER back; 26 Nov 2026): not yet on a unit. Under the port:
-  verify_set, verify_octa303_ui, the play gate; in dsp_host: verify_dirty_state, verify_keybus, verify_mushrm.
+- ACIDV103 (MU-SHRM in place of MODULATION, stock FILTER back; 26 Nov 2026): on the author's MKI the same day,
+  "funziona, molto divertente", every MU-SHRM knob doing its work. Under the port: verify_set, verify_octa303_ui,
+  the play gate; in dsp_host: verify_dirty_state, verify_keybus, verify_mushrm.
 - ACIDV102 (MODULATION, KITS; 25 Nov 2026): on the author's MKI from the same evening, "working 100 %". Under the port: verify_set, verify_octa303_ui, the
   play gate; in dsp_host: verify_dirty_state, verify_modulation.
 - ACIDV101 (25 Nov 2026): built on the author's Mac and cleared to flash. Under the port: verify_set on a fresh project, verify_octa303_ui,
