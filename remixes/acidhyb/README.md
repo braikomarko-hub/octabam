@@ -13,6 +13,9 @@ of dB666 on the same id and store (`ids` pins VCA160 0x1b and DISTORX 0x06), its
 PATTERNS, REC CS1 SKIP, RECORDER LOOP FIX; COMB FILTER off the chooser (its stock code and dispatch stay).
 ACIDV101 and ACIDV102 left stock FILTER out (SPECTRUM, then MODULATION, took its room); KITS is back since ACIDV102.
 
+VCA160's placement priority moved from 26 to 30 on 29 Nov 2026 (for acidatom): an aCiDhYb built after that has
+VCA160 and its neighbours at other addresses than ACIDV103 (the same code).
+
 ## Where it has run
 
 - ACIDV103 (MU-SHRM in place of MODULATION, stock FILTER back; 26 Nov 2026): on the author's MKI the same day,

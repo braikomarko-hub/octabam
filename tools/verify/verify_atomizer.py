@@ -370,8 +370,9 @@ def gate_automation(g, host, work):
 
 
 def gate_rspd(g, host, work):
-    """RSPD (V1): 1X, 1/2, 1/4, REV on every repeating FBMD, free and synced, both cores; then RSPD, CHOP
-    and FBMD moving every 7 blocks (a slot shrinking under a seg0 of the longer one)."""
+    """RSPD (V1): 1X, 1/2, 1/4, REV on every repeating FBMD, free and synced, both cores, each apart from 1X and
+    1/2 apart from 1/4; RSPD, CHOP, FBMD and SYNC moving every 7 blocks; CHOP dropping to 0 just after a
+    stretched 1/4 repeat starts (a slot shrinking under a seg0 of the longer one: the model counts that path, the gate wants it)."""
     sig = signal(1.6)
     blocks = len(sig) // FR
     inp = write_raw(work / 'rspd_in.raw', sig)
@@ -381,8 +382,6 @@ def gate_rspd(g, host, work):
             for sync in (0, 1):
                 outs = {}
                 for r, rname in enumerate(('1X', '1/2', '1/4', 'REV')):
-                    if core == 1 and (sync or f in (5, 6)):
-                        continue
                     k = knobs(FBMD=f, MIX=127, FDBK=100, CHOP=100 if not sync else 40, SYNC=sync, RSPD=r,
                               MODE=0 if f != 7 else 5)
                     _, (out,) = host.run([dict(core=core, pos=core, knobs=k)], blocks, [inp])
@@ -391,8 +390,12 @@ def gate_rspd(g, host, work):
                     peak = max(abs(v) for v in out)
                     outs[r] = out
                     moved = '' if r == 0 else f'; {differ(out, outs[0])[0]} words apart from 1X'
+                    apart = r == 0 or differ(out, outs[0])[0] > 0
+                    if r == 2:
+                        apart = apart and differ(out, outs[1])[0] > 0
+                        moved += f', {differ(out, outs[1])[0]} from 1/2'
                     g.check(f'rspd: core {core}, {fname} {"SYNC" if sync else "FREE"} {rname}',
-                            n == 0 and peak > 0 and (r == 0 or differ(out, outs[0])[0] > 0),
+                            n == 0 and peak > 0 and apart,
                             f'{n} of {len(ref)} words differ{at}; peak {dbfs(peak):.1f} dBFS{moved}')
     rnd = random.Random(23)
     calls, cur = [], knobs(FBMD=4, MIX=127, FDBK=100, CHOP=127, RSPD=1)
@@ -411,6 +414,25 @@ def gate_rspd(g, host, work):
         n, at = differ(out, reference(frames, calls, split))
         g.check(f'rspd: RSPD, CHOP, FBMD, SYNC moving every 7 blocks{", split %d" % split if split else ""}', n == 0,
                 f'{n} words differ{at}')
+    # CHOP drops to 0 just after a stretched repeat with seg0 >= 128 starts (the model picks the block), and
+    # comes back 8 blocks later
+    long_, short = knobs(FBMD=4, MIX=127, FDBK=127, CHOP=127, RSPD=2), knobs(FBMD=4, MIX=127, FDBK=127, CHOP=0, RSPD=2)
+    calls, fx, hold = [], atomizer_ref.AtoMizer(), 0
+    for b in range(blocks):
+        k = short if hold else long_
+        hold = max(hold - 1, 0)
+        calls.append(k)
+        fx.call(k, frames[FR * b:FR * b + FR], TEMPO * 24)
+        st = fx.s
+        if not hold and k is long_ and st[0x54] and 0 < st[0x53] < 32 and st[0x62] >= 128:
+            hold = 8
+    pf = paramfile(work / 'rspd_shrink.csv', calls)
+    hits = getattr(fx, 'shrunk', 0)
+    for core in (0, 1):
+        _, (out,) = host.run([dict(core=core, pos=core, knobs=calls[0], paramfile=pf)], blocks, [inp])
+        n, at = differ(out, reference(frames, calls))
+        g.check(f'rspd: core {core}, CHOP to 0 just after a stretched 1/4 repeat starts', n == 0 and hits > 0,
+                f'{n} words differ{at}; the slot-shrank reset taken {hits} times')
 
 
 def gate_idle(g, host, work):

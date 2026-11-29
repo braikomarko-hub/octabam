@@ -84,7 +84,7 @@ the capture; the slots, their grid and the capture stay as they were.
   (1/4: four quarters), so the repeats stay on the slot grid; the counter
   restarts at each capture.
 
-No memory beyond the r7 block (`$60..$6a`). A CHOP move in the middle of a
+No memory beyond the r7 block (`$60..$6a`). A CHOP or RSPD move in the middle of a
 stretched slot leaves the heads where they were; each one restarts inside the
 new slot at its next grain (a phase left past a smaller G gives one sample of
 a limited window).
@@ -122,7 +122,7 @@ Live input through a stopped sequencer cannot be frozen: FREZ reads 0 while stop
 
 0x1e is the id AtoMizer prefers; `registry.assign_ids` gives it the remix's
 own, so it replaces no stock effect. Its code goes either into a harvested
-donor run (1,750 words, the table parked in the stock curve bank; 1,635 with the
+donor run (1,758 words, the table parked in the stock curve bank; 1,635 with the
 table before RSPD and Yves Rosius's DSP_AUDIT savings, 29 Nov 2026), which takes SPRING REV, PLATE REV and
 DARK REV, or, in `acidatom`, a run harvested from the stock effects that remix leaves out) or into the shared window, loaded on demand while a track uses it
 (`Remix.window_demand`). `remixes/test/atomizer` does the latter: the code at
@@ -144,15 +144,18 @@ another remix can put its id on an FX1 slot, and the loader would then load
 it. On a base below Y:$4000 the instance passes the audio through and writes
 nothing.
 
-`cycle_count.py`: 700 cycles a sample per instance since RSPD (547 before 29 Nov
+`cycle_count.py`: 706 cycles a sample per instance since RSPD (547 before 29 Nov
 2026, 599 before 27 Oct 2026), pricing a grain start on every sample, both voices
 sounding and the worst feedback mode with the stretch; MIX 0's loop is 53.
-`interlock_scan` (Yves Rosius's model of the chip from the DSP56300 manual, not a
-measurement): PDTN at every knob's maximum, REP, 565 cycles a sample at 1X, 660
+`interlock_scan` (Yves Rosius's model of the chip from the DSP56300 manual, in
+sambanks/main's `tools/build/`, not in this branch; not a measurement): PDTN at every knob's maximum, REP, 565 cycles a sample at 1X, 668
 stretched (1/2, 1/4), 587 REV; before 29 Nov 2026 the same setting read 625. Yves's
 DSP_AUDIT checklist was applied on 29 Nov 2026 (T34 and T31 short immediates, T12,
 T25 for the voice routine): 1,602 -> 1,548 words and 625 -> 588 cycles, with
-`verify_ident` showing 94 of 94 settings bit-identical, before RSPD was added. The manifest declares `max_per_core = 1`
+sambanks/main's widened `verify_ident` (Yves's: the output and the r7 block after every
+block) showing 94 of 94 settings bit-identical, before RSPD was added. RSPD's code uses
+only instruction forms with a site in the stock payloads; the rest of AtoMizer carries
+about 70 that have none, and has not yet run on a unit (trap-chip-form). The manifest declares `max_per_core = 1`
 (one instance per core: in acidtrack four AtoMizer beside four DISTORX on FX1
 priced 3,552 at 599); the unit does not enforce it, so a remix README states it.
 

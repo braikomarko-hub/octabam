@@ -17,7 +17,7 @@ REMIX = Remix(
     fx1=('DEVILISH', 'DISTORX', 'VCA160'),
     # dB666 is VCA160 now and DISTORX sorts before it: pinned to the ids the author's saved projects use
     ids={"VCA160": 0x1b, "DISTORX": 0x06},
-    # The shared window: LOAD METER's DSP half in the gap below 0x37F00 (KEYBUS's words at X:0x37F60..0x37F6F). ACIDV91: AtoMizer and the demand loader (DLCOPY, its stub, DARK REV's guard) are out.
+    # The shared window: LOAD METER's DSP half in the gap below 0x37F00 (KEYBUS's words at X:0x37F60..0x37F6F). AtoMizer is in a harvested run, not the window (no demand loader).
     window=(("LOAD METER", 0x37DA3), ("LOAD METER:B", 0x37E50)),
     fallback='NONE',
     settings={("octabam.usb", "TRACKS"): "OFF", ("octabam.usb", "MAIN"): 0,

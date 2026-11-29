@@ -25,7 +25,7 @@
 ; audio through and writes nothing, checked every call as DLWRAP checks the stock
 ; reverbs; when the range is free again the slot clears and the engine restarts.
 ;
-; ---- r7 slots ($00..$5f; the OS allows $00..$83) --------------------------
+; ---- r7 slots ($00..$6f; the OS allows $00..$83) --------------------------
 ;   $00 Y base   $01 clear calls left   $02 layout   $03 LCG seed
 ;   $04 ring write index   $05 samples to the next grain   $06 next voice
 ;   $0e LFO phase (0 .. 2^22)
@@ -43,9 +43,9 @@
 ;   $54 slot plays the capture   $55 repeats left   $56 slot length   $57 2^23 / fade
 ;   $58 slot captures   $59 fast env   $5a slow env   $5b onset hold-off
 ;   $5c freeze threshold   $5d REP's repeats   $5e RPCT's probability
-; ---- r7 slots $60..$69: RSPD (MaMarko's idea, 26 Nov 2026) -----------------
+; ---- r7 slots $60..$6a: RSPD (MaMarko's idea, 26 Nov 2026) -----------------
 ;   $60 RSPD (V1): 0 1X, 1 1/2, 2 1/4, 3 REV   $61 repeats since the capture (0..3)   $62 seg0
-;   $63 head A's pos   $64 the phase   $65 head B's pos   $67 G   $68 2^23 / (G/2)   $69 G/2
+;   $63 head A's pos   $64 the phase   $65 head B's pos   ($66 unused)   $67 G   $68 2^23 / (G/2)   $69 G/2
 ;   $6a the capture's Y address (base + $2000)
 ; The P table: CHOP's half-ticks (+0), TIME's (+8), 512 2^(s/12) for s = -12..+13 (+16).
 ;
@@ -739,8 +739,9 @@ ammix:
         move    x0,x:(r7+$69)           ; G/2 = min(slot/4, 512)
         move    x0,a
         add     x0,a
-        move    a1,y0
-        move    y0,x:(r7+$67)           ; G
+        move    a1,x0
+        move    x0,x:(r7+$67)           ; G
+        move    x:(r7+$69),x0
         bsr     amdivl
         move    a0,x0
         move    x0,x:(r7+$68)           ; 2^23 / (G/2)
@@ -1086,8 +1087,6 @@ amrpgo:
 ; REV reads capture[slot - 1 - t]. 1/2 and 1/4: two heads read at speed 1 (the pitch
 ; stays), each restarting every G at a base that walks through the capture at 1/2 or
 ; 1/4 (seg0 + (t + 1) >> 1 or >> 2); triangles G long, half a grain apart, sum to 1.
-; head A
-; head B
         move    x:(r2+$20),b            ; RSPD
         tst     b
         bne     amxrev
@@ -1118,22 +1117,22 @@ amxstr:
         clr     a
         move    a,x:(r2+$24)
 amxrun:
-; Scheduled as DSP_AUDIT T25 asks: a load between each ALU result and its move.
-        move    y1,x:(r2+$0f)           ; the slot's window, kept (the scratch $4f)
+; Only instruction forms with a stock site (trap-chip-form), scheduled after DSP_AUDIT T25.
+        move    y1,x:(r7+$4f)           ; the slot's window, kept (the scratch $4f)
         move    x:(r2+$27),a            ; G
         move    x:(r2+$24),x0           ; the phase
         sub     x0,a
         move    x:(r2+$2a),y0           ; the capture's address
         cmp     x0,a
         tgt     x0,a
-        move    x:(r2+$23),b            ; A's pos
+        move    x:(r2+$25),b            ; B's pos
         move    a1,x1                   ; m = min(phase, G - phase)
-        add     y0,b
-        move    x:(r2+$25),a            ; B's pos
+        move    x:(r2+$23),a            ; A's pos
         add     y0,a
-        move    b1,r5                   ; head A
+        add     y0,b
+        move    a1,r5                   ; head A
         move    x:(r2+$28),y0           ; 2^23 / (G/2)
-        move    a1,r3                   ; head B
+        move    b1,r3                   ; head B
         move    x1,x0
         mpy     y0,x0,a
         move    x:(r2+$29),b            ; G/2
@@ -1142,28 +1141,35 @@ amxrun:
         move    a,y1                    ; A's window, limited at 1
         move    b1,x0
         mpy     y0,x0,a
-        move    y:(r5),x0
+        move    y:(r3),x0               ; B's sample
         asl     #$17,a,a
-        mpy     x0,y1,b
         move    a,x1                    ; B's window
-        move    y:(r3),x0
-        mac     x1,x0,b                 ; the sum
-        move    x:(r2+$16),y0           ; the slot
+        mpy     x1,x0,b
+        move    y:(r5),a                ; A's sample
+        move    a,x0
+        mac     x0,y1,b                 ; the sum
         move    x:(r2+$23),a
         move    b,x0
         add     #$1,a
         move    x0,x:(r2+$1f)           ; the sum, limited (the scratch $5f)
+        move    x:(r2+$16),x0           ; the slot
+        cmp     x0,a
         move    #0,x0
-        cmp     y0,a
         tge     x0,a                    ; pos + 1 wraps at the slot
         move    x:(r2+$25),b
+        move    a1,x0
         add     #$1,b
-        cmp     y0,b
+        move    x0,x:(r2+$23)
+        move    x:(r2+$16),x0
+        cmp     x0,b
+        move    #0,x0
         tge     x0,b
-        move    a1,x1                   ; A's next pos
-        move    b1,y0                   ; B's
         move    x:(r2+$24),a
+        move    b1,x0
         add     #$1,a                   ; the phase + 1
+        move    x0,x:(r2+$25)
+        move    a1,x0
+        move    x0,x:(r2+$24)
         move    x:(r2+$27),x0
         cmp     x0,a
         bge     amxnb
@@ -1171,8 +1177,6 @@ amxrun:
         cmp     x0,a
         bne     amxput
 amxnb:                                  ; a grain ends: nb = seg0 + (t + 1) >> RSPD, wrapped
-        move    a1,x0
-        move    x0,x:(r2+$24)
         move    x:(r2+$13),b
         add     #$1,b
         asr     #$1,b,b
@@ -1197,16 +1201,15 @@ amxw:
         cmp     x0,a
         blt     amxbe
         clr     a                       ; A's grain ends: phase 0, A at nb
-        move    b1,x1
+        move    a,x:(r2+$24)
+        move    b1,x0
+        move    x0,x:(r2+$23)
         bra     amxput
 amxbe:
-        move    b1,y0                   ; B's grain ends: B at nb
+        move    b1,x0                   ; B's grain ends: B at nb
+        move    x0,x:(r2+$25)
 amxput:
-        move    a1,x0
-        move    x0,x:(r2+$24)
-        move    x1,x:(r2+$23)
-        move    y0,x:(r2+$25)
-        move    x:(r2+$0f),y1
+        move    x:(r7+$4f),y1
         move    x:(r2+$1f),a            ; the sum
 amxend:
         move    x:(r2+$02),x0
@@ -1323,7 +1326,7 @@ amstart:
 amvoice:
 ; Scheduled (DSP_AUDIT T25, Yves Rosius's checklist): each load that does not depend on the
 ; instruction before it sits between an ALU result and its move, so the move does not wait.
-; Same instructions and operands as before, in another order (verify_ident: identical).
+; The same instructions in another order, wet L built in b instead of a (verify_ident: identical).
         move    x:(r4+2),x0             ; u
         move    #>$7fffff,a
         sub     x0,a                    ; 1 - u

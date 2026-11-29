@@ -449,6 +449,7 @@ class AtoMizer:
             nb -= Ls
             if nb - Ls >= 0:              # the slot shrank under a seg0 of the longer one
                 nb = 0
+                self.shrunk = getattr(self, 'shrunk', 0) + 1     # (counted for verify_atomizer's coverage)
         if t == 0:
             s[0x63] = s[0x65] = s[0x62]
             s[0x64] = 0
