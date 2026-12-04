@@ -64,7 +64,7 @@ def run(script, track=0, rig=None):
             L, Rr = rig.call(track, w, a, b, start_at is not None, SILENCE, df, fxslot, sq)
             if L != Rr: return A, B, 'L != R'
             code = name_code(fname) if (last and start_at is not None) else None
-            if su is not None and code is not None: code = min(su[0], 7)         # the machine: SETUP's WAVE (v7.9: 8 values)
+            if su is not None and code is not None: code = min(su[0], 13)        # the machine: SETUP's WAVE (v7.9: 8 values; v10.2: 14)
             ref = R.render_call(st, w, last and start_at is not None, -1 if code is None else code, b - a,
                                alive or su is not None, rdf if fxslot in (1, 2) else None, last=last, seq=sq,
                                setup=su)
@@ -197,6 +197,25 @@ for f in range(420):
     tune = -24 + (f * 48) // 420
     _sw.append((W(tune, 90, 100, 100, 50, 127), 0 if f == 0 else None, 'TB303SQ.WAV', True, (110, 0, 0, 64, 0, 64, 0, 0, 1, 0, 0, 0) if f >= 210 else None, 1))
 _A, _B, _mm = run(_sw)
+# v10.2: the super saw (WAVE 8-13): every variant with and without +D, entering from SAW and SQR (the phases
+# spread), a slide over three octaves (the increments and the HP's step at every control step), accents, dEVILish
+# OVDR, and back to SAW; its tables are o3tables'
+_c = Rig().cpu
+check('ss_tables_are_o3tables', [R.s32(_c.mem.r(_c.consts['o3_sstab'] + 4 * i, 'l')) for i in range(24)] == [x for r in T.SS_TAB for x in r]
+      and [_c.mem.r(_c.consts['o3_ssph0'] + 4 * i, 'l') for i in range(6)] == list(T.SS_PH0) and _c.consts['SS_A'] == T.SS_A and _c.consts['ST_SIZE'] == 8 * _c.consts['SS_SIZE'])
+_ss = []; _ssdf = (100, 0, 0, 64, 0, 64, 0, 0, 1, 0, 0, 0)
+for k, code in enumerate((8, 9, 1, 10, 11, 0, 12, 13, 12)):
+    for f in range(40 if FULL else 22):
+        tune = (-24 + (f * 36) // 40) if k in (3, 7) else (12 * (k % 3) - 12)
+        _ss.append((W(tune, 70 + 5 * k, 90, 80, 60, 127 if f == 0 and k & 1 else 0), (0 if k % 2 else 5) if f == 0 else None,
+                    'KICK.WAV', True, _ssdf if k == 4 else None, 1, None, _ssdf if k == 4 else None,
+                    (code, 0, 64, 0, 40 if k == 6 else 0, 64)))
+_A, _B, _mm = run(_ss)
+check('bit_exact_v102_super_saw', _mm is None and sum(abs(R.s32(x)) for x in _A) > 0,
+      'SSAW1-3 and +D, entered from SAW and SQR, slid over three octaves, accented, OVDR, DRIV, %d samples' % len(_A))
+_A, _B, _mm = run([(w, st_, 'KICK.WAV', True, None, 1, None, None, (8 + (f // 30) % 6, 0, 64, 0, 0, 64)) for f, (w, st_, *_r) in
+                   enumerate(scenario('KICK.WAV', 77, 360 if FULL else 150))])
+check('bit_exact_v102_super_saw_random', _mm is None, 'random notes, slides and knobs, the variant changing every 30 frames')
 check('bit_exact_v76_square_sweep_ota', _mm is None, 'SQR slid C1..C5, ACC 127, OVDR 110 on the second half, 420 frames')
 # v7.6 (review): the edge rows (the pitch's clamps, rows 28 and 100) and a square after a saw (the edge lowpass's state
 # left from the last square, at the lowest row, against a new note's first sample: the step is clamped)
@@ -1052,15 +1071,15 @@ def fmt(name, v):
         if not x: break
         b += bytes([x])
     return (b.decode(), c.d[0]), ok
-_fw = [fmt('o3_fmt_wave', v) for v in (0, 1, 2, 3, 4, 5, 6, 7, 9, -1)]
+_fw = [fmt('o3_fmt_wave', v) for v in list(range(14)) + [15, -1]]
 _fg = [fmt('o3_fmt_gate', v) for v in (0, 1, 5)]
-check('fmt_wave_gate_labels', [x[0][0] for x in _fw] == list(T.WAVE_LABELS) + ['RSQRD', 'SAW']
+check('fmt_wave_gate_labels', [x[0][0] for x in _fw] == list(T.WAVE_LABELS) + ['SS3+D', 'SAW']
       and all(x[1] and x[0][1] == len(x[0][0]) for x in _fw + _fg) and [x[0][0] for x in _fg] == ['OFF', '303', '303'])
 _ff = [fmt('o3_fmt_fine', v) for v in (0, 64, 127)]
 c0 = Rig().cpu
 _lw = bytes(c0.mem.r(c0.consts['o3_lwave'] + i, 'b') for i in range(6 * len(T.WAVE_LABELS)))
 check('wave_labels_fit_their_field', all(_lw[6 * i:6 * i + 6] == l.encode().ljust(6, b'\0') for i, l in enumerate(T.WAVE_LABELS))
-      and all(len(l) <= 5 for l in T.WAVE_LABELS), 'v7.9: 8 labels, each in its 6-byte field with its NUL (trap-name-nul)')
+      and all(len(l) <= 5 for l in T.WAVE_LABELS), 'v10.2: 14 labels, each in its 6-byte field with its NUL (trap-name-nul)')
 check('fmt_fine_signed', [x[0] for x in _ff] == [(0x81000000, 0x400b465d, -64), (0x81000000, 0x400b465d, 0), (0x81000000, c0.consts['o3_f_plus'], 63)]
       and all(x[1] for x in _ff))
 

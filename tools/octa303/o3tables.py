@@ -510,16 +510,37 @@ CL_LIM = [(1482910 * 4096) // g for g in CL_G]                     # softclip's 
 # SETUP_NEUTRAL: a new machine's SETUP (o3_mdefs); until v7.9 also what a TB303* sample's track played.
 SETUP_NAMES = ('WAVE', 'GATE', 'FINE', 'SLID', 'DRIV', 'ACCV')
 SETUP_NEUTRAL = (0, 0, 64, 0, 0, 64)
-SETUP_COUNT = (8, 2, 128, 128, 128, 128)
+SETUP_COUNT = (14, 2, 128, 128, 128, 128)
 # v7.9: WAVE's bit 2 = R, the factory preset (TM3 as Roland trims it, claude/OCTA303_v79_tarature.md sec. 4); labels
 # of at most 5 characters (a 6-byte field with its NUL; no '.', the panel's font may lack it)
-WAVE_LABELS = ('SAW', 'SQR', 'SAW+D', 'SQR+D', 'RSAW', 'RSQR', 'RSAWD', 'RSQRD')
+WAVE_LABELS = ('SAW', 'SQR', 'SAW+D', 'SQR+D', 'RSAW', 'RSQR', 'RSAWD', 'RSQRD',
+               'SSAW1', 'SS1+D', 'SSAW2', 'SS2+D', 'SSAW3', 'SS3+D')   # v10.2: the super saw (SS_*)
 assert len(WAVE_LABELS) == SETUP_COUNT[0] and all(len(l) <= 5 and l.isascii() and l.isupper() for l in WAVE_LABELS)
 # v7.9: R, the factory preset: TM3 into N134 through R73 adds the same octaves at every CUT (claude/OCTA303_v79_
 # catena_e_fabbrica.md sec. 2).  Roland's procedure (service notes p. 7: saw, key C, CUT 64, RES 127, ENV/DEC/ACC 0,
 # ring 2.0 ms +-0.5) on V8A's model gives 2.97-2.99 ms: log2(2.98 / 2.0) = +0.575 octave = 1766 of the cutoff's
 # 3072 a octave (claude/OCTA303_v79_tarature.md sec. 4; the researcher's +0.47..+0.64)
 TM3_FAB = int(round(0.575 * 3072))
+# v10.2: the super saw (Adam Szabo, "How to Emulate the Super Saw", 2010): seven naive saws, the centre one the VCO's own
+# phase, six detuned around it, mixed by Szabo's two gain curves and highpassed at the fundamental.  WAVE 8-13: SSAW1
+# (narrow), SSAW2 (classic), SSAW3 (wide), each with its +D (dist as SAW+D).  No MIX/DETUNE knob: three fixed points,
+# (detune, mix) = SS_POINTS (Marko's choice by ear, 4 Dec 2026).  Per variant: the six side offsets (Q16 of the
+# increment), the centre and side gains with the level's norm 1 / (gc + 2.45 gs) folded in (Q8, the prototype's level).
+SS_POINTS = ((0.30, 0.55), (0.60, 0.75), (0.92, 0.85))
+SS_OFF = (-0.11002313, -0.06288439, -0.01952356, 0.01991221, 0.06216538, 0.10745242)   # Szabo's max offsets (centre 0)
+_SS_P = (10028.7312891634, -50818.8652045924, 111363.4808729368, -138150.6761080548, 106649.6679158292,
+         -53046.9642751875, 17019.9518580080, -3425.0836591318, 404.2703938388, -24.1878824391, 0.6717417634,
+         0.0030115596)                                                  # Szabo's detune curve, 11th order
+def _ss_row(det, mix):
+    poly = lambda x: sum(c * x ** (11 - i) for i, c in enumerate(_SS_P))
+    d = poly(det) / poly(1.0)
+    gc = -0.55366 * mix + 0.99785
+    gs = -0.73764 * mix * mix + 1.2841 * mix + 0.044372
+    n = 1 / (gc + 2.45 * gs)
+    return tuple(int(round(o * d * 65536)) for o in SS_OFF) + (int(round(gc * n * 256)), int(round(gs * n * 256)))
+SS_TAB = tuple(_ss_row(*p) for p in SS_POINTS)                          # 8 longs a variant: 6 offsets, GC, GS
+SS_PH0 = tuple(((k + 1) * 0x9E3779B9) & 0xFFFFFFFF for k in range(6))   # the side phases when a voice enters SS
+SS_A = 25736                                                            # the HP's step: 2 pi * 2^12
 GATE_LABELS = ('OFF', '303')
 FINE_Q8 = 2                                   # Q8 semitones a FINE step: +-64 steps = +-0.5 semitone
 # v7.7: DRIV is the 303's own VOLUME (VR8) turned past Din Sync's position, driving the output mixer Q33/Q34 into

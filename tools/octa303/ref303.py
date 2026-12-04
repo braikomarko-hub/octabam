@@ -67,9 +67,20 @@ class Track:
         for k in FIELDS: setattr(self, k, 0)
         self.cs = 1
         self.accvg, self.osin, self.oslim = 64, T.DRV_G[0], 0   # v7.8: accvg = ACCV raw (64 = the 303); v7.7: osin = DRIV's gain (Q12)
+        # v10.2 the super saw (WAVE 8-13): ssv = the variant (0: none), the six side phases and increments, the HP at
+        # f0 (its state and step, Q16) and the two gains (Q8, o3tables.SS_TAB) -- octa303.s's o3_ss block
+        self.ssv, self.ssph, self.ssinc, self.sslp, self.ssa, self.ssgc, self.ssgs = 0, [0] * 6, [0] * 6, 0, 0, 0, 0
 
 def note_on(st, code, w):
-    st.wave, st.dist, st.fab = code & 1, (code >> 1) & 1, (code >> 2) & 1   # v7.9: bit 2 = R, the factory preset
+    if code >= 8:                                   # v10.2: WAVE 8-13, the super saw: (variant - 1) << 1 | dist, no R
+        v = code - 8
+        st.wave, st.dist, st.fab = -1, v & 1, 0
+        if not st.ssv: st.ssph = list(T.SS_PH0)      # a voice entering SS: the side phases spread; then they run free
+        st.ssv = (v >> 1) + 1                        # (no reset at each note: a slide does not click)
+        st.ssgc, st.ssgs = T.SS_TAB[st.ssv - 1][6:]
+    else:
+        st.wave, st.dist, st.fab = code & 1, (code >> 1) & 1, (code >> 2) & 1   # v7.9: bit 2 = R, the factory preset
+        st.ssv = 0
     acc = raw(w[5])
     st.pcur = clamp(p_of_word(w[0]) + st.fine, T.P_LO, T.P_HI) << 8   # v7.0: FINE
     st.cs = 1
@@ -180,6 +191,11 @@ def ctrl(st):
     st.inc = inc_of_p(st.pcur >> 8)
     st.sqi = st.pcur >> 16                                             # v7.6: the square's cycle (Q8) by semitone
     st.sqk = T.SQK[st.sqi]
+    if st.ssv:                                                         # v10.2: the super saw's six increments
+        row = T.SS_TAB[st.ssv - 1]; i12 = st.inc >> 12                  # (Q16 offsets of inc), the HP's step at f0:
+        st.ssinc = [(st.inc + (chk(i12 * o, 'ssinc') >> 4)) & M32 for o in row[:6]]
+        a = chk((st.inc >> 14) * T.SS_A, 'ssa') >> 14                   # 2 pi f0 / fs (Q16), less its square / 2
+        st.ssa = a - (chk(a * a, 'ssa2') >> 17)                        # (1 - e^-x to two terms)
     if st.meg > 0:                                                     # v7.8: the circuit (o3meg.py), every note;
         if st.accd:                                                    # v7.9: accents on ADEC_T, dEVILish's ADEC
             st.meg = mul30(st.meg, megf(st.meg, st.adec or T.ADEC_Q50, T.ADEC_T))   # (0: none = ADEC 50)
@@ -240,6 +256,15 @@ def sample(st):
     if st.wave == 0:
         x = (ph >> 11) - (1 << 20)
         x -= blep(ph, inc) << 5
+    elif st.wave < 0:                                # v10.2: Szabo's super saw: the VCO's own saw at the centre, six
+        acc = chk(((ph >> 11) - (1 << 20)) * st.ssgc, 'ssc')   # side saws (naive: the HP and the sum hide their alias)
+        s_ = 0
+        for k in range(6):
+            st.ssph[k] = (st.ssph[k] + st.ssinc[k]) & M32
+            s_ += st.ssph[k] >> 11
+        acc = chk(acc + chk((s_ - (6 << 20)) * st.ssgs, 'sss'), 'ssum') >> 8
+        st.sslp += chk(((acc - st.sslp) >> 6) * st.ssa, 'sslp') >> 10   # the HP at f0: x - its one-pole lowpass
+        x = acc - st.sslp
     else:
         # v7.6: Q8's square (o3q8.py): the cycle's smooth part from a table (128 points, linear) plus its one hard
         # edge, at the saw's reset, as sqk times the saw (with the saw's polyBLEP)

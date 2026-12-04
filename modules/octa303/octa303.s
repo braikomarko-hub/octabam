@@ -224,6 +224,9 @@
         .set    S_P2DA,488                      | and page 1's source address
 | v9.1: FM's source, the VCA's word through a one-pole (1/4 a sample)
         .set    S_FLP,492
+| v10.2: the super saw (WAVE 8-13; S_WAVE -1): its variant (0: none) and the track's block in o3_ss (SS_*)
+        .set    S_SSV,496
+        .set    S_SSP,500
 | v9.0 the hybrid (O3 SEAM): the track's block in o3_hyb
         .set    H_U,0                           | u of each sample of the frame, 16 longs
         .set    H_P,64                          | three pieces, 13 longs each: n c1 b k clg cli cll w2 gcomp amp step
@@ -235,6 +238,68 @@
                                                 | piece keeps FM's last coefficients: flags bit 5)
         .set    ST_SHIFT,9
         .set    ST_SIZE,512
+| v10.2: the super saw's block a track in o3_ss, 64 bytes (ST_SIZE / 8: S_SSP = o3_ss + (a3 - o3_state) >> 3)
+        .set    SS_PH,0                         | the six side phases (the centre is S_PHASE)
+        .set    SS_IN,24                        | their increments (o3_ctrl)
+        .set    SS_LP,48                        | the HP at f0: its one-pole's state
+        .set    SS_AH,52                        | its step, Q16 (o3_ctrl)
+        .set    SS_GC,56                        | the centre's and the sides' gains, Q8 (o3_note_on, o3tables.SS_TAB)
+        .set    SS_GS,60
+        .set    SS_SIZE,64
+        .set    SS_A,25736                      | o3tables.SS_A: 2 pi * 2^12
+
+| ---- v10.2 SSVCO: Szabo's super saw into d6 (ref303.sample, wave < 0).  In: d4 = the centre's phase (advanced),
+| d7 = 11.  Scratch d0-d2, a0.  The six side phases advance and sum unsigned (6 * 2^21 fits), then the centre * GC
+| plus (the sum - 6 * 2^20) * GS (Q8), and the HP at f0: x - its one-pole lowpass.
+        .macro  SSVCO
+        move.l  S_SSP(%a3),%a0
+        move.l  %d4,%d6
+        lsr.l   %d7,%d6
+        sub.l   #0x100000,%d6
+        muls.l  SS_GC(%a0),%d6
+        move.l  SS_PH(%a0),%d0
+        add.l   SS_IN(%a0),%d0
+        move.l  %d0,SS_PH(%a0)
+        lsr.l   %d7,%d0
+        move.l  SS_PH+4(%a0),%d1
+        add.l   SS_IN+4(%a0),%d1
+        move.l  %d1,SS_PH+4(%a0)
+        lsr.l   %d7,%d1
+        move.l  SS_PH+8(%a0),%d2
+        add.l   SS_IN+8(%a0),%d2
+        move.l  %d2,SS_PH+8(%a0)
+        lsr.l   %d7,%d2
+        add.l   %d1,%d0
+        add.l   %d2,%d0
+        move.l  SS_PH+12(%a0),%d1
+        add.l   SS_IN+12(%a0),%d1
+        move.l  %d1,SS_PH+12(%a0)
+        lsr.l   %d7,%d1
+        move.l  SS_PH+16(%a0),%d2
+        add.l   SS_IN+16(%a0),%d2
+        move.l  %d2,SS_PH+16(%a0)
+        lsr.l   %d7,%d2
+        add.l   %d1,%d0
+        add.l   %d2,%d0
+        move.l  SS_PH+20(%a0),%d1
+        add.l   SS_IN+20(%a0),%d1
+        move.l  %d1,SS_PH+20(%a0)
+        lsr.l   %d7,%d1
+        add.l   %d1,%d0
+        sub.l   #0x600000,%d0
+        muls.l  SS_GS(%a0),%d0
+        add.l   %d0,%d6
+        asr.l   #8,%d6
+        move.l  %d6,%d0
+        sub.l   SS_LP(%a0),%d0
+        asr.l   #6,%d0
+        muls.l  SS_AH(%a0),%d0
+        asr.l   #8,%d0
+        asr.l   #2,%d0
+        add.l   SS_LP(%a0),%d0
+        move.l  %d0,SS_LP(%a0)
+        sub.l   %d0,%d6
+        .endm
 
 | ---- the per-sample constant block O3_K, addressed through %a5
         .set    K_PREHP,0
@@ -579,7 +644,7 @@ sy_render:
         beq     .Lnot                   | v7.9: not the machine: not ours (TB303* samples are FLEX)
         bsr     o3_setupptr             | yes: SETUP's WAVE is the carrier, whatever the slot holds
         KB      0,%a0
-        moveq   #7,%d1                  | v7.9: 8 values (bit 2 = R)
+        moveq   #13,%d1                 | v7.9: 8 values (bit 2 = R); v10.2: 14 (8-13 the super saw)
         cmp.l   %d1,%d0
         bls     .Lours
         move.l  %d1,%d0
@@ -804,7 +869,11 @@ sy_render:
         lsl.l   #5,%d0
         sub.l   %d0,%d6
         bra     .Losc
+.Lss:                                   | v10.2: out of the square's way (it falls through to .Losc)
+        SSVCO
+        bra     .Losc
 .Lsq:
+        bmi     .Lss                    | v10.2: S_WAVE -1, the super saw (the flags are tst S_WAVE's)
         move.l  %d4,%d6                 | v7.6: Q8's square (o3q8.py) = its cycle's smooth part (a table, 128
         lsr.l   %d7,%d6                 | points, linear) + SQK * the saw (with its polyBLEP): the one hard edge
                                         | is the saw's reset
@@ -1452,7 +1521,11 @@ sy_render:
         lsl.l   #5,%d0
         sub.l   %d0,%d6
         bra     .LHosc
+.LHss:                                  | v10.2: the super saw, as .Lss
+        SSVCO
+        bra     .LHosc
 .LHsq:
+        bmi     .LHss
         move.l  %d4,%d6                 | v7.6: Q8's square (o3q8.py) = its cycle's smooth part (a table, 128
         lsr.l   %d7,%d6                 | points, linear) + SQK * the saw (with its polyBLEP): the one hard edge
                                         | is the saw's reset
@@ -3303,7 +3376,7 @@ o3_stock_validate:
 | ---- the SETUP page's formatters (fmt(buf, value) -> length)
 o3_fmt_wave:
         lea     o3_lwave,%a1
-        moveq   #7,%d1                  | v7.9: 8 labels
+        moveq   #13,%d1                 | v7.9: 8 labels; v10.2: 14
         bra     o3_fmt_lbl
 o3_fmt_gate:
         lea     o3_lgate,%a1
@@ -3900,8 +3973,13 @@ o3_params:
         move.l  (%sp)+,%a2
         rts
 
-| ---- o3_note_on: d5 = (fab<<2)|(dist<<1)|wave (v7.9: fab = WAVE's R).  Clobbers d0-d1, d4.
+| ---- o3_note_on: d5 = (fab<<2)|(dist<<1)|wave (v7.9: fab = WAVE's R); v10.2: 8-13 = 8 + ((variant-1)<<1 | dist),
+| the super saw (S_WAVE -1).  Clobbers d0-d1, d4.
 o3_note_on:
+        moveq   #8,%d0
+        cmp.l   %d0,%d5
+        bcc     .Ln_ss
+        clr.l   S_SSV(%a3)
         moveq   #1,%d0
         and.l   %d5,%d0
         move.l  %d0,S_WAVE(%a3)
@@ -3914,6 +3992,46 @@ o3_note_on:
         lsr.l   #2,%d0
         and.l   %d1,%d0
         move.l  %d0,S_FAB(%a3)
+        bra     .Ln_w
+.Ln_ss:
+        lea     -8(%sp),%sp
+        movem.l %a0-%a1,(%sp)
+        move.l  %d5,%d0
+        subq.l  #8,%d0
+        moveq   #1,%d1
+        and.l   %d0,%d1
+        move.l  %d1,S_DIST(%a3)
+        clr.l   S_FAB(%a3)
+        moveq   #-1,%d1
+        move.l  %d1,S_WAVE(%a3)
+        lea     o3_state,%a0            | the track's block: o3_ss + (a3 - o3_state) / 8
+        move.l  %a3,%d1
+        sub.l   %a0,%d1
+        lsr.l   #3,%d1
+        lea     o3_ss,%a1
+        add.l   %d1,%a1
+        move.l  %a1,S_SSP(%a3)
+        tst.l   S_SSV(%a3)              | entering SS: the side phases spread (then they run free: no reset at
+        bne     .Ln_ssk                 | each note, a slide does not click)
+        lea     o3_ssph0,%a0
+        move.l  (%a0)+,SS_PH(%a1)
+        move.l  (%a0)+,SS_PH+4(%a1)
+        move.l  (%a0)+,SS_PH+8(%a1)
+        move.l  (%a0)+,SS_PH+12(%a1)
+        move.l  (%a0)+,SS_PH+16(%a1)
+        move.l  (%a0)+,SS_PH+20(%a1)
+.Ln_ssk:
+        lsr.l   #1,%d0
+        addq.l  #1,%d0
+        move.l  %d0,S_SSV(%a3)          | the variant, 1-3
+        lsl.l   #5,%d0                  | its row in o3_sstab, 32 bytes
+        lea     o3_sstab-32,%a0
+        add.l   %d0,%a0
+        move.l  24(%a0),SS_GC(%a1)
+        move.l  28(%a0),SS_GS(%a1)
+        movem.l (%sp),%a0-%a1
+        lea     8(%sp),%sp
+.Ln_w:
         moveq   #0,%d4                  | ACC of the trig, raw 0..127
         move.w  10(%a4),%d4
         lsr.l   #8,%d4
@@ -3991,7 +4109,44 @@ o3_ctrl:
         lea     O3_SQC,%a0
         add.l   %a0,%d0
         move.l  %d0,S_SQTP(%a3)
+| v10.2: the super saw's six increments (inc + (inc >> 12) * offset >> 4) and the HP's step at f0, every step
 .Lc_pd:
+        move.l  S_SSV(%a3),%d0
+        beq     .Lc_nss
+        move.l  %a1,-(%sp)
+        lsl.l   #5,%d0
+        lea     o3_sstab-32,%a0
+        add.l   %d0,%a0                 | a0 = the variant's offsets
+        move.l  S_SSP(%a3),%a1
+        move.l  S_INC(%a3),%d1
+        move.l  %d1,%d2
+        moveq   #12,%d3
+        lsr.l   %d3,%d2                 | inc >> 12
+        moveq   #5,%d4
+.Lc_ssi:
+        move.l  (%a0)+,%d0
+        muls.l  %d2,%d0
+        asr.l   #4,%d0
+        add.l   %d1,%d0
+        move.l  %d0,SS_IN(%a1)
+        addq.l  #4,%a1
+        subq.l  #1,%d4
+        bpl     .Lc_ssi
+        move.l  S_SSP(%a3),%a1
+        moveq   #14,%d3
+        lsr.l   %d3,%d1                 | a = (inc >> 14) * 2 pi 2^12 >> 14 (Q16), less a^2 / 2 (1 - e^-x, two terms)
+        move.l  #SS_A,%d0
+        muls.l  %d0,%d1
+        moveq   #14,%d3
+        asr.l   %d3,%d1
+        move.l  %d1,%d0
+        muls.l  %d0,%d0
+        moveq   #17,%d3
+        asr.l   %d3,%d0
+        sub.l   %d0,%d1
+        move.l  %d1,SS_AH(%a1)
+        move.l  (%sp)+,%a1
+.Lc_nss:
         tst.l   S_ACCD(%a3)             | v7.8, the MEG: the circuit (o3meg.py) by DECAY and level; v7.9:
         beq     .Lc_n                   | accents on O3_ADEC_T at dEVILish's ADEC (0, no dEVILish: ADEC 50)
         move.l  S_ADEC(%a3),%d1
@@ -7167,7 +7322,7 @@ o3_mover:
 o3_zero6:
         .long   0, 0, 0, 0, 0, 0
 o3_mcnt:                                | o3tables.SETUP_COUNT
-        .long   8, 2, 128, 128, 128, 128
+        .long   14, 2, 128, 128, 128, 128
 o3_mfmts:
         .long   o3_fmt_wave, o3_fmt_gate, o3_fmt_fine, FMT_PLAIN, FMT_PLAIN, FMT_PLAIN
 o3_mflags:
@@ -7201,6 +7356,18 @@ o3_lwave:                               | o3tables.WAVE_LABELS
         .byte   0
         .asciz  "RSAWD"
         .asciz  "RSQRD"
+        .asciz  "SSAW1"                 | v10.2: the super saw, narrow / classic / wide, each with its +D
+        .asciz  "SS1+D"
+        .asciz  "SSAW2"
+        .asciz  "SS2+D"
+        .asciz  "SSAW3"
+        .asciz  "SS3+D"
+o3_sstab:                               | o3tables.SS_TAB: a variant's six side offsets (Q16 of the increment),
+        .long   -410, -234, -73, 74, 232, 400, 89, 68           | GC and GS (Q8, the level's norm in)
+        .long   -999, -571, -177, 181, 565, 976, 73, 75
+        .long   -2652, -1516, -471, 480, 1498, 2590, 67, 77
+o3_ssph0:                               | o3tables.SS_PH0: the side phases when a voice enters SS
+        .long   0x9e3779b9, 0x3c6ef372, 0xdaa66d2b, 0x78dde6e4, 0x1715609d, 0xb54cda56
 o3_lgate:                               | o3tables.GATE_LABELS
         .asciz  "OFF"
         .byte   0, 0
@@ -7246,6 +7413,9 @@ o3_pflag: .long 0
         .align  4
 o3_state:
         .fill   ST_SIZE*NTRACKS, 1, 0
+o3_ss:                                  | v10.2: the super saw's block a track (SS_*)
+        .fill   SS_SIZE*NTRACKS, 1, 0
+                                        | (ST_SIZE = 8 * SS_SIZE: test_octa303 ss_tables_are_o3tables)
         .if     O3_SEAM
 o3_hyb:                                 | v9.0: the hybrid's block a track (H_*), 256 bytes
         .fill   256*NTRACKS, 1, 0

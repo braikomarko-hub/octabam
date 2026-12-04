@@ -69,7 +69,7 @@ A new OCTA-303 track starts at TUNE C3, CUT RES ENV DEC 64, ACC 0.
 
 | slot | name | values | default | what it does |
 |---|---|---|---|---|
-| 6 | WAVE | SAW, SQR, SAW+D, SQR+D, RSAW, RSQR, RSAWD, RSQRD | SAW | waveform; `+D` adds a distortion pedal stage after the VCA; `R` = the 303 as Roland's factory trims its filter (the cutoff +0.575 octave at every CUT; without `R`, Din Sync's 303) |
+| 6 | WAVE | SAW, SQR, SAW+D, SQR+D, RSAW, RSQR, RSAWD, RSQRD, SSAW1, SS1+D, SSAW2, SS2+D, SSAW3, SS3+D | SAW | waveform; `+D` adds a distortion pedal stage after the VCA; `R` = the 303 as Roland's factory trims its filter (the cutoff +0.575 octave at every CUT; without `R`, Din Sync's 303); `SSAW1`-`SSAW3` = a super saw through the same filter: seven detuned saws (Adam Szabo, *How to Emulate the Super Saw*, 2010), narrow, classic and wide |
 | 7 | GATE | OFF, 303 | OFF | OFF: the AMP page shapes the note. 303: the 303's own gate, 3.5 of the step's 6 clocks (Whittle), tied into a slide |
 | 8 | FINE | −64..+63 | 0 | fine tune, ±½ semitone |
 | 9 | SLID | 0..127 | 0 | slide time (0 = the 303's RC; `devilish`'s SLID wins when it is on the track) |

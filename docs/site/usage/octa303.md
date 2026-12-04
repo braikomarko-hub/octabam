@@ -40,7 +40,7 @@ with TUNE at C3, CUT/RES/ENV/DEC at 64, and ACC at 0.
 | SRC | ENV | envelope modulation depth |
 | SRC | DEC | decay time, ~0.16–2.5 s |
 | SRC | ACC | accent amount, applied on steps with an ACC lock |
-| SETUP | WAVE | SAW, SQR, SAW+D, SQR+D, RSAW, RSQR, RSAWD, RSQRD (+D adds a distortion pedal after the VCA; R: the filter as Roland's factory trims it, +0.575 octave; without R, Din Sync's 303) |
+| SETUP | WAVE | SAW, SQR, SAW+D, SQR+D, RSAW, RSQR, RSAWD, RSQRD, SSAW1-SSAW3 (+D adds a distortion pedal after the VCA; R: the filter as Roland's factory trims it, +0.575 octave; without R, Din Sync's 303); SSAW1, SS1+D, SSAW2, SS2+D, SSAW3, SS3+D: a super saw (seven detuned saws, after Adam Szabo's analysis of the JP-8000), narrow, classic and wide, into the same filter |
 | SETUP | GATE | OFF lets the AMP page shape the note; 303 uses the TB-303 gate (3.5 of 6 clocks), tied into slides |
 | SETUP | FINE | fine tune, ±½ semitone |
 | SETUP | SLID | slide time (0 matches the TB-303) |
