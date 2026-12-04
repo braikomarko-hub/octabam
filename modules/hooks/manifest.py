@@ -91,7 +91,7 @@ docs/specs/SHARED_SITES.md says how HOOKS relates to STORE, EVENTS and Override.
     detour spans SCALE QUANTIZER's 8 bytes, so stock's `bne` at 0x40044970,
     which SCALE QUANTIZER's handler returns to, stays in place.
   * machine_rows -- the track's machine list, SRC SETUP and the machine
-    hooks behind them, for OCTA303, WAVE CF and CX OSC (in that row order):
+    hooks behind them, for OCTA303, WAVE CF, SAWWW and CX OSC (in that row order):
     each is a sixth row (row 5) alone, signing a FLEX track in the same three
     Part bytes. Bridged, the first present (the head) keeps every shared
     site; built with HK_MACHINE_ROWS, each machine's not-ours paths hand the
@@ -198,6 +198,7 @@ PITCH_SITE = 0x4004FC58
 CHROM_PITCH = (
     ("OCTA303", "o3_chrom"),            # first: a 303 track's own; every other track ->
     ("WAVE CF", "wc_chrom"),            # a WAVE track's own; every other track ->
+    ("SAWWW", "sw_chrom"),              # a SAWWW track's own; every other track ->
     ("SCALE QUANTIZER", "qz_chrom"),
 )
 CHROMATIC_SITES = (                     # (site, stock bytes, HOOKS's routine)
@@ -220,6 +221,7 @@ CHROMATIC = (
 MACHINE_ROWS = (
     ("OCTA303", "o3_type"),
     ("WAVE CF", "wc_type"),
+    ("SAWWW", "sw_type"),
     ("CX OSC", "fm_type"),          # last: its routines hand on only the render chain
 )
 # PB_TABLE (0x400d5f38) has slots 0..6 and a spare zero word at 0x400d5f54 that
@@ -232,7 +234,7 @@ MC_MAX = 3
 MC_LIMIT = 2
 # What each machine signs a FLEX track with: Part' + 0x3c + 30 * track, three bytes
 # (OCTA303 'T' 'B' 1; ANALOG BD 'A' 'B' 1; CX OSC 'C' 'X' 1, page.s SIG_OFF 0x8edbc = PART_OFF + 0x3c).
-MACHINE_SIGS = {"OCTA303": b"TB\x01", "CX OSC": b"CX\x01", "WAVE CF": b"WV\x01"}
+MACHINE_SIGS = {"OCTA303": b"TB\x01", "CX OSC": b"CX\x01", "WAVE CF": b"WV\x01", "SAWWW": b"SW\x01"}
 for _k, _sig in MACHINE_SIGS.items():
     if machine_signature_error(_sig):
         raise ValueError(f"HOOKS MACHINE_SIGS {_k!r}: {machine_signature_error(_sig)}")
@@ -255,6 +257,11 @@ MACHINES = {
                     SRC_COMMIT="wc_src_commit", SRC_COMMIT2="wc_src_commit2",
                     VALIDATE="wc_validate", RENDER="wc_render", PAGE="wc_page", RETRIG="wc_retrig",
                     LFO_NAME=None, publish="wc_publish", title="wc_title"),
+    # SAWWW's scaffold is WAVE CF's, copied (modules/sawww)
+    "SAWWW": dict(TYPE="sw_type", NAME="sw_machine_name", MAIN_COMMIT="sw_main_commit",
+                  SRC_COMMIT="sw_src_commit", SRC_COMMIT2="sw_src_commit2",
+                  VALIDATE="sw_validate", RENDER="sw_render", PAGE="sw_page", RETRIG="sw_retrig",
+                  LFO_NAME=None, publish="sw_publish", title="sw_title"),
 }
 # The hooks whose chain is not the row order. CX OSC heads the render chain:
 # its page code and SCALE QUANTIZER find its records in the words before the
@@ -265,14 +272,14 @@ MACHINES = {
 # TB303* sample's settings record (o3_marker), and stock renders the rest.
 # LFO_NAME: OCTA303 then CX OSC at 0x4003bff0 — each names its own track's
 # PMTRs and hands every other track on (Sam #1068).
-MC_ORDER = {"RENDER": ("CX OSC", "OCTA303", "WAVE CF"),
-            "PAGE": ("OCTA303", "WAVE CF", "CX OSC"), "RETRIG": ("OCTA303", "WAVE CF", "CX OSC"),
+MC_ORDER = {"RENDER": ("CX OSC", "OCTA303", "WAVE CF", "SAWWW"),
+            "PAGE": ("OCTA303", "WAVE CF", "SAWWW", "CX OSC"), "RETRIG": ("OCTA303", "WAVE CF", "SAWWW", "CX OSC"),
             "LFO_NAME": ("OCTA303", "CX OSC")}
 MC_CHAINED = ("TYPE", "NAME", "MAIN_COMMIT", "SRC_COMMIT", "SRC_COMMIT2", "VALIDATE",
               "RENDER", "PAGE", "RETRIG", "LFO_NAME")
 # The row chain's head-owned sites, and the machines that claim each (CX OSC
 # has no second name lookup and commits at 0x40079816).
-_ALL3, _AO = ("OCTA303", "CX OSC", "WAVE CF"), ("OCTA303", "WAVE CF")
+_ALL3, _AO = ("OCTA303", "CX OSC", "WAVE CF", "SAWWW"), ("OCTA303", "WAVE CF", "SAWWW")
 MC_HEAD_SITES = {
     0x400334D8: _ALL3, 0x4003C928: _ALL3, 0x4003D718: _ALL3, 0x4004C36A: _AO,
     0x4003C980: _ALL3, 0x400585DC: _ALL3, 0x4005221E: _ALL3, 0x40078886: _ALL3,

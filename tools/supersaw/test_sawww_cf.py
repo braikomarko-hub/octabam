@@ -1,0 +1,97 @@
+"""SAWWW's ColdFire unit (modules/sawww/sawww.s, the source text) in cfsim, on OCTA303's mock of OS 1.40C
+(tools/octa303/sim/harness.py): sw_render's record for the DSP, word for word, and what it leaves to stock.
+usage (repo root): python3 tools/supersaw/test_sawww_cf.py"""
+import os, sys
+HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
+os.environ['OCTA_SRC'] = os.path.join(ROOT, 'modules', 'sawww', 'sawww.s')
+sys.path.insert(0, os.path.join(ROOT, 'tools', 'octa303', 'sim')); sys.path.insert(0, os.path.join(ROOT, 'tools', 'octa303')); sys.path.insert(0, HERE)
+import harness as H
+import gen_ssaw as G, ssaw_int as S
+
+SLOT = lambda track, ping: 0x80001c90 + (ping & 1) * 0xa80 + 336 * track
+SENT = 0x7E57
+
+class Rig(H.Rig):
+    def sign(self, track, on=True, part=0):
+        m = self.cpu.mem; P = H.BANK + H.PART_OFF + part * 6322
+        m.w(H.BANKP, 'l', H.BANK); m.w(H.PARTB, 'b', part); m.w(P + 0x22 + track, 'b', 1)
+        for i, b in enumerate(b'SW\x01' if on else b'\0\0\0'): m.w(P + 0x3c + 30 * track + i, 'b', b)
+    def render(self, track, words, start, end, startbit, ping=0):
+        """one call; returns (the record's eight halves or None when the slot is untouched, stock's view)"""
+        m = self.cpu.mem
+        if start == 0:
+            for i in range(8): m.w(SLOT(track, ping) + 2 * i, 'w', SENT)
+        for i, w in enumerate(words): m.w(H.FRAME + 2 * i, 'w', w)
+        m.w(H.NIBBLE + track, 'b', 0x10 if startbit else 0)
+        m.w(H.CUR, 'l', 0xABCDEF00); m.w(H.CURSOR, 'l', H.CUR)
+        self.feed = H.SILENCE
+        self.cpu.a[7] = H.STACK
+        for v in reversed([track, 0x800000e4 + ping, start, end]): self.cpu.a[7] -= 4; m.w(self.cpu.a[7], 'l', v)
+        sp0 = self.cpu.a[7]; n_seen = len(self.seen)
+        for r in range(8): self.cpu.d[r] = 0x11110000 + r
+        for r in range(7): self.cpu.a[r] = 0x22220000 + r
+        self.cpu.call('sw_render')
+        assert self.cpu.a[7] == sp0, 'stack not balanced'
+        for r in range(2, 8): assert self.cpu.d[r] == 0x11110000 + r, 'd%d not preserved' % r
+        for r in range(2, 7): assert self.cpu.a[r] == 0x22220000 + r, 'a%d not preserved' % r
+        assert len(self.seen) == n_seen + 1, 'the stock renderer runs once a call'
+        assert self.cpu.d[0] == 0xC0DE0000 + track, 'stock return value not handed back'
+        assert [m.r(H.FRAME + 2 * i, 'w') for i in range(6)] == list(words), 'the frame words come back as they were'
+        rec = [m.r(SLOT(track, ping) + 2 * i, 'w') for i in range(8)]
+        return (None if rec == [SENT] * 8 else rec), self.seen[-1]
+
+def tune(raw, frac=0): return (raw << 8 | frac) & 0xFFFF
+def expect(words, new):
+    p = max(-9216, min(9216, words[0] - 0x4000))
+    return [G.SIG0, new, G.SIG1, max(0, min(0x7FFF, 48 * 256 + p))] + list(words[1:5])
+
+fails = []
+def check(name, cond, detail=''):
+    print(('PASS  ' if cond else 'FAIL  ') + name + (('   ' + str(detail)) if detail and not cond else ''))
+    if not cond: fails.append(name)
+
+r = Rig()
+W = [tune(64), 50 << 8, 100 << 8, 3 << 8, 64 << 8, 0]
+# 1. a FLEX track that is not signed: stock's, untouched
+rec, (args, seen) = r.render(2, W, 0, 16, True)
+check('unsigned_track_is_stocks', rec is None and seen == W, (rec, seen))
+# 2. a signed track's START: latched, the stock call neutral, the first record
+r.sign(1)
+rec, (args, seen) = r.render(1, W, 0, 16, True)
+check('start_record', rec == expect(W, 1), (rec, expect(W, 1)))
+check('start_stock_call_is_neutral', seen[0] == 0x4000 and seen[3] == 0x7f00 and seen[1] == W[1], seen)
+check('tune_64_is_c3', rec is not None and rec[3] == 48 << 8)
+# 3. the next frame in two calls: nothing after the first, the record after the last, w1 clear
+W2 = [tune(67, 0x80), 51 << 8 | 0x12, 99 << 8, 4 << 8, 70 << 8, 0x1234]
+rec, _ = r.render(1, W2, 0, 5, False)
+check('first_call_of_two_writes_no_record', rec is None, rec)
+rec, _ = r.render(1, W2, 5, 16, False)
+check('second_call_writes_the_record', rec == expect(W2, 0), (rec, expect(W2, 0)))
+check('tune_fraction_and_lfo_bits_kept', rec is not None and rec[3] == (51 << 8 | 0x80) and rec[4] == W2[1])
+# 4. TUNE's ends: the word clamps at +-36 semitones
+for raw in (0, 20, 28, 100, 127):
+    Wc = [tune(raw)] + W[1:]
+    rec, _ = r.render(1, Wc, 0, 16, False)
+    check('tune_clamp_raw_%d' % raw, rec == expect(Wc, 0) and 12 << 8 <= rec[3] <= 84 << 8, rec)
+# 5. the other ping's slot
+rec, _ = r.render(1, W, 0, 16, False, ping=1)
+check('ping_1_slot', rec == expect(W, 0), rec)
+# 6. the DSP's model takes the record: a C3 major chord's three notes
+V = S.Voice(); out = V.frame(rec + [0] * (G.WORDS - 8))
+check('dsp_model_reads_the_record', out is not None and V.m[G.NN] == 3 and V.m[G.INC] == G.TABLE[G.OFF['INC'] + 48]
+      and V.m[G.INC + 1] == G.TABLE[G.OFF['INC'] + 52] and V.m[G.INC + 2] == G.TABLE[G.OFF['INC'] + 55])
+# 7. a START after the signature has gone: stock's again
+r.sign(1, on=False)
+rec, (args, seen) = r.render(1, W, 0, 16, True)
+check('unsigned_at_a_start_goes_back_to_stock', rec is None and seen == W, (rec, seen))
+# 8. signed again: the first record clears the high-pass state again
+r.sign(1)
+rec, _ = r.render(1, W, 0, 16, True)
+check('signed_again_first_record', rec == expect(W, 1), rec)
+# 9. a second signed track; a third is past the limit of two machines a Part and stays stock's
+r.sign(3); rec, _ = r.render(3, W, 0, 16, True)
+check('second_machine_track', rec == expect(W, 1), rec)
+r.sign(5); rec, (args, seen) = r.render(5, W, 0, 16, True)
+check('third_machine_track_is_past_the_limit', rec is None and seen == W, (rec, seen))
+print('%d/%d PASS' % (15 + 5 - len(fails) - 5 + 0, 15) if False else ('test_sawww_cf: %s' % ('OK' if not fails else 'FAILED ' + ', '.join(fails))))
+sys.exit(1 if fails else 0)

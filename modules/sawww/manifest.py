@@ -1,0 +1,107 @@
+"""SAWWW -- a super saw machine, a row of the track's machine list (MaMarko's idea and name).
+
+A FLEX track chosen as SAWWW (the machine list or SRC SETUP, signature 'S','W',1 in the Part) plays up to three
+notes of seven detuned saws each, after Adam Szabo's "How to Emulate the Super Saw" (KTH 2010). PLAYBACK: TUNE
+DETN MIX CHRD HPF. The voice runs on the DSP at the track's source (tools/supersaw/gen_ssaw.py, the tail of
+OCTA303 SEAM's o3h.asm): this unit writes the knobs' record. The Octatrack's own AMP envelope, FX and LFOs act on
+it as on any track.
+
+The machine scaffold -- the list row, SRC SETUP, the Part validator, the page clone and the render call -- is
+modules/wavecf's (Sam Banks), which is modules/octa303's, copied (tools/supersaw/make_scaffold.py); beside
+OCTA303 the machines share the sites through HOOKS (machine_rows, chrom_pitch) and one limit, MC_LIMIT machines in
+a Part. The code was written by Claude.
+"""
+import os
+
+from remix.schema import Category, Detour, Gate, Kind, Linked, Module, Poke, Evidence, Level, SymbolRef
+
+_HERE = os.path.relpath(os.path.dirname(os.path.realpath(__file__)))
+H = bytes.fromhex
+
+KIND_TABLE_FLEX = 0x400D6438             # the kind table's FLEX entry (kind 1)
+STOCK_RENDERER = 0x40004008              # its stock value, the sample renderer
+RESOLVER_HOOK = 0x40031ECE               # `move.l 0(a0,d0.l*4),d0; bra.s 0x40031ed6`
+RESOLVER_STOCK = H("20300c00" "6002")
+CHROM_HOOK = 0x4004FC58
+CHROM_STOCK = H("45f2ac04" "71b9100b14cf")
+RETRIG_HOOK = 0x4000C634
+RETRIG_STOCK = H("226f0072" "10309800")
+
+
+def remix_inc(modules, remix=None):
+    from remix import hooks_flags
+    return hooks_flags.inc("SAWWW", modules)
+
+
+def _render_ref():
+    return SymbolRef(KIND_TABLE_FLEX, STOCK_RENDERER, "sawww", "sw_render",
+                     "kind table FLEX renderer -> SAWWW's sw_render (a SAWWW track's record for the DSP; every other "
+                     "track the stock renderer)")
+
+
+MODULE = Module(
+    name="sawww",
+    key="SAWWW",
+    kind=Kind.CF_PATCH,
+    category=Category.MACHINES,
+    author="MaMarko", author_url="https://github.com/braikomarko-hub",
+    requires=("OCTA303 SEAM",),          # the voice: its DSP half is the tail of OCTA303 SEAM's section
+    doc=("SAWWW: a super saw machine, a row of the track's machine list. PLAYBACK: TUNE DETN MIX CHRD HPF: seven "
+         "detuned saws a note (DETN, MIX), CHRD one of 16 chords of up to three notes, HPF a high-pass that follows "
+         "the lowest note. No filter and no envelope of its own: the Octatrack's AMP page and FX follow."),
+    evidence=(Evidence(Level.BUILD,
+        note="the DSP voice bit-exact against its integer model in the dsp56300 emulator on both payloads "
+             "(tools/supersaw/ssawhost.cpp); the ColdFire unit built, not run"),),
+    linked=(Linked("sawww", os.path.join(_HERE, "sawww.s"), dram=True, include=remix_inc),),
+    symbol_refs=(_render_ref(),),
+    detours=(
+        Detour(RESOLVER_HOOK, RESOLVER_STOCK, "sawww", "sw_page",
+               "page resolver PLAYBACK table load: a signed FLEX track gets SAWWW's page", kind="jmp"),
+        Detour(RETRIG_HOOK, RETRIG_STOCK, "sawww", "sw_retrig",
+               "the frame builder's DSP command-byte copy: a START on a sounding SAWWW track is posted as the "
+               "clean 0x30 (no DSP crossfade of the one continuous stream)", kind="jmp", pad_to=8),
+        Detour(CHROM_HOOK, CHROM_STOCK, "sawww", "sw_chrom",
+               "CHROMATIC key -> pitch: on a SAWWW track TUNE is semitones (raw = 52 + key index), every other "
+               "track the stock 5 * index + 4", kind="jsr", pad_to=10),
+        Detour(0x400334D8, H("2f02222f0008"), "sawww", "sw_machine_name", "format the SAWWW row's name"),
+        Detour(0x4003C928, H("4bf9400a78c8"), "sawww", "sw_src_names",
+               "point SRC SETUP at the machine names", kind="lea"),
+        Detour(0x4003D718, H("41f9400a78c8"), "sawww", "sw_name_a", "main page name lookup for a signed track"),
+        Detour(0x4004C36A, H("41f9400a78c8"), "sawww", "sw_name_b", "second main page name lookup"),
+        Detour(0x4003C980, H("71104fef0018"), "sawww", "sw_setup_row",
+               "SRC SETUP row highlights SAWWW on a signed FLEX track"),
+        Detour(0x400786C8, H("7110b480662e"), "sawww", "sw_chooser_row",
+               "main chooser row highlights SAWWW on a signed FLEX track"),
+        Detour(0x400585DC, H("161079034879400bb704"), "sawww", "sw_setup_open",
+               "SRC SETUP opens on SAWWW for the signed track", pad_to=10),
+        Detour(0x4005221E, H("4ebaff1c4eb94007e940"), "sawww", "sw_tick",
+               "publish SAWWW's record as its row's UI type", pad_to=10),
+        Detour(0x40078886, H("71102f004879460e7386"), "sawww", "sw_chooser_open",
+               "the track's machine list opens on SAWWW for the signed track", pad_to=10),
+        Detour(0x4007981C, H("77101084d081"), "sawww", "sw_main_commit",
+               "admit SAWWW at main chooser commit (stored as FLEX, signed)"),
+        Detour(0x4005A616, H("2239460d5c30"), "sawww", "sw_src_commit", "admit SAWWW at SRC SETUP commit"),
+        Detour(0x4005A850, H("2239460d5c30"), "sawww", "sw_src_commit2",
+               "the same at SRC SETUP's second commit path"),
+        Detour(0x4003A52E, H("2002e788d4829082"), "sawww", "sw_setup_edit6",
+               "SRC SETUP's editor stores SAWWW's row in the track's FLEX slot", pad_to=8),
+        Detour(0x4003CD98, H("2e06e78fdc869e86"), "sawww", "sw_setup_draw6",
+               "SRC SETUP's drawer reads SAWWW's row from the track's FLEX slot", pad_to=8),
+        Detour(0x40002318, H("4fefffa048d77cfc"), "sawww", "sw_validate",
+               "the Part validator keeps a SAWWW track's six PLAYBACK bytes", pad_to=8),
+    ),
+    pokes=(
+        Poke(0x40079248, H("48780005"), H("48780006"), "machine chooser has six rows, SAWWW the last"),
+        Poke(0x400585FA, H("48780005"), H("48780006"), "SRC SETUP selector has six rows"),
+        Poke(0x4003C950, H("7204"), H("7205"), "SRC SETUP name lookup admits SAWWW"),
+        Poke(0x40078678, H("7004"), H("7005"), "machine chooser draws SAWWW"),
+        Poke(0x400786CE, H("7004"), H("7005"), "machine chooser highlights SAWWW"),
+        Poke(0x40079904, H("7604"), H("7605"), "machine chooser persists SAWWW"),
+    ),
+    conflicts=(
+        ("SYNTH MACHINE", "both own the FLEX renderer entry 0x400d6438, the PLAYBACK resolver load "
+                          "0x40031ece and the command-byte copy 0x4000c634"),
+        ("BLACKPYRAMIDS_303", "both are a machine on row 5: shared detour sites (the machine chooser, SRC "
+                              "SETUP, the Part validator) and pokes (the chooser's row count)"),
+    ),
+)

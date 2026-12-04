@@ -1,0 +1,149 @@
+"""SAWWW's ColdFire unit from WAVE CF's scaffold (4 Dec 2026; code written by Claude).
+
+modules/wavecf/wavecf.s before its generated engine is the machine scaffold Sam Banks copied from modules/octa303
+(the list row, SRC SETUP, the signature, the Part validator, the page clone, the render call).  This writes
+modules/sawww/sawww.s from it once: prefix sw_, signature 'S','W',1, SAWWW's page, and in place of the engine a
+record for the DSP (tools/supersaw/gen_ssaw.py) at the frame's last call.  sawww.s is then edited by hand; run
+this again only to start over from a newer scaffold.
+usage (repo root): python3 tools/supersaw/make_scaffold.py"""
+import os, re, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import gen_ssaw as G
+
+src = open('modules/wavecf/wavecf.s').read()
+s = src[:src.index('| >>> GENERATED ENGINE')]
+s = re.sub(r'\bwc_', 'sw_', s); s = s.replace('WC_', 'SW_')
+
+def cut(a, b, new=''):
+    global s
+    i = s.index(a); j = s.index(b, i)
+    s = s[:i] + new + s[j:]
+
+# ---- the header
+cut('| ====', '        .text', '''| ============================================================================
+| SAWWW (ColdFire) -- a super saw machine on a FLEX track (GNU as; DRAM unit: -mcpu=54455)
+|
+| A row of the track's machine list ("SAWWW", signature 'S','W',1 in the Part like OCTA-303's 'T','B',1).
+| The voice is on the DSP, at the per-track source seam (tools/supersaw/gen_ssaw.py, the tail of OCTA303
+| SEAM's o3h.asm): this unit only tells it the knobs.  PLAYBACK: TUNE DETN MIX CHRD HPF.  The track's AMP
+| page, its FX and its LFOs act on it as on any track.
+|
+| The scaffold (the machine list, SRC SETUP, the Part validator, the page clone, the render call) is
+| modules/wavecf's, which is modules/octa303's, copied (tools/supersaw/make_scaffold.py): see octa303.s
+| for the sites and their contracts.  What is SAWWW's: the signature, the page, and in sw_render a record
+| for the DSP at the frame's last call, where WAVE writes its engine's samples.
+|
+| One limit for every machine: MC_LIMIT of them in a Part (modules/hooks, mc_sig_table).
+| ============================================================================
+
+''')
+s = s.replace("        .global eng_init, eng_adsr, eng_pos, eng_on, eng_off, eng_setup, eng_render, wcf_note, wcf_init, wcf_knobs, wcf_scale, wcf_setup, wcf_amp, wcf_clock, wcf_kill\n", '')
+s = s.replace("        .global wcf_table\n", '')
+s = s.replace("        .set    S_INIT,36                       | the engine has been initialised", "        .set    S_INIT,36                       | the track's first record has gone (it clears the DSP's high-pass state)")
+# ---- the render call
+old = "        bsr     sw_start                | the engine, the knobs and the note\n"
+assert old in s; s = s.replace(old, '')
+old = "        clr.l   S_LATCHED(%a3)          | not ours: stock from here on\n"
+assert old in s; s = s.replace(old, old + "        clr.l   S_INIT(%a3)\n")
+old = "        bsr     sw_knobs                | this call's knobs, before the record is neutralised\n        bsr     sw_amp                  | and the DSP's AMP attack, never instant\n"
+assert old in s; s = s.replace(old, '')
+old = "        bsr     sw_knobs                | a first call [0,n): the record is untouched\n"
+assert old in s; s = s.replace(old, '')
+cut('.Lrender:\n', '.Ldone:\n', '''.Lrender:
+        moveq   #16,%d0
+        cmp.l   64(%sp),%d0             | the frame's last call: the record for the DSP, over the header the
+        bne     .Ldone                  | stock call wrote (as OCTA303 SEAM's: the packer's slot of the track)
+        move.l  52(%sp),%d0             | 0x80001c90 + (ping & 1) * 0xa80 + 336 * track
+        move.l  #336,%d1
+        muls.l  %d1,%d0
+        add.l   #0x80001c90,%d0
+        moveq   #1,%d1
+        and.l   56(%sp),%d1
+        beq     .Lrc0
+        add.l   #0xa80,%d0
+.Lrc0:
+        move.l  %d0,%a0
+        move.l  #SW_SIG0,%d0
+        move.w  %d0,(%a0)+              | w0 the signature
+        moveq   #1,%d0                  | w1 bit 0: the track's first record clears the high-pass state
+        tst.l   S_INIT(%a3)
+        beq     .Lrc1
+        moveq   #0,%d0
+.Lrc1:
+        move.w  %d0,(%a0)+
+        move.l  #SW_SIG1,%d0
+        move.w  %d0,(%a0)+              | w2 the signature
+        moveq   #0,%d0
+        move.w  (%a4),%d0               | w3 TUNE: the note (C3 = 48) << 8 with the fraction
+        bsr     sw_pword
+        add.l   #48*256,%d0
+        bpl     .Lrc2
+        moveq   #0,%d0
+.Lrc2:
+        move.l  #0x7fff,%d1
+        cmp.l   %d1,%d0
+        ble     .Lrc3
+        move.l  %d1,%d0
+.Lrc3:
+        move.w  %d0,(%a0)+
+        move.w  2(%a4),%d0              | w4 DETN, w5 MIX, w6 CHRD, w7 HPF: the page's words (raw << 8)
+        move.w  %d0,(%a0)+
+        move.w  4(%a4),%d0
+        move.w  %d0,(%a0)+
+        move.w  6(%a4),%d0
+        move.w  %d0,(%a0)+
+        move.w  8(%a4),%d0
+        move.w  %d0,(%a0)+
+        moveq   #1,%d0
+        move.l  %d0,S_INIT(%a3)
+''')
+cut('| ---- sw_start:', '| ---- sw_voice:')
+cut('| ---- sw_amp:', '| ---- sw_pword:')
+s = s.replace("        .set    SW_DLEN,        0x194 ", "        .set    SW_SIG0,        0x%04x          | the record's signature (gen_ssaw.SIG0, SIG1)\n        .set    SW_SIG1,        0x%04x\n        .set    SW_DLEN,        0x194 " % (G.SIG0, G.SIG1))
+assert 'SW_SIG0,' in s
+# ---- the signature: 'S', 'W', 1
+for a, b in (("cmp.l   #0x57,%d1               | 'W'", "cmp.l   #0x53,%d1               | 'S'"),
+             ("cmp.l   #0x56,%d1               | 'V'", "cmp.l   #0x57,%d1               | 'W'")):
+    assert a in s; s = s.replace(a, b)
+n57 = len(re.findall(r'#0x57,%d2', s)); n56 = len(re.findall(r'#0x56,%d2', s)); assert (n57, n56) == (2, 2), (n57, n56)
+s = s.replace('#0x57,%d2', '#0x53,%d2').replace('#0x56,%d2', '#0x57,%d2')
+# ---- the page's data
+def name6(t): return '        .ascii  "%s"\n        .byte   %s\n' % (t, ', '.join('0' * 1 for _ in range(6 - len(t))))
+names = ('TUNE', 'DETN', 'MIX', 'CHRD', 'HPF', '----')
+cut('sw_scnt:', '        .align  4\n| ---- sw_fmt_chrd', '''sw_scnt:                                | SETUP: six unused knobs
+        .long   128, 128, 128, 128, 128, 128
+sw_sfmts:
+        .long   FMT_PLAIN, FMT_PLAIN, FMT_PLAIN, FMT_PLAIN, FMT_PLAIN, FMT_PLAIN
+sw_mflags:
+        .long   0x00001111, 0x11311311
+sw_snames:
+''' + ''.join(name6('----') for _ in range(6)) + '''sw_mins:
+        .long   64 + TUNE_LO, 0, 0, 0, 0, 0
+sw_cnts:                                | TUNE DETN MIX CHRD HPF ----
+        .long   TUNE_HI - TUNE_LO + 1, 128, 128, %d, 128, 128
+sw_zero6:
+        .long   0, 0, 0, 0, 0, 0
+sw_fmts:
+        .long   sw_fmt_tune, FMT_PLAIN, FMT_PLAIN, sw_fmt_chrd, FMT_PLAIN, FMT_PLAIN
+sw_title:
+        .ascii  "SAWWW"
+        .byte   0, 0, 0, 0
+sw_names:
+''' % G.NCH + ''.join(name6(t) for t in names) + '''sw_defaults:                            | DETN MIX CHRD HPF ----: a classic super saw, one note, the high-pass on it
+        .byte   50, 100, 0, 64, 0
+sw_mdefs:                               | a new SAWWW track: PLAYBACK (TUNE 64 = C3), SETUP
+        .byte   64, 50, 100, 0, 64, 0
+        .byte   0, 0, 0, 0, 0, 0
+
+''')
+old = "        moveq   #31,%d1\n        cmp.l   %d1,%d0\n        bls     .Lfc_o\n"
+assert old in s; s = s.replace(old, old.replace('#31', '#%d' % (G.NCH - 1)))
+cut('sw_chords:', '| ---- runtime state', 'sw_chords:                              | gen_ssaw.CHORDS, eight bytes each\n'
+    + ''.join('        .ascii  "%s"\n        .fill   %d, 1, 0\n' % (c[0], 8 - len(c[0])) for c in G.CHORDS) + '\n')
+cut('sw_fmt_oct:', 'sw_fmt_lbl:')                    # SETUP's two label formatters: SAWWW's SETUP is plain
+s = s.replace('wavecf.s', 'wavecf.s').replace('WAVE track', 'SAWWW track').replace("WAVE's", "SAWWW's")
+code = '\n'.join(l.split('|')[0] for l in s.splitlines())
+for bad in ('wcf_', 'eng_', 'S_ENG(', 'sw_start', 'sw_knobs', 'sw_amp'):
+    assert bad not in code, (bad, [l for l in code.splitlines() if bad in l][:3])
+open('modules/sawww/sawww.s', 'w').write(s)
+print('wrote modules/sawww/sawww.s', len(s.splitlines()), 'lines')
