@@ -17,7 +17,7 @@ oh01s:
         cmp     x0,a
         beq     oh03y
 oh02n:
-        rts
+        bra     sw00c
 oh03y:
         move    x:>$20b,a
         add     #>$80,a
@@ -879,4 +879,158 @@ oh30s:
         move    a1,x0
         move    x1,a
         sub     x0,a
+        rts
+; SUPERSAW (tools/supersaw/gen_ssaw.py): a record that is not OCTA303's comes here
+sw00c:
+        move    x:(r4),a
+        and     #>$ffff,a
+        move    a1,x0
+        move    x0,a
+        move    #>$55a7,x0
+        cmp     x0,a
+        bne     sw02n
+        move    x:(r4+2),a
+        and     #>$ffff,a
+        move    a1,x0
+        move    x0,a
+        move    #>$5a57,x0
+        cmp     x0,a
+        beq     sw03y
+sw02n:
+        rts
+sw03y:
+        move    x:>$20b,a
+        add     #>$80,a
+        move    a,x:>$20b
+        move    #>$ffffff,m0
+        move    #>$ffffff,m1
+        move    #>$ffffff,m4
+        move    #>$ffffff,m6
+        move    #>$ffffff,m7
+        move    #0,r3
+        move    x:(r4+3),a
+        and     #>$ffff,a
+        move    a1,x1
+        move    x1,a
+        move    #>1,x0
+        cmp     x0,a
+        blt     sw04z
+        move    #>3,x0
+        cmp     x0,a
+        ble     sw05k
+sw04z:
+        clr     b
+        do      #32,sw06z
+        move    b,x:(r3)+
+sw06z:
+        bra     sw07x
+sw05k:
+        move    a,b
+        asl     a
+        add     b,a
+        asl     a
+        move    a1,y1
+        move    x:>$418,a
+        asl     a
+        add     #>$7c00,a
+        move    a,r5
+        lua     (r5+0),r7
+        move    x1,x:(r7+23)
+        move    x:(r4+1),a
+        and     #>$1,a
+        move    a1,x1
+        move    x1,a
+        beq     sw08o
+        move    #0,x0
+        move    x0,x:(r7+21)
+        move    x0,x:(r7+22)
+sw08o:
+        lua     (r7+24),r6
+        move    r4,a
+        add     #>4,a
+        move    a,r0
+        do      #25,sw12d
+        move    x:(r0)+,a
+        and     #>$ff,a
+        asl     #16,a,a
+        move    x:(r0)+,b
+        and     #>$ffff,b
+        add     b,a
+        move    a1,x0
+        move    x0,x:(r6)+
+sw12d:
+        do      #16,sw09e
+        lua     (r7+0),r1
+        lua     (r7+24),r2
+        move    x:(r7+23),a
+        move    #0,x1
+        clr     b
+        move    x:(r2)+,x0
+        do      a,sw13c
+        move    x:(r1),a
+        add     x0,a         x:(r2)+,x0
+        add     x1,b
+        move    a1,x1
+        move    a1,x:(r1)+
+sw13c:
+        add     x1,b
+        lua     (r7+3),r1
+        lua     (r7+27),r2
+        asr     #3,b,b
+        move    #0,x1
+        move    b1,y0
+        clr     b
+        move    x:(r2)+,x0
+        do      y1,sw14s
+        move    x:(r1),a
+        add     x0,a         x:(r2)+,x0
+        add     x1,b
+        move    a1,x1
+        move    a1,x:(r1)+
+sw14s:
+        add     x1,b
+        move    x:(r7+45),x0
+        mpy     y0,x0,a
+        asr     #5,b,b
+        asl     #8,a,a
+        move    b1,y0
+        move    x:(r7+46),x0
+        mpy     y0,x0,b
+        asl     #10,b,b
+        add     b,a
+        move    a1,x1
+        move    x1,a
+        move    x:(r7+21),x0
+        sub     x0,a
+        move    x:(r7+22),y0
+        move    x:(r7+48),x0
+        mpy     y0,x0,b
+        asl     b
+        sub     b,a
+        move    a,x:(r3)+
+        move    a,x:(r3)+
+        move    a,y0
+        move    x:(r7+47),x0
+        mpy     y0,x0,b
+        move    x:(r7+22),x1
+        add     x1,b
+        move    b,x1
+        move    x1,x:(r7+22)
+        move    b,y0
+        mpy     y0,x0,b
+        move    x:(r7+21),x1
+        add     x1,b
+        move    b,x1
+        move    x1,x:(r7+21)
+sw09e:
+sw07x:
+        move    ssh,x0
+        move    x0,a
+        move    #>$426,x0
+        cmp     #>$39e,a
+        beq     sw11r
+        move    #>$221,x0
+sw11r:
+        move    x0,ssh
+        nop
         rts

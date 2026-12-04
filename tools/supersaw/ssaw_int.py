@@ -1,7 +1,7 @@
 """SUPERSAW's integer model: what ssaw.asm computes, word for word (prototype v0, 4 Dec 2026; code written by Claude).
 
 control(): the ColdFire's side in this prototype, in floats (Adam Szabo's curves, "How to Emulate the Super Saw",
-KTH 2010; the high-pass is a 2-pole at the lowest note, Q 0.9) -> the record's integers.
+KTH 2010; the high-pass is a 2-pole state-variable filter at the lowest note, Q 0.9) -> the record's integers.
 Voice.frame(): the DSP's side, 56-bit accumulators as the chip has them.
 """
 import math
@@ -13,6 +13,7 @@ POLY = [10028.7312891634, -50818.8652045924, 111363.4808729368, -138150.67610805
         -53046.9642751875, 17019.9518580080, -3425.0836591318, 404.2703938388, -24.1878824391, 0.6717417634,
         0.0030115596]
 M24, M56 = (1 << 24) - 1, (1 << 56) - 1
+FMAX = 0.9         # the high-pass's f: past about 1 the state-variable filter is unstable (0.9 = 6.5 kHz)
 LEVEL = 0.75        # seven saws in phase (DETN 0, or the first moments after power-on) through the high-pass peak near 1.3 x their sum
 
 def s24(v): v &= M24; return v - (1 << 24) if v & 0x800000 else v
@@ -48,10 +49,8 @@ def control(notes, detn, mix, new=0, q=0.9):
         else: note, j = divmod(k - 3, 6); f = 1 + d * OFFS_SIDE[j]
         if note < n: v[k] = int(round(hz(notes[note]) * (f if f else 1.0) / SR * (1 << 24))) & M24
     v[21] = min(32767, int(round(gc * LEVEL / n * 32768))); v[22] = min(32767, int(round(gs * LEVEL / n * 32768)))
-    om = 2 * math.pi * hz(min(notes)) / SR
-    al = math.sin(om) / (2 * q); c = math.cos(om)
-    for i, x in ((23, (1 + c) / 2 / (1 + al)), (24, 2 * c / (1 + al)), (25, -(1 - al) / (1 + al))):
-        v[i] = max(-(1 << 23), min((1 << 23) - 1, int(round(x * (1 << 22))))) & M24
+    v[23] = int(round(min(FMAX, 2 * math.sin(math.pi * min(hz(min(notes)), SR / 4) / SR)) * (1 << 23)))
+    v[24] = int(round(1.0 / q * (1 << 22)))
     for i, x in enumerate(v): w[G.W_DEC + 2 * i], w[G.W_DEC + 2 * i + 1] = x >> 16, x & 0xFFFF
     return w
 
@@ -63,7 +62,7 @@ class Voice:
         n = w[G.W_N] & 0xFFFF
         if not 1 <= n <= 3: return [0] * 16
         m = self.m; m[G.NN] = n
-        if w[1] & 1: m[G.X1] = m[G.X2] = m[G.Y1] = m[G.Y2] = 0
+        if w[1] & 1: m[G.LP] = m[G.BP] = 0
         for i in range(G.NDEC):
             m[G.DEC + i] = (((w[G.W_DEC + 2 * i] & 0xFF) << 16) + (w[G.W_DEC + 2 * i + 1] & 0xFFFF)) & M24
         out = []
@@ -78,10 +77,9 @@ class Voice:
             y0 = a1(sums[0] >> 3); a = s56((s24(y0) * s24(m[G.GC]) * 2) << 8)
             y0 = a1(sums[1] >> 5); b = s56((s24(y0) * s24(m[G.GS]) * 2) << 10); a = s56(a + b)
             x1 = a1(a); a = s24(x1) << 24
-            a = s56(a - 2 * (s24(m[G.X1]) << 24) + (s24(m[G.X2]) << 24)); a >>= 2; y0 = a1(a)
-            a = s56((s24(y0) * s24(m[G.B0]) * 2) << 2)
-            a = s56(a + s24(m[G.Y1]) * s24(m[G.A1]) * 2); a = s56(a + s24(m[G.Y2]) * s24(m[G.A2]) * 2)
-            a = s56(a << 1)
-            m[G.X2] = m[G.X1]; m[G.X1] = x1; m[G.Y2] = m[G.Y1]; m[G.Y1] = lim(a)
-            out.append(lim(a))
+            a = s56(a - (s24(m[G.LP]) << 24))
+            b = s56((s24(m[G.BP]) * s24(m[G.Q]) * 2) << 1); a = s56(a - b)
+            hp = lim(a); out.append(hp)
+            b = s56(s24(hp) * s24(m[G.F]) * 2 + (s24(m[G.BP]) << 24)); m[G.BP] = lim(b)
+            b = s56(s24(m[G.BP]) * s24(m[G.F]) * 2 + (s24(m[G.LP]) << 24)); m[G.LP] = lim(b)
         return out

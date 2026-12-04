@@ -55,7 +55,7 @@ sw05k:
         add     #>$7c00,a
         move    a,r5
         lua     (r5+0),r7
-        move    x1,x:(r7+25)
+        move    x1,x:(r7+23)
         move    x:(r4+1),a
         and     #>$1,a
         move    a1,x1
@@ -64,14 +64,12 @@ sw05k:
         move    #0,x0
         move    x0,x:(r7+21)
         move    x0,x:(r7+22)
-        move    x0,x:(r7+23)
-        move    x0,x:(r7+24)
 sw08o:
-        lua     (r7+26),r6
+        lua     (r7+24),r6
         move    r4,a
         add     #>4,a
         move    a,r0
-        do      #26,sw12d
+        do      #25,sw12d
         move    x:(r0)+,a
         and     #>$ff,a
         asl     #16,a,a
@@ -83,8 +81,8 @@ sw08o:
 sw12d:
         do      #16,sw09e
         lua     (r7+0),r1
-        lua     (r7+26),r2
-        move    x:(r7+25),a
+        lua     (r7+24),r2
+        move    x:(r7+23),a
         move    #0,x1
         clr     b
         move    x:(r2)+,x0
@@ -97,7 +95,7 @@ sw12d:
 sw13c:
         add     x1,b
         lua     (r7+3),r1
-        lua     (r7+29),r2
+        lua     (r7+27),r2
         asr     #3,b,b
         move    #0,x1
         move    b1,y0
@@ -111,12 +109,12 @@ sw13c:
         move    a1,x:(r1)+
 sw14s:
         add     x1,b
-        move    x:(r7+47),x0
+        move    x:(r7+45),x0
         mpy     y0,x0,a
         asr     #5,b,b
         asl     #8,a,a
         move    b1,y0
-        move    x:(r7+48),x0
+        move    x:(r7+46),x0
         mpy     y0,x0,b
         asl     #10,b,b
         add     b,a
@@ -124,33 +122,26 @@ sw14s:
         move    x1,a
         move    x:(r7+21),x0
         sub     x0,a
-        sub     x0,a
-        move    x:(r7+22),x0
-        add     x0,a
-        asr     #2,a,a
-        move    a1,y0
-        move    x:(r7+49),x0
-        mpy     y0,x0,a
-        asl     #2,a,a
-        move    x:(r7+23),b
-        move    b1,y0
-        move    x:(r7+50),x0
+        move    x:(r7+22),y0
+        move    x:(r7+48),x0
         mpy     y0,x0,b
-        add     b,a
-        move    x:(r7+24),b
-        move    b1,y0
-        move    x:(r7+51),x0
+        asl     b
+        sub     b,a
+        move    a,x:(r3)+
+        move    a,x:(r3)+
+        move    a,y0
+        move    x:(r7+47),x0
         mpy     y0,x0,b
-        add     b,a
-        asl     a
-        move    x:(r7+21),x0
-        move    x0,x:(r7+22)
+        move    x:(r7+22),x1
+        add     x1,b
+        move    b,x1
+        move    x1,x:(r7+22)
+        move    b,y0
+        mpy     y0,x0,b
+        move    x:(r7+21),x1
+        add     x1,b
+        move    b,x1
         move    x1,x:(r7+21)
-        move    x:(r7+23),x0
-        move    x0,x:(r7+24)
-        move    a,x:(r7+23)
-        move    a,x:(r3)+
-        move    a,x:(r3)+
 sw09e:
 sw07x:
         move    ssh,x0
