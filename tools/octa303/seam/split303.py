@@ -22,6 +22,15 @@ def cf_front(st):
     if st.wave == 0:
         x = (ph >> 11) - (1 << 20)
         x -= blep(ph, inc) << 5
+    elif st.wave < 0:                                # v10.2: the super saw, as ref303.sample (octa303.s .LHss)
+        acc = chk(((ph >> 11) - (1 << 20)) * st.ssgc, 'ssc')
+        s_ = 0
+        for k in range(6):
+            st.ssph[k] = (st.ssph[k] + st.ssinc[k]) & M32
+            s_ += st.ssph[k] >> 11
+        acc = chk(acc + chk((s_ - (6 << 20)) * st.ssgs, 'sss'), 'ssum') >> 8
+        st.sslp += chk(((acc - st.sslp) >> 6) * st.ssa, 'sslp') >> 10
+        x = acc - st.sslp
     else:
         s_ = (ph >> 11) - (1 << 20)
         s_ -= blep(ph, inc) << 5

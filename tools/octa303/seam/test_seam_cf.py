@@ -39,7 +39,7 @@ def run(script, track=0, seam=True):
         for (a, b) in calls:
             last = b == 16; stb = start_at is not None
             L, Rr = rig.call(track, w, a, b, stb, H.SILENCE, df, 1)
-            c = min(su[0], 7) if (last and stb) else -1
+            c = min(su[0], 13) if (last and stb) else -1   # v10.2: 14 waves
             r = R.render_call(ref, w, last and stb, c, b - a, True, df, last=last, seq=None, setup=su)
             m = mv.call(w, last and stb, c, b - a, df, su, last=last, frame_start=(a == 0))
             exp += [0] * (b - a) if r is None else r
@@ -78,7 +78,7 @@ def scen(seed, frames, devil=False, mix=False):
             start = rnd.choice([0, 0, 0, rnd.randint(1, 15)])
             w = W(rnd.randint(-12, 24), rnd.randint(0, 127), rnd.randint(0, 127), rnd.randint(0, 127),
                     rnd.randint(0, 127), rnd.choice([0, 0, 64, 127]))
-            su = [rnd.choice([0, 1, 4, 5]) if not mix else rnd.choice([0, 1, 2, 3, 4, 5]), 0,
+            su = [rnd.choice([0, 1, 4, 5, 8, 10, 12]) if not mix else rnd.choice([0, 1, 2, 3, 4, 5, 8, 9, 10, 11, 12, 13]), 0,   # v10.2: SS
                   rnd.randint(0, 127), rnd.randint(0, 127), 0 if not mix or rnd.random() < 0.7 else rnd.randint(1, 127),
                   rnd.randint(0, 127)]
         elif rnd.random() < 0.03:
@@ -95,7 +95,7 @@ def fm_toggle(seed, frames):
     su = [0, 0, 64, 0, 0, 64]; w = W(0, 70, 110, 90, 60, 64)
     for f in range(frames):
         start = rnd.randint(1, 15) if f == 0 else rnd.choice([0, rnd.randint(1, 15)]) if rnd.random() < 0.03 else None
-        if start is not None: su = list(su); su[0] = rnd.choice([0, 1, 2, 3])       # WAVE (+D: DIST)
+        if start is not None: su = list(su); su[0] = rnd.choice([0, 1, 2, 3, 8, 9, 12, 13])       # WAVE (+D: DIST; v10.2: SS)
         if rnd.random() < 0.2:
             df = list(df); df[1] = 0 if df[1] else rnd.choice([64, 127]); df[9] = rnd.choice([0, 0, 1, 2])
         if rnd.random() < 0.1: su = list(su); su[4] = rnd.choice([0, 0, 127])
