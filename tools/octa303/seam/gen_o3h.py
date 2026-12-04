@@ -114,7 +114,7 @@ e('move    #>$0303,x0')
 e('cmp     x0,a')
 e('beq     oh03y')
 lab('oh02n')
-e('bra     sw00c')                       # not ours: SUPERSAW's signature next (tools/supersaw/gen_ssaw.py, at the end);
+e('bra     sw00c')                       # not ours: SAWWW's signature next (tools/supersaw/gen_ssaw.py, at the end);
                                        # its "not ours" is the rts into the stock source (a, x0, r4 and the flags
                                        # are the source's to reload)
 lab('oh03y')
@@ -698,13 +698,14 @@ L = [re.sub(r'x:\(r6\+(\d+)\)', lambda m: 'x:(r7+%d)' % (CB + int(m.group(1))), 
 L = [l.replace('x:(r6),', 'x:(r7+%d),' % CB) for l in L]
 assert not any(re.search(r'x:\(r6\+', l) for l in L) and CB + NCTL <= 63
 
-# SUPERSAW (4 Dec 2026): its voice shares the seam, after everything of OCTA303's
+# SAWWW (4 Dec 2026): its voice shares the seam, after everything of OCTA303's
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'supersaw'))
 import gen_ssaw as _SS
-L += _SS.gen(chain=True)
+L += _SS.gen(chain=True, lit='$fab2e0')
+ptable2 = list(_SS.TABLE)                   # its tables: the section's second block (schema.DspSection.ptable2)
 
 if __name__ == '__main__':
     out = sys.argv[1] if len(sys.argv) > 1 else 'o3h.asm'
     open(out, 'w').write('\n'.join(L) + '\n')
     if len(sys.argv) > 2:
-        open(sys.argv[2], 'w').write(' '.join('%06x' % (w & 0xFFFFFF) for w in ptable) + '\n')
+        open(sys.argv[2], 'w').write(' '.join('%06x' % (w & 0xFFFFFF) for w in ptable + ptable2) + '\n')   # the bench: one after the other

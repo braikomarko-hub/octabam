@@ -28,6 +28,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "..
 import gen_o3h as _G  # noqa: E402  (generates nothing on import but its lines in memory)
 
 PTABLE = tuple(int(v) & 0xFFFFFF for v in _G.ptable)
+PTABLE2 = tuple(int(v) & 0xFFFFFF for v in _G.ptable2)      # SAWWW's tables (tools/supersaw/gen_ssaw.py)
 
 MODULE = Module(
     name="octa303-seam",
@@ -58,6 +59,7 @@ MODULE = Module(
         priority=32,
         payloads=frozenset({"A", "B"}),
         ptable=PTABLE,
+        ptable2=PTABLE2,
         hooks=(DspHook({"A": 0x39C, "B": 0x1A2}, (0x567000, 0x00020E), "oh01s",
                        "the per-track source seam: a signed OCTA303 record renders the voice into X:0 and continues "
                        "after the source"),),

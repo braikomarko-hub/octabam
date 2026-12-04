@@ -55,7 +55,7 @@ int main(int argc, char** argv) {
         for (int pass = 0; pass < 3; ++pass) {
             const int stock = pass == 1, badrec = pass == 2;                     // v10.0: pass 2 = a record whose sizes
             if (stock && nfr % 7) continue;                                   // do not add up (every 11th frame):
-            if (badrec && nfr % 11) continue;                                    // 32 zeros, nothing else written
+            if (badrec) continue;                                              // SAWWW v3: every knob word is valid                                    // 32 zeros, nothing else written
             for (int k = 0; k < 84; ++k) {
                 TWord v = stock ? (nx() & 0xffff) : (TWord)w[1 + k] & 0xffff;
                 if (stock && k == 0) v = 0;                                   // stock: the sample count's high half

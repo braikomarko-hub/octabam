@@ -880,7 +880,7 @@ oh30s:
         move    x1,a
         sub     x0,a
         rts
-; SUPERSAW (tools/supersaw/gen_ssaw.py): a record that is not OCTA303's comes here
+; SAWWW (tools/supersaw/gen_ssaw.py): a record that is not OCTA303's comes here
 sw00c:
         move    x:(r4),a
         and     #>$ffff,a
@@ -908,34 +908,11 @@ sw03y:
         move    #>$ffffff,m6
         move    #>$ffffff,m7
         move    #0,r3
-        move    x:(r4+3),a
-        and     #>$ffff,a
-        move    a1,x1
-        move    x1,a
-        move    #>1,x0
-        cmp     x0,a
-        blt     sw04z
-        move    #>3,x0
-        cmp     x0,a
-        ble     sw05k
-sw04z:
-        clr     b
-        do      #32,sw06z
-        move    b,x:(r3)+
-sw06z:
-        bra     sw07x
-sw05k:
-        move    a,b
-        asl     a
-        add     b,a
-        asl     a
-        move    a1,y1
         move    x:>$418,a
         asl     a
         add     #>$7c00,a
         move    a,r5
         lua     (r5+0),r7
-        move    x1,x:(r7+23)
         move    x:(r4+1),a
         and     #>$1,a
         move    a1,x1
@@ -945,20 +922,139 @@ sw05k:
         move    x0,x:(r7+21)
         move    x0,x:(r7+22)
 sw08o:
-        lua     (r7+24),r6
-        move    r4,a
-        add     #>4,a
-        move    a,r0
-        do      #25,sw12d
-        move    x:(r0)+,a
+        move    #>$fab2e0,x0
+        move    x0,x:(r7+49)
+        move    #>4660338,x0
+        move    x0,x:(r7+48)
+        move    x:(r4+3),a
         and     #>$ff,a
-        asl     #16,a,a
-        move    x:(r0)+,b
-        and     #>$ffff,b
-        add     b,a
+        move    a1,x:(r7+57)
+        move    x:(r4+3),a
+        lsr     #8,a
+        and     #>$7f,a
+        move    a1,x1
+        move    x1,a
+        move    a1,x:(r7+56)
+        move    x:(r4+4),a
+        lsr     #8,a
+        and     #>$7f,a
+        move    a1,x1
+        move    x1,a
+        move    x:(r7+49),x0
+        add     x0,a
+        add     #>129,a
+        move    a,r1
+        lua     (r7+50),r6
+        move    p:(r1),a
+        move    a1,y0
+        move    x:(r7+49),a
+        add     #>385,a
+        move    a,r1
+        do      #6,sw22d
+        move    p:(r1)+,x0
+        mpy     y0,x0,a
         move    a1,x0
         move    x0,x:(r6)+
-sw12d:
+sw22d:
+        move    x:(r4+6),a
+        lsr     #8,a
+        and     #>$7f,a
+        move    a1,x1
+        move    x1,a
+        move    #>15,y1
+        cmp     y1,a
+        tge     y1,a
+        move    a,b
+        asl     a
+        asl     a
+        add     b,a
+        move    x:(r7+49),x0
+        add     x0,a
+        add     #>391,a
+        move    a,r1
+        move    p:(r1)+,x0
+        move    x0,x:(r7+23)
+        move    p:(r1)+,x0
+        move    x0,x:(r7+58)
+        move    p:(r1)+,x0
+        move    x0,x:(r7+59)
+        move    p:(r1)+,x0
+        move    x0,x:(r7+60)
+        move    p:(r1)+,x0
+        move    x0,x:(r7+61)
+        move    x:(r4+5),a
+        lsr     #8,a
+        and     #>$7f,a
+        move    a1,x1
+        move    x1,a
+        and     #>$7e,a
+        move    x:(r7+49),x0
+        add     x0,a
+        add     #>257,a
+        move    a,r1
+        move    x:(r7+61),y0
+        move    p:(r1)+,x0
+        mpy     y0,x0,a
+        move    a1,x:(r7+45)
+        move    p:(r1)+,x0
+        mpy     y0,x0,a
+        move    a1,x:(r7+46)
+        move    x:(r4+7),a
+        lsr     #8,a
+        and     #>$7f,a
+        move    a1,x1
+        move    x1,a
+        move    x:(r7+56),x0
+        add     x0,a
+        move    x:(r7+60),x0
+        add     x0,a
+        move    #>64,x0
+        sub     x0,a
+        move    #0,x0
+        tst     a
+        tlt     x0,a
+        move    #>127,y1
+        cmp     y1,a
+        tge     y1,a
+        move    x:(r7+49),x0
+        add     x0,a
+        move    a,r1
+        move    p:(r1),a
+        move    a1,y0
+        move    #>6588397,x0
+        mpy     y0,x0,a
+        asl     #2,a,a
+        move    #>7549747,y1
+        cmp     y1,a
+        tge     y1,a
+        move    a1,x:(r7+47)
+        lua     (r7+24),r6
+        lua     (r7+27),r5
+        move    x:(r7+56),a
+        bsr     sw20n
+        move    x:(r7+23),a
+        move    #>1,x0
+        cmp     x0,a
+        ble     sw23e
+        move    x:(r7+56),a
+        move    x:(r7+58),x0
+        add     x0,a
+        bsr     sw20n
+        move    x:(r7+23),a
+        move    #>2,x0
+        cmp     x0,a
+        ble     sw23e
+        move    x:(r7+56),a
+        move    x:(r7+59),x0
+        add     x0,a
+        bsr     sw20n
+sw23e:
+        move    x:(r7+23),a
+        move    a,b
+        asl     a
+        add     b,a
+        asl     a
+        move    a1,y1
         do      #16,sw09e
         lua     (r7+0),r1
         lua     (r7+24),r2
@@ -992,11 +1088,10 @@ sw14s:
         move    x:(r7+45),x0
         mpy     y0,x0,a
         asr     #5,b,b
-        asl     #8,a,a
         move    b1,y0
         move    x:(r7+46),x0
         mpy     y0,x0,b
-        asl     #10,b,b
+        asl     #2,b,b
         add     b,a
         move    a1,x1
         move    x1,a
@@ -1023,7 +1118,6 @@ sw14s:
         move    b,x1
         move    x1,x:(r7+21)
 sw09e:
-sw07x:
         move    ssh,x0
         move    x0,a
         move    #>$426,x0
@@ -1033,4 +1127,34 @@ sw07x:
 sw11r:
         move    x0,ssh
         nop
+        rts
+sw20n:
+        move    #0,x0
+        tst     a
+        tlt     x0,a
+        move    #>127,y1
+        cmp     y1,a
+        tge     y1,a
+        move    x:(r7+49),x0
+        add     x0,a
+        move    a,r1
+        lua     (r7+50),r2
+        move    p:(r1)+,a
+        move    p:(r1)+,b
+        sub     a,b
+        move    b1,y0
+        move    x:(r7+57),x0
+        mpy     y0,x0,b
+        asl     #15,b,b
+        add     b,a
+        move    a1,x1
+        move    x1,x:(r6)+
+        move    a1,y0
+        do      #6,sw21s
+        move    x:(r2)+,x0
+        mpy     y0,x0,b
+        add     x1,b
+        move    b1,x0
+        move    x0,x:(r5)+
+sw21s:
         rts
