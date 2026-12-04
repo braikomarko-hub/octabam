@@ -18,12 +18,13 @@ def render(events, dur, detn, mix):
         gc = (-0.55366 * x + 0.99785) * S.LEVEL / n; gs = (-0.73764 * x * x + 1.2841 * x + 0.044372) * S.LEVEL / n
         om = 2 * math.pi * S.hz(min(notes)) / S.SR; al = math.sin(om) / 1.8; c = math.cos(om)
         b0 = (1 + c) / 2 / (1 + al); a1 = -2 * c / (1 + al); a2 = (1 - al) / (1 + al)
-        inc = [(((w[G.W_INC + 2 * k] & 0xFF) << 16) + w[G.W_INC + 2 * k + 1]) / 16777216.0 for k in range(7 * n)]   # the DSP's own steps: no drift between the two
+        ks = list(range(n)) + list(range(3, 3 + 6 * n))
+        inc = {k: (((w[G.W_DEC + 2 * k] & 0xFF) << 16) + w[G.W_DEC + 2 * k + 1]) / 16777216.0 for k in ks}   # the DSP's own steps: no drift between the two
         for _ in range(16):
             sc = ss = 0.0
-            for k in range(7 * n):
+            for k in ks:
                 ph[k] += inc[k]; ph[k] -= math.floor(ph[k] + 0.5)       # -0.5..0.5, as the signed word
-                if k % 7 < 6: ss += 2 * ph[k]
+                if k >= 3: ss += 2 * ph[k]
                 else: sc += 2 * ph[k]
             xin = (sc * gc + ss * gs) / 8
             y = b0 * (xin - 2 * fx1 + fx2) - a1 * fy1 - a2 * fy2

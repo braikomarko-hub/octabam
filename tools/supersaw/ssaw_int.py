@@ -42,19 +42,17 @@ def control(notes, detn, mix, new=0, q=0.9):
     gc = -0.55366 * x + 0.99785; gs = -0.73764 * x * x + 1.2841 * x + 0.044372
     w = [0] * G.WORDS
     w[0], w[1], w[2], w[G.W_N] = G.SIG0, new, G.SIG1, n
-    w[G.W_GC] = min(32767, int(round(gc * LEVEL / n * 32768))); w[G.W_GS] = min(32767, int(round(gs * LEVEL / n * 32768)))
+    v = [0] * G.NDEC
+    for k in range(21):                                     # the saws' order: 0..2 centres, 3 + 6 * note + j sides
+        if k < 3: note, f = k, None
+        else: note, j = divmod(k - 3, 6); f = 1 + d * OFFS_SIDE[j]
+        if note < n: v[k] = int(round(hz(notes[note]) * (f if f else 1.0) / SR * (1 << 24))) & M24
+    v[21] = min(32767, int(round(gc * LEVEL / n * 32768))); v[22] = min(32767, int(round(gs * LEVEL / n * 32768)))
     om = 2 * math.pi * hz(min(notes)) / SR
     al = math.sin(om) / (2 * q); c = math.cos(om)
-    for pos, v in ((G.W_B0, (1 + c) / 2 / (1 + al)), (G.W_A1, 2 * c / (1 + al)), (G.W_A2, -(1 - al) / (1 + al))):
-        iv = max(-(1 << 23), min((1 << 23) - 1, int(round(v * (1 << 22))))) & M24
-        w[pos], w[pos + 1] = iv >> 16, iv & 0xFFFF
-    for k in range(21):
-        note, j = divmod(k, 7)
-        if note < n:
-            f = hz(notes[note]) * (1 + d * OFFS_SIDE[j] if j < 6 else 1.0)
-            iv = int(round(f / SR * (1 << 24))) & M24
-        else: iv = 0
-        w[G.W_INC + 2 * k], w[G.W_INC + 2 * k + 1] = iv >> 16, iv & 0xFFFF
+    for i, x in ((23, (1 + c) / 2 / (1 + al)), (24, 2 * c / (1 + al)), (25, -(1 - al) / (1 + al))):
+        v[i] = max(-(1 << 23), min((1 << 23) - 1, int(round(x * (1 << 22))))) & M24
+    for i, x in enumerate(v): w[G.W_DEC + 2 * i], w[G.W_DEC + 2 * i + 1] = x >> 16, x & 0xFFFF
     return w
 
 class Voice:
@@ -66,27 +64,19 @@ class Voice:
         if not 1 <= n <= 3: return [0] * 16
         m = self.m; m[G.NN] = n
         if w[1] & 1: m[G.X1] = m[G.X2] = m[G.Y1] = m[G.Y2] = 0
-        m[G.GC] = w[G.W_GC] & 0xFFFF; m[G.GS] = w[G.W_GS] & 0xFFFF
-        for pos, dst in ((G.W_B0, G.B0), (G.W_A1, G.A1), (G.W_A2, G.A2)):
-            m[dst] = (((w[pos] & 0xFF) << 16) + (w[pos + 1] & 0xFFFF)) & M24
-        for k in range(21):
-            m[G.INC + k] = (((w[G.W_INC + 2 * k] & 0xFF) << 16) + (w[G.W_INC + 2 * k + 1] & 0xFFFF)) & M24
+        for i in range(G.NDEC):
+            m[G.DEC + i] = (((w[G.W_DEC + 2 * i] & 0xFF) << 16) + (w[G.W_DEC + 2 * i + 1] & 0xFFFF)) & M24
         out = []
         for _ in range(16):
-            b = 0
-            for note in range(n):
-                for j in range(7):
-                    k = 7 * note + j
+            sums = []
+            for ks in (range(n), range(3, 3 + 6 * n)):          # the centres, then the sides
+                b = 0
+                for k in ks:
                     a = s56((s24(m[G.PH + k]) << 24) + (s24(m[G.INC + k]) << 24))
-                    x1 = a1(a); m[G.PH + k] = x1
-                    if j < 6: b = s56(b + (s24(x1) << 24))
-                    else:
-                        a = (s24(x1) << 24) >> 2
-                        if note == 0: m[G.TC] = a1(a)
-                        else:
-                            x1 = a1(a); a = s56((s24(m[G.TC]) << 24) + (s24(x1) << 24)); m[G.TC] = a1(a)
-            b >>= 5; y0 = a1(b); b = s56((s24(y0) * s24(m[G.GS]) * 2) << 10)
-            a = (s24(m[G.TC]) << 24) >> 1; y0 = a1(a); a = s56((s24(y0) * s24(m[G.GC]) * 2) << 8); a = s56(a + b)
+                    m[G.PH + k] = a1(a); b = s56(b + (s24(a1(a)) << 24))
+                sums.append(b)
+            y0 = a1(sums[0] >> 3); a = s56((s24(y0) * s24(m[G.GC]) * 2) << 8)
+            y0 = a1(sums[1] >> 5); b = s56((s24(y0) * s24(m[G.GS]) * 2) << 10); a = s56(a + b)
             x1 = a1(a); a = s24(x1) << 24
             a = s56(a - 2 * (s24(m[G.X1]) << 24) + (s24(m[G.X2]) << 24)); a >>= 2; y0 = a1(a)
             a = s56((s24(y0) * s24(m[G.B0]) * 2) << 2)

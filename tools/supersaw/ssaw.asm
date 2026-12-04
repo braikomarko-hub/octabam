@@ -45,12 +45,17 @@ sw04z:
 sw06z:
         bra     sw07x
 sw05k:
+        move    a,b
+        asl     a
+        add     b,a
+        asl     a
+        move    a1,y1
         move    x:>$418,a
         asl     a
         add     #>$7c00,a
         move    a,r5
         lua     (r5+0),r7
-        move    x1,x:(r7+52)
+        move    x1,x:(r7+25)
         move    x:(r4+1),a
         and     #>$1,a
         move    a1,x1
@@ -62,340 +67,58 @@ sw05k:
         move    x0,x:(r7+23)
         move    x0,x:(r7+24)
 sw08o:
-        move    x:(r4+4),a
-        and     #>$ffff,a
-        move    a1,x:(r7+47)
-        move    x:(r4+5),a
-        and     #>$ffff,a
-        move    a1,x:(r7+48)
-        move    x:(r4+6),a
+        lua     (r7+26),r6
+        move    r4,a
+        add     #>4,a
+        move    a,r0
+        do      #26,sw12d
+        move    x:(r0)+,a
         and     #>$ff,a
         asl     #16,a,a
-        move    x:(r4+7),b
+        move    x:(r0)+,b
         and     #>$ffff,b
         add     b,a
-        move    a1,x:(r7+49)
-        move    x:(r4+8),a
-        and     #>$ff,a
-        asl     #16,a,a
-        move    x:(r4+9),b
-        and     #>$ffff,b
-        add     b,a
-        move    a1,x:(r7+50)
-        move    x:(r4+10),a
-        and     #>$ff,a
-        asl     #16,a,a
-        move    x:(r4+11),b
-        and     #>$ffff,b
-        add     b,a
-        move    a1,x:(r7+51)
-        move    x:(r4+12),a
-        and     #>$ff,a
-        asl     #16,a,a
-        move    x:(r4+13),b
-        and     #>$ffff,b
-        add     b,a
-        move    a1,x:(r7+26)
-        move    x:(r4+14),a
-        and     #>$ff,a
-        asl     #16,a,a
-        move    x:(r4+15),b
-        and     #>$ffff,b
-        add     b,a
-        move    a1,x:(r7+27)
-        move    x:(r4+16),a
-        and     #>$ff,a
-        asl     #16,a,a
-        move    x:(r4+17),b
-        and     #>$ffff,b
-        add     b,a
-        move    a1,x:(r7+28)
-        move    x:(r4+18),a
-        and     #>$ff,a
-        asl     #16,a,a
-        move    x:(r4+19),b
-        and     #>$ffff,b
-        add     b,a
-        move    a1,x:(r7+29)
-        move    x:(r4+20),a
-        and     #>$ff,a
-        asl     #16,a,a
-        move    x:(r4+21),b
-        and     #>$ffff,b
-        add     b,a
-        move    a1,x:(r7+30)
-        move    x:(r4+22),a
-        and     #>$ff,a
-        asl     #16,a,a
-        move    x:(r4+23),b
-        and     #>$ffff,b
-        add     b,a
-        move    a1,x:(r7+31)
-        move    x:(r4+24),a
-        and     #>$ff,a
-        asl     #16,a,a
-        move    x:(r4+25),b
-        and     #>$ffff,b
-        add     b,a
-        move    a1,x:(r7+32)
-        move    x:(r4+26),a
-        and     #>$ff,a
-        asl     #16,a,a
-        move    x:(r4+27),b
-        and     #>$ffff,b
-        add     b,a
-        move    a1,x:(r7+33)
-        move    x:(r4+28),a
-        and     #>$ff,a
-        asl     #16,a,a
-        move    x:(r4+29),b
-        and     #>$ffff,b
-        add     b,a
-        move    a1,x:(r7+34)
-        move    x:(r4+30),a
-        and     #>$ff,a
-        asl     #16,a,a
-        move    x:(r4+31),b
-        and     #>$ffff,b
-        add     b,a
-        move    a1,x:(r7+35)
-        move    x:(r4+32),a
-        and     #>$ff,a
-        asl     #16,a,a
-        move    x:(r4+33),b
-        and     #>$ffff,b
-        add     b,a
-        move    a1,x:(r7+36)
-        move    x:(r4+34),a
-        and     #>$ff,a
-        asl     #16,a,a
-        move    x:(r4+35),b
-        and     #>$ffff,b
-        add     b,a
-        move    a1,x:(r7+37)
-        move    x:(r4+36),a
-        and     #>$ff,a
-        asl     #16,a,a
-        move    x:(r4+37),b
-        and     #>$ffff,b
-        add     b,a
-        move    a1,x:(r7+38)
-        move    x:(r4+38),a
-        and     #>$ff,a
-        asl     #16,a,a
-        move    x:(r4+39),b
-        and     #>$ffff,b
-        add     b,a
-        move    a1,x:(r7+39)
-        move    x:(r4+40),a
-        and     #>$ff,a
-        asl     #16,a,a
-        move    x:(r4+41),b
-        and     #>$ffff,b
-        add     b,a
-        move    a1,x:(r7+40)
-        move    x:(r4+42),a
-        and     #>$ff,a
-        asl     #16,a,a
-        move    x:(r4+43),b
-        and     #>$ffff,b
-        add     b,a
-        move    a1,x:(r7+41)
-        move    x:(r4+44),a
-        and     #>$ff,a
-        asl     #16,a,a
-        move    x:(r4+45),b
-        and     #>$ffff,b
-        add     b,a
-        move    a1,x:(r7+42)
-        move    x:(r4+46),a
-        and     #>$ff,a
-        asl     #16,a,a
-        move    x:(r4+47),b
-        and     #>$ffff,b
-        add     b,a
-        move    a1,x:(r7+43)
-        move    x:(r4+48),a
-        and     #>$ff,a
-        asl     #16,a,a
-        move    x:(r4+49),b
-        and     #>$ffff,b
-        add     b,a
-        move    a1,x:(r7+44)
-        move    x:(r4+50),a
-        and     #>$ff,a
-        asl     #16,a,a
-        move    x:(r4+51),b
-        and     #>$ffff,b
-        add     b,a
-        move    a1,x:(r7+45)
-        move    x:(r4+52),a
-        and     #>$ff,a
-        asl     #16,a,a
-        move    x:(r4+53),b
-        and     #>$ffff,b
-        add     b,a
-        move    a1,x:(r7+46)
+        move    a1,x0
+        move    x0,x:(r6)+
+sw12d:
         do      #16,sw09e
+        lua     (r7+0),r1
+        lua     (r7+26),r2
+        move    x:(r7+25),a
+        move    #0,x1
         clr     b
-        move    x:(r7+0),a
-        move    x:(r7+26),x0
-        add     x0,a
-        move    a1,x:(r7+0)
-        move    a1,x1
+        move    x:(r2)+,x0
+        do      a,sw13c
+        move    x:(r1),a
+        add     x0,a         x:(r2)+,x0
         add     x1,b
-        move    x:(r7+1),a
-        move    x:(r7+27),x0
-        add     x0,a
-        move    a1,x:(r7+1)
         move    a1,x1
+        move    a1,x:(r1)+
+sw13c:
         add     x1,b
-        move    x:(r7+2),a
-        move    x:(r7+28),x0
-        add     x0,a
-        move    a1,x:(r7+2)
-        move    a1,x1
+        lua     (r7+3),r1
+        lua     (r7+29),r2
+        asr     #3,b,b
+        move    #0,x1
+        move    b1,y0
+        clr     b
+        move    x:(r2)+,x0
+        do      y1,sw14s
+        move    x:(r1),a
+        add     x0,a         x:(r2)+,x0
         add     x1,b
-        move    x:(r7+3),a
-        move    x:(r7+29),x0
-        add     x0,a
-        move    a1,x:(r7+3)
         move    a1,x1
+        move    a1,x:(r1)+
+sw14s:
         add     x1,b
-        move    x:(r7+4),a
-        move    x:(r7+30),x0
-        add     x0,a
-        move    a1,x:(r7+4)
-        move    a1,x1
-        add     x1,b
-        move    x:(r7+5),a
-        move    x:(r7+31),x0
-        add     x0,a
-        move    a1,x:(r7+5)
-        move    a1,x1
-        add     x1,b
-        move    x:(r7+6),a
-        move    x:(r7+32),x0
-        add     x0,a
-        move    a1,x:(r7+6)
-        move    a1,x1
-        move    x1,a
-        asr     #2,a,a
-        move    a1,x:(r7+25)
-        move    x:(r7+52),a
-        move    #>1,x0
-        cmp     x0,a
-        ble     sw10m
-        move    x:(r7+7),a
-        move    x:(r7+33),x0
-        add     x0,a
-        move    a1,x:(r7+7)
-        move    a1,x1
-        add     x1,b
-        move    x:(r7+8),a
-        move    x:(r7+34),x0
-        add     x0,a
-        move    a1,x:(r7+8)
-        move    a1,x1
-        add     x1,b
-        move    x:(r7+9),a
-        move    x:(r7+35),x0
-        add     x0,a
-        move    a1,x:(r7+9)
-        move    a1,x1
-        add     x1,b
-        move    x:(r7+10),a
-        move    x:(r7+36),x0
-        add     x0,a
-        move    a1,x:(r7+10)
-        move    a1,x1
-        add     x1,b
-        move    x:(r7+11),a
-        move    x:(r7+37),x0
-        add     x0,a
-        move    a1,x:(r7+11)
-        move    a1,x1
-        add     x1,b
-        move    x:(r7+12),a
-        move    x:(r7+38),x0
-        add     x0,a
-        move    a1,x:(r7+12)
-        move    a1,x1
-        add     x1,b
-        move    x:(r7+13),a
-        move    x:(r7+39),x0
-        add     x0,a
-        move    a1,x:(r7+13)
-        move    a1,x1
-        move    x1,a
-        asr     #2,a,a
-        move    a1,x1
-        move    x:(r7+25),a
-        add     x1,a
-        move    a1,x:(r7+25)
-        move    x:(r7+52),a
-        move    #>2,x0
-        cmp     x0,a
-        ble     sw10m
-        move    x:(r7+14),a
-        move    x:(r7+40),x0
-        add     x0,a
-        move    a1,x:(r7+14)
-        move    a1,x1
-        add     x1,b
-        move    x:(r7+15),a
-        move    x:(r7+41),x0
-        add     x0,a
-        move    a1,x:(r7+15)
-        move    a1,x1
-        add     x1,b
-        move    x:(r7+16),a
-        move    x:(r7+42),x0
-        add     x0,a
-        move    a1,x:(r7+16)
-        move    a1,x1
-        add     x1,b
-        move    x:(r7+17),a
-        move    x:(r7+43),x0
-        add     x0,a
-        move    a1,x:(r7+17)
-        move    a1,x1
-        add     x1,b
-        move    x:(r7+18),a
-        move    x:(r7+44),x0
-        add     x0,a
-        move    a1,x:(r7+18)
-        move    a1,x1
-        add     x1,b
-        move    x:(r7+19),a
-        move    x:(r7+45),x0
-        add     x0,a
-        move    a1,x:(r7+19)
-        move    a1,x1
-        add     x1,b
-        move    x:(r7+20),a
-        move    x:(r7+46),x0
-        add     x0,a
-        move    a1,x:(r7+20)
-        move    a1,x1
-        move    x1,a
-        asr     #2,a,a
-        move    a1,x1
-        move    x:(r7+25),a
-        add     x1,a
-        move    a1,x:(r7+25)
-sw10m:
+        move    x:(r7+47),x0
+        mpy     y0,x0,a
         asr     #5,b,b
+        asl     #8,a,a
         move    b1,y0
         move    x:(r7+48),x0
         mpy     y0,x0,b
         asl     #10,b,b
-        move    x:(r7+25),a
-        asr     a
-        move    a1,y0
-        move    x:(r7+47),x0
-        mpy     y0,x0,a
-        asl     #8,a,a
         add     b,a
         move    a1,x1
         move    x1,a
