@@ -1,12 +1,12 @@
-# SAWWW — prototype v3 (4 Dec 2026)
+# SAWWW — the benches and generators
 
 MaMarko's idea and name: a JP-8000-style super saw as a machine of its own, with DETN and MIX knobs and chords,
 under the Octatrack's AMP page. The code here was written by Claude.
 
-Not a module yet: the DSP half only. It rides at the end of OCTA303 SEAM's `o3h.asm`
+The machine is `modules/sawww` (its README says what it does); the remix `acidsaw` carries it. This folder holds
+what generates and proves it. The DSP half rides at the end of OCTA303 SEAM's `o3h.asm`
 (`tools/octa303/seam/gen_o3h.py` appends `gen_ssaw.gen(chain=True)`; the 303's "not ours" exit branches to SAWWW's
-signature check), with its tables as that section's `ptable2`, so a remix with OCTA303 SEAM carries it. Nothing on
-the ColdFire writes its record yet: no machine on the list, nothing to play.
+signature check), with its tables as that section's `ptable2`.
 
 - `gen_ssaw.py` generates `ssaw.asm` (the bench's source, with the seam's entry of its own), the chained lines and
   the tables. The record is the machine's knobs (TUNE with its fraction, DETN, MIX, CHRD, HPF), as ANALOG BD's;
@@ -16,6 +16,10 @@ the ColdFire writes its record yet: no machine on the list, nothing to play.
 - `ssaw_int.py`: the integer model (`Voice.frame`), word for word, and `record()`, the ColdFire's side.
 - `gen_vec.py`, `ssawhost.cpp`: the bench (OCTA303 SEAM's `o3hhost.cpp`, without its bad-record pass).
 - `render_int.py`: the integer model to a wav, measured against the same voice in floats.
+- `make_scaffold.py`: writes `modules/sawww/sawww.s` from WAVE CF's machine scaffold (run once; see its docstring).
+- `test_sawww_cf.py`: `sw_render` in OCTA303's cfsim rig: the record word for word, the stock call neutral, STOP
+  and STOP STOP, a signature that goes, the limit of two machines a Part.
+- `tools/verify/verify_sawww_port.py`: a SAWWW track through the sequencer under the port (needs `OT_PROJECT`).
 
 ## Numbers
 
@@ -46,10 +50,9 @@ vendor/dsp56300/build/source/dsp_host/dsp_asm -in /tmp/o3h_bench.asm -org 4000 -
 
 ## Open
 
-- The ColdFire half: SAWWW's row on the machine list beside OCTA303 (HOOKS's `machine_rows` chain: the row, SRC
-  SETUP, the signature, the validator, the page, the names), its PLAYBACK page (TUNE DETN MIX CHRD HPF), and a
-  renderer that writes the record from the page's six words, as ANALOG BD's `ab_render` does.
-- The voice has no level of its own in time: the AMP page shapes it.
-- 24 P words are left in the run: a larger voice needs room (the knob reads are five instructions each).
-- The high-pass's f is pi times the note's step, held at 0.9: 1.3 % high at 4 kHz.
-- MIX reads a pair of gains per two steps.
+- 20 P words are left in OCTA303 SEAM's run in aCiDhYb's layout, and aCiDaToM's largest opening (1,074 words) no
+  longer holds the section: a remix without SAWWW would want `o3h.asm` without the tail.
+- While a SAWWW track is latched the DSP runs its voice, sounding or not, until STOP or the signature goes.
+- The high-pass's f is pi times the note's step, held at 0.9: 1.3 % high at 4 kHz. MIX reads a pair of gains per
+  two steps.
+- SEQ (`modules/seq`) gives TUNE's note semantics to OCTA303 and WAVE tracks only.

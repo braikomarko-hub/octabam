@@ -104,4 +104,8 @@ MODULE = Module(
         ("BLACKPYRAMIDS_303", "both are a machine on row 5: shared detour sites (the machine chooser, SRC "
                               "SETUP, the Part validator) and pokes (the chooser's row count)"),
     ),
+    gates=(
+        Gate("tools/supersaw/test_sawww_cf.py", remix_arg=False),
+        Gate("tools/verify/verify_sawww_port.py", remix_arg=False, stage="image", venv=True),
+    ),
 )

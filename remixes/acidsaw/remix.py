@@ -1,9 +1,9 @@
 """aCiDsAw: aCiDhYb with SAWWW, MaMarko's super saw machine (tools/supersaw, modules/sawww), on the machine list after OCTA-303."""
-from remix.schema import Proof, Remix
+from remix.schema import Evidence, Level, Remix
 
 REMIX = Remix(
-    name="acidsaw", family="mods", proof=Proof.CHECK,
-    proof_note="4 Dec 2026: aCiDhYb with SAWWW on the machine list; built, not run under the port, not on a unit.",
+    name="acidsaw", family="mods", evidence=(Evidence(Level.BUILD,
+        note="aCiDhYb with SAWWW on the machine list; SAWWW's DSP voice and its ColdFire record are proven on their benches (tools/supersaw), the remix is built"),),
     doc="aCiDsAw: aCiDhYb with SAWWW (a super saw machine: seven detuned saws a note, chords, on the DSP at the source) on the machine list after OCTA-303. the hybrid OCTA303 (FM, filter, VCA, MUFF, DIST and output on the DSP) + dEVILish + MORPH (track + UP/DOWN: the scene morph by itself) + KITS + TRACK PATTERNS + MU-SHRM (the Mu-Tron III's photocell on two dirty Sherman-style filters, KEY from any track, GATE) + DISTORX (BOSS SD-1 + Pro Co RAT + Turbo RAT) + VCA160 (the dbx 160, side-chain KEY from any track through KEYBUS) + FET76 (the UREI 1176LN limiter, for the master after VCA160) + LOAD METER + USB AUDIO OUT MASTER + BRAIN (FX presets from the card; switch remixes from the card); DARK REV the one reverb.",
     modules=('OCTA303', 'OCTA303 SEAM', 'SAWWW', 'DEVILISH', 'MORPH', 'STORE', 'USB', 'BRAIN', 'MEMORY', 'FILTER',
              'MU-SHRM', 'DELAY', 'DARK REV', 'DISTORX', 'VCA160', 'KEYBUS', 'FET76',

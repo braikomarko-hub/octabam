@@ -80,6 +80,7 @@
         .set    S_WRATE,12
         .set    S_POS,16                        | +16..+35: the voice's positions
         .set    S_INIT,36                       | the track's first record has gone (it clears the DSP's high-pass state)
+        .set    S_DEAD,40                       | STOP has ended the note: latched, silent, until the next START
         .set    S_STARTF,40                     | a START this frame (sw_start): wcf_amp's start
         .set    S_RUN,44                        | the transport word as sw_amp last saw it
         .set    TRANSPORT,0x800065b8            | 1 = the sequencer is running
@@ -201,15 +202,41 @@ sw_render:
         beq     .Lnot
         moveq   #1,%d0
         move.l  %d0,S_LATCHED(%a3)
+        clr.l   S_DEAD(%a3)
+        move.l  TRANSPORT,%d0           | the transport as this note starts (the STOP test below)
+        move.l  %d0,S_RUN(%a3)
         move.l  RS_PTR,%a0
         clr.l   4(%a0)                  | the retrig count the packer latched: no stock retrigs
-        bra     .Lison
+        bra     .Lslive                 | (not through the STOP test: stock may clear the kill bit after this frame)
 .Lnot:
         clr.l   S_LATCHED(%a3)          | not ours: stock from here on
         clr.l   S_INIT(%a3)
+        clr.l   S_DEAD(%a3)
 .Lison:
         tst.l   S_LATCHED(%a3)
         beq     .Lstock
+        move.l  %d2,%d0                 | still SAWWW's?  A Part, a pattern's Part, a project or the machine list can
+        bsr     sw_sigcur               | take the signature away without a trig: stock's then (clobbers d1, a0)
+        beq     .Lnot
+        tst.l   S_DEAD(%a3)
+        bne     .Lslive
+        move.l  TRANSPORT,%d0           | STOP ends the note (the voice has no end of its own: the DSP plays for as
+        move.l  S_RUN(%a3),%d1          | long as its record comes): the transport's running -> stopped edge,
+        move.l  %d0,S_RUN(%a3)
+        subq.l  #1,%d1
+        bne     .Lsrun                  | it was not running
+        subq.l  #1,%d0
+        bne     .Lskill                 | it was, and is not now
+.Lsrun:
+        moveq   #0,%d0                  | or STOP STOP: stock's kill mask, the bit stock's kill pass tests for its
+        move.b  KILLMASK,%d0            | own voices (a note played while stopped; a trig of the track clears it)
+        btst    %d2,%d0
+        beq     .Lslive
+.Lskill:
+        moveq   #1,%d0                  | dead until the track's next START: the stock call stays neutral and
+        move.l  %d0,S_DEAD(%a3)         | pinned, no record goes, and what the call ships is silenced (.Lrender)
+        clr.l   S_INIT(%a3)
+.Lslive:
         move.w  (%a4),%d0
         move.w  %d0,S_WPTCH+2(%a3)
         move.w  6(%a4),%d0
@@ -256,6 +283,19 @@ sw_render:
         tst.l   S_LATCHED(%a3)
         beq     .Ldone                  | not a SAWWW track: the stock samples stand
 .Lrender:
+        tst.l   S_DEAD(%a3)
+        beq     .Lrlive
+        moveq   #0,%d0                  | a dead track: silence over what this call shipped (the slot's sample, if
+        move.b  3(%a2),%d0              | it has one, at rate 1.0), and no record
+        beq     .Ldone
+        lea     16(%a2),%a0
+.Lrzero:
+        clr.l   (%a0)+
+        clr.l   (%a0)+
+        subq.l  #1,%d0
+        bne     .Lrzero
+        bra     .Ldone
+.Lrlive:
         moveq   #16,%d0
         cmp.l   64(%sp),%d0             | the frame's last call: the record for the DSP, over the header the
         bne     .Ldone                  | stock call wrote (as OCTA303 SEAM's: the packer's slot of the track)

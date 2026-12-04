@@ -124,7 +124,8 @@ def gen(chain=False, lit='$fab1e0'):
     lab('sw02n'); e('rts')
     lab('sw03y')
     e('move    x:>$20b,a'); e('add     #>$80,a'); e('move    a,x:>$20b')
-    for m in (0, 1, 4, 6, 7): e('move    #>$ffffff,m%d' % m)
+    for m in (0, 1, 2, 4, 5, 6, 7): e('move    #>$ffffff,m%d' % m)   # as o3h, and m2 / m5 (r2 and r5 walk here):
+                                                                      # linear is what stock leaves in them too
     e('move    #0,r3')
     e('move    x:>$418,a'); e('asl     a'); e('add     #>$7c00,a'); e('move    a,r5'); e('lua     (r5+0),r7')
     e('move    x:(r4+1),a'); e('and     #>$1,a'); e('move    a1,x1'); e('move    x1,a'); e('beq     sw08o')

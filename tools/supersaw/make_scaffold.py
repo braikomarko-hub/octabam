@@ -39,6 +39,7 @@ cut('| ====', '        .text', '''| ============================================
 ''')
 s = s.replace("        .global eng_init, eng_adsr, eng_pos, eng_on, eng_off, eng_setup, eng_render, wcf_note, wcf_init, wcf_knobs, wcf_scale, wcf_setup, wcf_amp, wcf_clock, wcf_kill\n", '')
 s = s.replace("        .global wcf_table\n", '')
+s = s.replace("        .set    S_STARTF,40", "        .set    S_DEAD,40                       | STOP has ended the note: latched, silent, until the next START\n        .set    S_STARTF,40")
 s = s.replace("        .set    S_INIT,36                       | the engine has been initialised", "        .set    S_INIT,36                       | the track's first record has gone (it clears the DSP's high-pass state)")
 # ---- the render call
 old = "        bsr     sw_start                | the engine, the knobs and the note\n"
@@ -47,9 +48,57 @@ old = "        clr.l   S_LATCHED(%a3)          | not ours: stock from here on\n"
 assert old in s; s = s.replace(old, old + "        clr.l   S_INIT(%a3)\n")
 old = "        bsr     sw_knobs                | this call's knobs, before the record is neutralised\n        bsr     sw_amp                  | and the DSP's AMP attack, never instant\n"
 assert old in s; s = s.replace(old, '')
+# STOP and a signature that has gone: WAVE's engine ended its voices in sw_amp; here the track goes dead
+# (latched still, so the slot's sample, if it has one, never plays with SAWWW's knobs as its own) or back to stock
+old = "        moveq   #1,%d0\n        move.l  %d0,S_LATCHED(%a3)\n"
+assert s.count(old) == 1; s = s.replace(old, old + "        clr.l   S_DEAD(%a3)\n        move.l  TRANSPORT,%d0           | the transport as this note starts (the STOP test below)\n        move.l  %d0,S_RUN(%a3)\n")
+old = "        clr.l   4(%a0)                  | the retrig count the packer latched: no stock retrigs\n        bra     .Lison\n"
+assert s.count(old) == 1; s = s.replace(old, old.replace("bra     .Lison", "bra     .Lslive                 | (not through the STOP test: stock may clear the kill bit after this frame)"))
+old = "        clr.l   S_INIT(%a3)\n.Lison:\n        tst.l   S_LATCHED(%a3)\n        beq     .Lstock\n"
+assert s.count(old) == 1; s = s.replace(old, """        clr.l   S_INIT(%a3)
+        clr.l   S_DEAD(%a3)
+.Lison:
+        tst.l   S_LATCHED(%a3)
+        beq     .Lstock
+        move.l  %d2,%d0                 | still SAWWW's?  A Part, a pattern's Part, a project or the machine list can
+        bsr     sw_sigcur               | take the signature away without a trig: stock's then (clobbers d1, a0)
+        beq     .Lnot
+        tst.l   S_DEAD(%a3)
+        bne     .Lslive
+        move.l  TRANSPORT,%d0           | STOP ends the note (the voice has no end of its own: the DSP plays for as
+        move.l  S_RUN(%a3),%d1          | long as its record comes): the transport's running -> stopped edge,
+        move.l  %d0,S_RUN(%a3)
+        subq.l  #1,%d1
+        bne     .Lsrun                  | it was not running
+        subq.l  #1,%d0
+        bne     .Lskill                 | it was, and is not now
+.Lsrun:
+        moveq   #0,%d0                  | or STOP STOP: stock's kill mask, the bit stock's kill pass tests for its
+        move.b  KILLMASK,%d0            | own voices (a note played while stopped; a trig of the track clears it)
+        btst    %d2,%d0
+        beq     .Lslive
+.Lskill:
+        moveq   #1,%d0                  | dead until the track's next START: the stock call stays neutral and
+        move.l  %d0,S_DEAD(%a3)         | pinned, no record goes, and what the call ships is silenced (.Lrender)
+        clr.l   S_INIT(%a3)
+.Lslive:
+""")
 old = "        bsr     sw_knobs                | a first call [0,n): the record is untouched\n"
 assert old in s; s = s.replace(old, '')
 cut('.Lrender:\n', '.Ldone:\n', '''.Lrender:
+        tst.l   S_DEAD(%a3)
+        beq     .Lrlive
+        moveq   #0,%d0                  | a dead track: silence over what this call shipped (the slot's sample, if
+        move.b  3(%a2),%d0              | it has one, at rate 1.0), and no record
+        beq     .Ldone
+        lea     16(%a2),%a0
+.Lrzero:
+        clr.l   (%a0)+
+        clr.l   (%a0)+
+        subq.l  #1,%d0
+        bne     .Lrzero
+        bra     .Ldone
+.Lrlive:
         moveq   #16,%d0
         cmp.l   64(%sp),%d0             | the frame's last call: the record for the DSP, over the header the
         bne     .Ldone                  | stock call wrote (as OCTA303 SEAM's: the packer's slot of the track)

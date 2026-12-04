@@ -904,7 +904,9 @@ sw03y:
         move    a,x:>$20b
         move    #>$ffffff,m0
         move    #>$ffffff,m1
+        move    #>$ffffff,m2
         move    #>$ffffff,m4
+        move    #>$ffffff,m5
         move    #>$ffffff,m6
         move    #>$ffffff,m7
         move    #0,r3

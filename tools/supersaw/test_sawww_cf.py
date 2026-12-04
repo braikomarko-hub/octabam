@@ -16,7 +16,7 @@ class Rig(H.Rig):
         m = self.cpu.mem; P = H.BANK + H.PART_OFF + part * 6322
         m.w(H.BANKP, 'l', H.BANK); m.w(H.PARTB, 'b', part); m.w(P + 0x22 + track, 'b', 1)
         for i, b in enumerate(b'SW\x01' if on else b'\0\0\0'): m.w(P + 0x3c + 30 * track + i, 'b', b)
-    def render(self, track, words, start, end, startbit, ping=0):
+    def render(self, track, words, start, end, startbit, ping=0, feed=None):
         """one call; returns (the record's eight halves or None when the slot is untouched, stock's view)"""
         m = self.cpu.mem
         if start == 0:
@@ -24,7 +24,7 @@ class Rig(H.Rig):
         for i, w in enumerate(words): m.w(H.FRAME + 2 * i, 'w', w)
         m.w(H.NIBBLE + track, 'b', 0x10 if startbit else 0)
         m.w(H.CUR, 'l', 0xABCDEF00); m.w(H.CURSOR, 'l', H.CUR)
-        self.feed = H.SILENCE
+        self.feed = feed or H.SILENCE
         self.cpu.a[7] = H.STACK
         for v in reversed([track, 0x800000e4 + ping, start, end]): self.cpu.a[7] -= 4; m.w(self.cpu.a[7], 'l', v)
         sp0 = self.cpu.a[7]; n_seen = len(self.seen)
@@ -38,6 +38,7 @@ class Rig(H.Rig):
         assert self.cpu.d[0] == 0xC0DE0000 + track, 'stock return value not handed back'
         assert [m.r(H.FRAME + 2 * i, 'w') for i in range(6)] == list(words), 'the frame words come back as they were'
         rec = [m.r(SLOT(track, ping) + 2 * i, 'w') for i in range(8)]
+        self.shipped = [m.r(H.CUR + 16 + 4 * i, 'l') for i in range(2 * (end - start))]
         return (None if rec == [SENT] * 8 else rec), self.seen[-1]
 
 def tune(raw, frac=0): return (raw << 8 | frac) & 0xFFFF
@@ -93,5 +94,45 @@ r.sign(3); rec, _ = r.render(3, W, 0, 16, True)
 check('second_machine_track', rec == expect(W, 1), rec)
 r.sign(5); rec, (args, seen) = r.render(5, W, 0, 16, True)
 check('third_machine_track_is_past_the_limit', rec is None and seen == W, (rec, seen))
-print('%d/%d PASS' % (15 + 5 - len(fails) - 5 + 0, 15) if False else ('test_sawww_cf: %s' % ('OK' if not fails else 'FAILED ' + ', '.join(fails))))
+# 10. STOP: the transport's running -> stopped edge unlatches the track; the next START latches it again
+TRANSPORT, KILLMASK = 0x800065b8, 0x8000184b
+m = r.cpu.mem
+m.w(TRANSPORT, 'l', 1)
+rec, _ = r.render(1, W, 0, 16, True)
+check('start_while_running', rec == expect(W, 0) or rec == expect(W, 1), rec)
+rec, _ = r.render(1, W, 0, 16, False)
+check('running_frame', rec == expect(W, 0), rec)
+LOUD = lambda i: 0x12340000 + i
+rec, _ = r.render(1, W, 0, 16, False, feed=LOUD)
+check('a_live_track_leaves_the_shipped_samples', rec == expect(W, 0) and r.shipped[0] == LOUD(0))
+m.w(TRANSPORT, 'l', 0)
+rec, (args, seen) = r.render(1, W, 0, 16, False, feed=LOUD)
+check('stop_ends_the_note', rec is None and seen[0] == 0x4000 and not any(r.shipped), (rec, seen, r.shipped[:4]))
+rec, (args, seen) = r.render(1, W, 0, 7, False, feed=LOUD); z1 = not any(r.shipped)
+rec2, _ = r.render(1, W, 7, 16, False, feed=LOUD)
+check('dead_track_is_silent_on_both_calls', rec is None and rec2 is None and z1 and not any(r.shipped) and seen[0] == 0x4000, (rec, rec2))
+rec, _ = r.render(1, W, 0, 16, True)                       # a trig key while stopped
+check('note_played_while_stopped', rec == expect(W, 1), rec)
+rec, _ = r.render(1, W, 0, 16, False)
+check('it_keeps_sounding_while_stopped', rec == expect(W, 0), rec)
+m.w(KILLMASK, 'b', 0xFF)                                   # STOP STOP
+rec, _ = r.render(1, W, 0, 16, False)
+check('stop_stop_ends_it', rec is None, rec)
+rec, _ = r.render(1, W, 0, 16, True)                       # a trig whose kill bit stock has not cleared yet
+check('a_start_is_not_killed_on_its_own_frame', rec == expect(W, 1), rec)
+rec, _ = r.render(1, W, 0, 16, False)
+check('and_the_set_bit_ends_it_next_frame', rec is None, rec)
+m.w(KILLMASK, 'b', 0xFF & ~(1 << 1))                       # the track's next trig clears its bit
+rec, _ = r.render(1, W, 0, 16, True)
+check('next_trig_after_stop_stop', rec == expect(W, 1), rec)
+m.w(TRANSPORT, 'l', 1); m.w(KILLMASK, 'b', 0)              # PLAY: a stale S_RUN must not end the first note
+rec, _ = r.render(1, W, 0, 16, True); rec2, _ = r.render(1, W, 0, 16, False)
+check('play_after_stop', rec is not None and rec2 == expect(W, 0), (rec, rec2))
+# 11. the signature goes without a trig (another Part, the machine list): stock's at once, its own knobs
+rec, _ = r.render(3, W, 0, 16, True); rec2, _ = r.render(3, W, 0, 16, False)
+check('track_3_live', rec2 == expect(W, 0), rec2)
+r.sign(3, on=False)
+rec, (args, seen) = r.render(3, W, 0, 16, False, feed=LOUD)
+check('signature_gone_without_a_trig', rec is None and seen == W and r.shipped[0] == LOUD(0), (rec, seen))
+print('test_sawww_cf: %s' % ('OK' if not fails else 'FAILED ' + ', '.join(fails)))
 sys.exit(1 if fails else 0)
