@@ -37,7 +37,8 @@ VARIANTS = (
     ("minor-a2", (61, 0, 0, 4, 40, 0), (-3, 0, 4), None, False, None, None, 0x1111),       # CHRD 4 = MIN on A2
     ("supersaw-c3", (64, 64, 127, 0, 64, 0), (0,), None, False, None, None, 0x1111),       # the seven saws: C3 still the strongest
     ("gated-c3", (64, 0, 0, 0, 40, 0), (0,), (0, 20, 40), True, None, None, 0x1111),
-    ("locks", (64, 0, 0, 0, 40, 0), (0, 4, 7), None, False, None, {0: 64, 4: 68, 8: 71, 12: 64}, 0x1111),   # a TUNE lock a trig
+    ("locks", (64, 0, 0, 0, 40, 0), (0, 4, 7), None, False, None, {0: 64, 1: 68, 2: 71, 3: 64}, 0x000F),    # a TUNE lock a trig, on
+                                                                                                          # steps 1-4: inside the run
 )
 FRAMES = int(os.environ.get("SWW_FRAMES", "3000"))
 
