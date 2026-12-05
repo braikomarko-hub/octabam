@@ -43,7 +43,7 @@ VARIANTS = (
 FRAMES = int(os.environ.get("SWW_FRAMES", "3000"))
 
 
-def peaks(x, sr, n=8):
+def peaks(x, sr, n=16):
     x = x - x.mean()
     spec = np.abs(np.fft.rfft(x * np.hanning(len(x))))
     freqs = np.fft.rfftfreq(len(x), 1.0 / sr)
