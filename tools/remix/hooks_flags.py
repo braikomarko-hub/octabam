@@ -40,3 +40,19 @@ def image_row(key, root=ROOT) -> int:
     keys = {m.key for m in registry.selected(registry.remix(side.read_text().split()[0]))}
     on = _hooks()["machines"](keys)
     return 5 + on.index(key) if key in on else 5
+
+
+def image_other_sig(key, root=ROOT):
+    """The signature of the first HOOKS machine other than `key` in the image
+    last built, with its key: (key, bytes), or None when there is none (the
+    MACHINES platform's rows have their own signatures)."""
+    side = root / "out/mainos_bus.remix"
+    if not side.exists():
+        return None
+    from remix import registry
+    keys = {m.key for m in registry.selected(registry.remix(side.read_text().split()[0]))}
+    h = _hooks()
+    for k in h["machines"](keys):
+        if k != key:
+            return k, h["MACHINE_SIGS"][k]
+    return None
