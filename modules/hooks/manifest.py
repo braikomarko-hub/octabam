@@ -261,7 +261,7 @@ MACHINES = {
     "SAWWW": dict(TYPE="sw_type", NAME="sw_machine_name", MAIN_COMMIT="sw_main_commit",
                   SRC_COMMIT="sw_src_commit", SRC_COMMIT2="sw_src_commit2",
                   VALIDATE="sw_validate", RENDER="sw_render", PAGE="sw_page", RETRIG="sw_retrig",
-                  LFO_NAME=None, publish="sw_publish", title="sw_title"),
+                  LFO_NAME="sw_lfo_name", publish="sw_publish", title="sw_title"),
 }
 # The hooks whose chain is not the row order. CX OSC heads the render chain:
 # its page code and SCALE QUANTIZER find its records in the words before the
@@ -274,7 +274,7 @@ MACHINES = {
 # PMTRs and hands every other track on (Sam #1068).
 MC_ORDER = {"RENDER": ("CX OSC", "OCTA303", "WAVE CF", "SAWWW"),
             "PAGE": ("OCTA303", "WAVE CF", "SAWWW", "CX OSC"), "RETRIG": ("OCTA303", "WAVE CF", "SAWWW", "CX OSC"),
-            "LFO_NAME": ("OCTA303", "CX OSC")}
+            "LFO_NAME": ("OCTA303", "CX OSC", "SAWWW")}
 MC_CHAINED = ("TYPE", "NAME", "MAIN_COMMIT", "SRC_COMMIT", "SRC_COMMIT2", "VALIDATE",
               "RENDER", "PAGE", "RETRIG", "LFO_NAME")
 # The row chain's head-owned sites, and the machines that claim each (CX OSC

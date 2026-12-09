@@ -68,6 +68,8 @@ MODULE = Module(
                "point SRC SETUP at the machine names", kind="lea"),
         Detour(0x4003D718, H("41f9400a78c8"), "sawww", "sw_name_a", "main page name lookup for a signed track"),
         Detour(0x4004C36A, H("41f9400a78c8"), "sawww", "sw_name_b", "second main page name lookup"),
+        Detour(0x4003BFF0, H("711041f9400d5f38"), "sawww", "sw_lfo_name",
+               "LFO SETUP's destination names: a SAWWW track's PLAYBACK row from the machine's record"),
         Detour(0x4003C980, H("71104fef0018"), "sawww", "sw_setup_row",
                "SRC SETUP row highlights SAWWW on a signed FLEX track"),
         Detour(0x400786C8, H("7110b480662e"), "sawww", "sw_chooser_row",

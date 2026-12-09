@@ -17,7 +17,8 @@ The idea and the name are MaMarko's; the code was written by Claude.
 | PLAYBACK | D | CHRD | 16 chords | MONO OCT 5TH MAJ MIN SUS2 SUS4 DIM AUG MAJ7 MIN7 PWR MAJ1 MIN1 SUB OCT2: up to three notes, seven saws each |
 | PLAYBACK | E | HPF | 0–127 | a high-pass, in semitones from the chord's lowest note; 64 = on it |
 
-The sixth PLAYBACK knob and the six SETUP knobs do nothing.
+The sixth PLAYBACK knob and the six SETUP knobs are not used and not drawn. LFO SETUP names the track's
+destinations TUNE DETN MIX CHRD HPF.
 
 ## Using it
 

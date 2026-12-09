@@ -936,6 +936,44 @@ sw_mdesc:
         moveq   #1,%d1
         bra     sw_clone
 
+| sw_lfo_name -- Detour 0x4003bff0 (`mvs.b (a0),d0; lea 0x400d5f38,a0`, 8 bytes) in the LFO PMTR
+| formatter 0x4003bf64 (octa303.s o3_lfo_name, copied): for a PLAYBACK destination the formatter takes the
+| track's machine (a0 = Part + 0x8eda2 + track, d1 = the track) and indexes PB_TABLE, so a SAWWW track
+| (stored FLEX) drew FLEX's PTCH STRT LEN RATE RTRG RTIM.  On a signed track the machine's record goes
+| to a2 (TUNE DETN MIX CHRD HPF) and the formatter resumes after its own lookup, 0x4003c058; every other
+| track: the next machine's routine when there is one, else the displaced lea and 0x4003c054.  The
+| formatter keeps d1, d2 and a4 across here; scratch d0, d3, a0, a1 (as o3_lfo_name uses them).
+        .global sw_lfo_name
+sw_lfo_name:
+        move.l  %a0,-(%sp)              | entry a0 (machine byte) for the next machine
+        mvs.b   (%a0),%d0               | displaced: the machine
+        moveq   #1,%d3
+        cmp.l   %d3,%d0                 | FLEX
+        bne     .Lsl_other
+        move.l  %d1,-(%sp)
+        suba.l  %d1,%a0
+        suba.l  #0x22,%a0               | Part' (Part + 0x8ed80)
+        move.l  %d1,%d0
+        bsr     sw_sig                  | (clobbers d1)
+        beq     .Lsl_flex
+        bsr     sw_mdesc                | d0 = the machine's record (keeps d2, a2, a3)
+        move.l  (%sp)+,%d1
+        addq.l  #4,%sp                  | drop entry a0
+        movea.l %d0,%a2
+        jmp     0x4003c058
+.Lsl_flex:
+        move.l  (%sp)+,%d1
+.Lsl_other:
+        move.l  (%sp)+,%a0              | restore entry a0
+        .if     HK_MACHINE_ROWS
+        .if     MC_HAS_LFO_NAME
+        jmp     MC_NEXT_LFO_NAME
+        .endif
+        .endif
+        mvs.b   (%a0),%d0               | machine again (sw_sig clobbered d0 on a FLEX miss)
+        lea     PB_TABLE,%a0            | displaced
+        jmp     0x4003c054
+
 | ---- the hooks (ANALOG BD's, the same sites and contracts) ---------------------------------------
 | sw_machine_name -- Detour 0x400334d8 (`move.l d2,-(sp); move.l 8(sp),d1`): name(row) -> d0.
 sw_machine_name:
@@ -1366,12 +1404,14 @@ sw_mover:
         .long   sw_mflags
         .short  -1, 0
         .long   0
-sw_scnt:                                | SETUP: six unused knobs
+sw_scnt:                                | SETUP: six unused knobs (not drawn: sw_mflags)
         .long   128, 128, 128, 128, 128, 128
 sw_sfmts:
         .long   FMT_PLAIN, FMT_PLAIN, FMT_PLAIN, FMT_PLAIN, FMT_PLAIN, FMT_PLAIN
 sw_mflags:
-        .long   0x00001111, 0x11311311
+        .long   0x00000000, 0x00011111          | P+0x18a (p8-p11), P+0x18e (p0-p7), a nibble each, low first: the five
+                                                | knobs drawn and staged, the sixth and SETUP's six not (PARAM_PAGES.md 3b: a zero
+                                                | nibble is neither, as THRU's unused slots); no link brackets (FLEX's STRT/LEN, RTRG/RTIM)
 sw_snames:
         .ascii  "----"
         .byte   0, 0

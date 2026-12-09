@@ -134,5 +134,29 @@ check('track_3_live', rec2 == expect(W, 0), rec2)
 r.sign(3, on=False)
 rec, (args, seen) = r.render(3, W, 0, 16, False, feed=LOUD)
 check('signature_gone_without_a_trig', rec is None and seen == W and r.shipped[0] == LOUD(0), (rec, seen))
+# 12. LFO SETUP's destination names (sw_lfo_name at 0x4003bff0): a signed track gets the machine's record,
+#     with TUNE DETN MIX CHRD HPF, the sixth knob and SETUP's six switched off; every other track stock's
+def lfoname(signed, machine=1):
+    rig = Rig(); c = rig.cpu; mm = c.mem
+    for i in range(0x192): mm.w(FLEX_P + i, 'b', (i * 7 + 3) & 0xFF)
+    part, track = 2, 5; P = H.BANK + H.PART_OFF + part * 6322; mm.w(P + 0x22 + track, 'b', machine)
+    for i, x in enumerate(b'SW\x01' if signed else b'\0\0\0'): mm.w(P + 0x3c + 30 * track + i, 'b', x)
+    c.a[0] = P + 0x22 + track; c.d[1] = track; c.d[2] = 4; c.a[2] = 0x6602; c.a[4] = 0x6604
+    c.a[7] = H.STACK; out = []
+    c.hooks[0x4003c058] = lambda cpu: out.append(('rec', cpu.a[2]))
+    c.hooks[0x4003c054] = lambda cpu: out.append(('stock', cpu.a[0], cpu.d[0]))
+    c.call('sw_lfo_name')
+    kept = c.d[1] == track and c.d[2] == 4 and c.a[4] == 0x6604 and c.a[7] == H.STACK
+    return (out[0] if out else None), kept, rig
+FLEX_P, PB_TABLE = 0x400d31ae, 0x400d5f38                # sawww.s FLEX_P, PB_TABLE
+_r, _k, _rig = lfoname(True)
+_rec = _r[1] if _r and _r[0] == 'rec' else 0
+_txt = lambda a, n: bytes(_rig.cpu.mem.r(a + i, 'b') for i in range(n))
+check('lfo_names_machine_record', _k and _rec and [_txt(_rec + 0x16 + 6 * i, 4).rstrip(b'\0') for i in range(5)]
+      == [b'TUNE', b'DETN', b'MIX', b'CHRD', b'HPF'], (_r, _k))
+check('unused_knobs_switched_off', _rec and _rig.cpu.mem.r(_rec + 0x18a, 'l') == 0
+      and _rig.cpu.mem.r(_rec + 0x18e, 'l') == 0x00011111, _rec and hex(_rig.cpu.mem.r(_rec + 0x18e, 'l')))
+check('lfo_names_flex_and_others_stock', lfoname(False)[:2] == (('stock', PB_TABLE, 1), True)
+      and lfoname(False, machine=2)[:2] == (('stock', PB_TABLE, 2), True), (lfoname(False)[:2], lfoname(False, 2)[:2]))
 print('test_sawww_cf: %s' % ('OK' if not fails else 'FAILED ' + ', '.join(fails)))
 sys.exit(1 if fails else 0)
