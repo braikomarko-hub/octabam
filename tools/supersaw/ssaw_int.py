@@ -20,10 +20,10 @@ def mpy(x, y): return s56(s24(x) * s24(y) * 2)
 def clamp127(v): return 0 if v < 0 else 127 if v > 127 else v
 
 
-def record(tune, detn, mix, chrd=0, hpf=64, fine=0, new=0):
+def record(tune, detn, mix, chrd=0, hpf=64, fine=0, new=0, lp=0):
     """the machine's knobs (0..127; fine: 1/256 semitones, 0..255) -> the record's 84 halves"""
     w = [0] * G.WORDS
-    w[0], w[1], w[2] = G.SIG0, new, G.SIG1
+    w[0], w[1], w[2] = G.SIG0, new | lp << 1, G.SIG1
     w[G.W_TUNE], w[G.W_DETN], w[G.W_MIX], w[G.W_CHRD], w[G.W_HPF] = tune << 8 | fine, detn << 8, mix << 8, chrd << 8, hpf << 8
     return w
 
@@ -67,7 +67,8 @@ class Voice:
             x1 = a1(a); a = s24(x1) << 24
             a = s56(a - (s24(m[G.LP]) << 24))
             a = s56(a - s56(mpy(m[G.BP], m[G.Q]) << 1))
-            hp = lim(a); out.append(hp)
+            hp = lim(a); m[G.HPS] = hp
+            out.append(m[G.LP] if w[1] & 2 else hp)          # FTYP: the low-pass state, a sample old
             m[G.BP] = lim(s56(mpy(hp, m[G.F]) + (s24(m[G.BP]) << 24)))
             m[G.LP] = lim(s56(mpy(m[G.BP], m[G.F]) + (s24(m[G.LP]) << 24)))
         return out

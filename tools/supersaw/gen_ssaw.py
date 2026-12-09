@@ -14,7 +14,7 @@ Labels are five characters, none a prefix of another.  Every form has a stock si
 
 THE RECORD (16-bit halves in the low 16 bits of each DSP word, the bits above masked, as OCTA303 SEAM's):
   w0  $55a7   signature (stock: 0; ANALOG BD $ab09; OCTA303 $a303)
-  w1  flags   bit 0: clear the high-pass state
+  w1  flags   bit 0: clear the filter's state; bit 1: FTYP, the low-pass output instead of the high-pass
   w2  $5a57   signature
   w3  TUNE    the knob's 16 bits: the note 0..127 (MIDI's numbers) in bits 14..8, 1/256 semitones in bits 7..0
   w4  DETN    bits 14..8: Szabo's detune curve, 0..127
@@ -31,6 +31,7 @@ import math
 SIG0, SIG1 = 0x55A7, 0x5A57
 PH, LP, BP, NN, INC, GC, GS, F, Q = 0, 21, 22, 23, 24, 45, 46, 47, 48
 TB, DOFF, TI, TF, I1, I2, IL, RN = 49, 50, 56, 57, 58, 59, 60, 61
+HPS = 62            # the sample's high-pass output, where r6 finds it (FTYP)
 W_TUNE, W_DETN, W_MIX, W_CHRD, W_HPF = 3, 4, 5, 6, 7
 WORDS = 84
 SR = 44100
@@ -164,6 +165,12 @@ def gen(chain=False, lit='$fab1e0'):
         e('move    x:(r7+%d),a' % TI); e('move    x:(r7+%d),x0' % src); e('add     x0,a'); e('bsr     sw20n')
     lab('sw23e')
     e('move    x:(r7+%d),a' % NN); e('move    a,b'); e('asl     a'); e('add     b,a'); e('asl     a'); e('move    a1,y1')   # y1 = 6 n
+    # FTYP (w1 bit 1): r6 -> the word that goes out, the high-pass's (this sample's) or the low-pass state
+    # (the sample before's; the same filter, the cutoff where FILT puts it).  r6 is free from here to the rts.
+    e('lua     (r7+%d),r6' % HPS)
+    e('move    x:(r4+1),a'); e('and     #>$2,a'); e('move    a1,x1'); e('move    x1,a'); e('beq     sw24h')
+    e('lua     (r7+%d),r6' % LP)
+    lab('sw24h')
     # ---- the sample loop
     e('do      #16,sw09e')
     e('lua     (r7+%d),r1' % PH); e('lua     (r7+%d),r2' % INC)
@@ -183,8 +190,9 @@ def gen(chain=False, lit='$fab1e0'):
     # (f Q23, q Q22: exact enough at 27 Hz, where a biquad's 24-bit coefficients were not)
     e('move    x:(r7+%d),x0' % LP); e('sub     x0,a')
     e('move    x:(r7+%d),y0' % BP); e('move    x:(r7+%d),x0' % Q); e('mpy     y0,x0,b'); e('asl     b'); e('sub     b,a')
-    e('move    a,x:(r3)+'); e('move    a,x:(r3)+')            # limited: a peak past full scale clips, never wraps
-    e('move    a,y0'); e('move    x:(r7+%d),x0' % F); e('mpy     y0,x0,b')
+    e('move    a,y0'); e('move    y0,x:(r7+%d)' % HPS)       # limited: a peak past full scale clips, never wraps
+    e('move    x:(r6),x0'); e('move    x0,x:(r3)+'); e('move    x0,x:(r3)+')
+    e('move    x:(r7+%d),x0' % F); e('mpy     y0,x0,b')
     e('move    x:(r7+%d),x1' % BP); e('add     x1,b'); e('move    b,x1'); e('move    x1,x:(r7+%d)' % BP)
     e('move    b,y0'); e('mpy     y0,x0,b')
     e('move    x:(r7+%d),x1' % LP); e('add     x1,b'); e('move    b,x1'); e('move    x1,x:(r7+%d)' % LP)

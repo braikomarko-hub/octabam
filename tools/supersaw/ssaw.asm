@@ -177,6 +177,14 @@ sw23e:
         add     b,a
         asl     a
         move    a1,y1
+        lua     (r7+62),r6
+        move    x:(r4+1),a
+        and     #>$2,a
+        move    a1,x1
+        move    x1,a
+        beq     sw24h
+        lua     (r7+21),r6
+sw24h:
         do      #16,sw09e
         lua     (r7+0),r1
         lua     (r7+24),r2
@@ -224,9 +232,11 @@ sw14s:
         mpy     y0,x0,b
         asl     b
         sub     b,a
-        move    a,x:(r3)+
-        move    a,x:(r3)+
         move    a,y0
+        move    y0,x:(r7+62)
+        move    x:(r6),x0
+        move    x0,x:(r3)+
+        move    x0,x:(r3)+
         move    x:(r7+47),x0
         mpy     y0,x0,b
         move    x:(r7+22),x1

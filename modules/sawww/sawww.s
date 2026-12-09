@@ -87,6 +87,9 @@
         .set    KILLMASK,0x8000184b             | stock's kill mask: stop-and-rewind (0x400a10fc) sets all eight, a trig clears its own
         .set    S_ENG,48
         .set    ST_SHIFT,9
+        .set    S_CUR,48                        | the glide's pitch, semitones Q20 (note 48 = C3)
+        .set    S_VPH,52                        | the vibrato's phase, 2^32 a cycle
+        .set    S_PENV,56                       | the pitch envelope, 0..0xffff
         .set    ST_SIZE,512
 
 | a new SAWWW track's AMP page: the stock one holds a note forever (HOLD INF, REL INF), so the track gets a finite HOLD and REL (Part' + 0x11a + 24 * track + 6: ATK HOLD REL; the live lane's
@@ -311,28 +314,25 @@ sw_render:
         move.l  %d0,%a0
         move.l  #SW_SIG0,%d0
         move.w  %d0,(%a0)+              | w0 the signature
-        moveq   #1,%d0                  | w1 bit 0: the track's first record clears the high-pass state
+        moveq   #1,%d0                  | w1 bit 0: the track's first record clears the filter's state
         tst.l   S_INIT(%a3)
         beq     .Lrc1
         moveq   #0,%d0
 .Lrc1:
+        moveq   #CV_STRIDE,%d1          | w1 bit 1: FTYP (SETUP F, the live lane's +0x25), the filter's low-pass output
+        muls.l  %d2,%d1
+        lea     CURVALS,%a1
+        add.l   %d1,%a1
+        tst.b   LANE_SETUP+5(%a1)
+        beq     .Lrc1h
+        addq.l  #2,%d0
+.Lrc1h:
         move.w  %d0,(%a0)+
         move.l  #SW_SIG1,%d0
         move.w  %d0,(%a0)+              | w2 the signature
-        moveq   #0,%d0
-        move.w  (%a4),%d0               | w3 TUNE: the note (C3 = 48) << 8 with the fraction
-        bsr     sw_pword
-        add.l   #48*256,%d0
-        bpl     .Lrc2
-        moveq   #0,%d0
-.Lrc2:
-        move.l  #0x7fff,%d1
-        cmp.l   %d1,%d0
-        ble     .Lrc3
-        move.l  %d1,%d0
-.Lrc3:
+        bsr     sw_pitch                | w3 TUNE: the note (C3 = 48) << 8 with the fraction, 0..0x7fff
         move.w  %d0,(%a0)+
-        move.w  2(%a4),%d0              | w4 DETN, w5 MIX, w6 CHRD, w7 HPF: the page's words (raw << 8)
+        move.w  2(%a4),%d0              | w4 DETN, w5 MIX, w6 CHRD, w7 FILT: the page's words (raw << 8)
         move.w  %d0,(%a0)+
         move.w  4(%a4),%d0
         move.w  %d0,(%a0)+
@@ -346,6 +346,125 @@ sw_render:
         move.l  44(%sp),%d0
         movem.l (%sp),%d2-%d7/%a2-%a6
         lea     48(%sp),%sp
+        rts
+
+| ---- sw_pitch: the record's TUNE word for track d2 (a3 = its state, a4 = the frame's words), once a frame
+| (2,756.25 a second).  All in 1/256 semitone until the clamp:
+|   TUNE   the page's PTCH word (sw_pword), C3 = 48 * 256
+|   FINE   the sixth PLAYBACK word, raw << 8 with the LFOs' fraction: (w - 0x4000) >> 6, -256..+252
+|   OCT    SETUP B, 0..4: (v - 2) octaves
+|   GLID   SETUP A: the pitch moves a 1 / (1 + v * v / 4) part of the way to its target each frame
+|          (v 127: a time constant of 1.46 s); 0, the track's first record and a step too small: the target
+|   PENV   SETUP E: (v - 64) * 96 * env >> 16, env 0xffff at a START and less a 1/256 part (+1) each frame
+|          (93 ms): up to 23.6 semitones above or below, falling to the note
+|   VIB    SETUP C, VSPD SETUP D: a triangle, 25 Hz * ((VSPD + 1) / 128)^2, VIB 127 = a semitone each way
+| -> d0.  Keeps a0, a2..a4, d2, d4; clobbers d1, d3, d5, d6, a1.
+sw_pitch:
+        move.l  %a0,-(%sp)
+        moveq   #0,%d0
+        move.w  (%a4),%d0
+        bsr     sw_pword
+        add.l   #48*256,%d0
+        moveq   #0,%d1
+        move.w  10(%a4),%d1             | FINE
+        sub.l   #0x4000,%d1
+        asr.l   #6,%d1
+        add.l   %d1,%d0
+        moveq   #CV_STRIDE,%d1
+        muls.l  %d2,%d1
+        lea     CURVALS,%a1
+        add.l   %d1,%a1
+        moveq   #0,%d1
+        move.b  LANE_SETUP+1(%a1),%d1   | OCT
+        moveq   #4,%d3
+        cmp.l   %d3,%d1
+        bls     .Lpt_oct
+        move.l  %d3,%d1
+.Lpt_oct:
+        subq.l  #2,%d1
+        move.l  #12*256,%d3
+        muls.l  %d3,%d1
+        add.l   %d1,%d0
+        move.l  %d0,%d5
+        moveq   #12,%d1
+        asl.l   %d1,%d5                 | the target, Q20
+        tst.l   S_INIT(%a3)
+        beq     .Lpt_snap
+        moveq   #0,%d1
+        move.b  LANE_SETUP(%a1),%d1     | GLID
+        beq     .Lpt_snap
+        muls.l  %d1,%d1
+        lsr.l   #2,%d1
+        addq.l  #1,%d1
+        move.l  %d5,%d3
+        sub.l   S_CUR(%a3),%d3
+        divs.l  %d1,%d3
+        tst.l   %d3
+        beq     .Lpt_snap
+        add.l   S_CUR(%a3),%d3
+        move.l  %d3,%d5
+.Lpt_snap:
+        move.l  %d5,S_CUR(%a3)
+        moveq   #12,%d1
+        asr.l   %d1,%d5                 | the pitch, 1/256 semitone
+        lea     NIBBLE,%a0              | PENV: a START this frame restarts it
+        add.l   %d2,%a0
+        btst    #4,(%a0)
+        beq     .Lpt_env
+        move.l  #0xffff,%d1
+        move.l  %d1,S_PENV(%a3)
+.Lpt_env:
+        move.l  S_PENV(%a3),%d3
+        moveq   #0,%d1
+        move.b  LANE_SETUP+4(%a1),%d1
+        moveq   #64,%d6
+        sub.l   %d6,%d1
+        moveq   #96,%d6
+        muls.l  %d6,%d1
+        muls.l  %d3,%d1
+        moveq   #16,%d6
+        asr.l   %d6,%d1
+        add.l   %d1,%d5
+        move.l  %d3,%d1                 | the next frame's: less a 1/256 part and one, to zero
+        lsr.l   #8,%d1
+        addq.l  #1,%d1
+        sub.l   %d1,%d3
+        bpl     .Lpt_e0
+        moveq   #0,%d3
+.Lpt_e0:
+        move.l  %d3,S_PENV(%a3)
+        moveq   #0,%d1                  | VIB: the phase steps (VSPD + 1)^2 * 2378 a frame
+        move.b  LANE_SETUP+3(%a1),%d1
+        addq.l  #1,%d1
+        muls.l  %d1,%d1
+        move.l  #2378,%d6
+        muls.l  %d6,%d1
+        add.l   S_VPH(%a3),%d1
+        move.l  %d1,S_VPH(%a3)
+        clr.w   %d1
+        swap    %d1                     | 0..65535 a cycle
+        cmp.l   #32768,%d1
+        blt     .Lpt_tri
+        neg.l   %d1
+        add.l   #65535,%d1
+.Lpt_tri:
+        sub.l   #16384,%d1              | the triangle, -16384..+16383
+        moveq   #0,%d6
+        move.b  LANE_SETUP+2(%a1),%d6
+        muls.l  %d6,%d1
+        moveq   #13,%d6
+        asr.l   %d6,%d1
+        add.l   %d1,%d5
+        move.l  %d5,%d0
+        bpl     .Lpt_c0
+        moveq   #0,%d0
+.Lpt_c0:
+        move.l  #0x7fff,%d1
+        cmp.l   %d1,%d0
+        ble     .Lpt_c1
+        move.l  %d1,%d0
+.Lpt_c1:
+        move.l  (%sp)+,%a0
         rts
 
 | ---- sw_voice: a0 := track d2's voice struct + V_POS.  Clobbers d0.
@@ -1404,35 +1523,50 @@ sw_mover:
         .long   sw_mflags
         .short  -1, 0
         .long   0
-sw_scnt:                                | SETUP: six unused knobs (not drawn: sw_mflags)
-        .long   128, 128, 128, 128, 128, 128
+sw_scnt:                                | SETUP: GLID OCT VIB VSPD PENV FTYP
+        .long   128, 5, 128, 128, 128, 2
 sw_sfmts:
-        .long   FMT_PLAIN, FMT_PLAIN, FMT_PLAIN, FMT_PLAIN, FMT_PLAIN, FMT_PLAIN
+        .long   FMT_PLAIN, sw_fmt_oct, FMT_PLAIN, FMT_PLAIN, sw_fmt_penv, sw_fmt_ftyp
 sw_mflags:
-        .long   0x00000000, 0x00011111          | P+0x18a (p8-p11), P+0x18e (p0-p7), a nibble each, low first: the five
-                                                | knobs drawn and staged, the sixth and SETUP's six not (PARAM_PAGES.md 3b: a zero
-                                                | nibble is neither, as THRU's unused slots); no link brackets (FLEX's STRT/LEN, RTRG/RTIM)
+        .long   0x00001111, 0x11111111          | P+0x18a (p8-p11), P+0x18e (p0-p7), a nibble each: all twelve knobs drawn
+                                                | and staged (PARAM_PAGES.md 3b), no link brackets (FLEX's STRT/LEN, RTRG/RTIM)
 sw_snames:
-        .ascii  "----"
+        .ascii  "GLID"
         .byte   0, 0
-        .ascii  "----"
+        .ascii  "OCT"
+        .byte   0, 0, 0
+        .ascii  "VIB"
+        .byte   0, 0, 0
+        .ascii  "VSPD"
         .byte   0, 0
-        .ascii  "----"
+        .ascii  "PENV"
         .byte   0, 0
-        .ascii  "----"
+        .ascii  "FTYP"
         .byte   0, 0
-        .ascii  "----"
-        .byte   0, 0
-        .ascii  "----"
-        .byte   0, 0
+sw_loct:
+        .asciz  "-2"
+        .fill   3, 1, 0
+        .asciz  "-1"
+        .fill   3, 1, 0
+        .asciz  "0"
+        .fill   4, 1, 0
+        .asciz  "+1"
+        .fill   3, 1, 0
+        .asciz  "+2"
+        .fill   3, 1, 0
+sw_lftyp:
+        .asciz  "HP"
+        .fill   3, 1, 0
+        .asciz  "LP"
+        .fill   3, 1, 0
 sw_mins:
         .long   64 + TUNE_LO, 0, 0, 0, 0, 0
-sw_cnts:                                | TUNE DETN MIX CHRD HPF ----
+sw_cnts:                                | TUNE DETN MIX CHRD FILT FINE
         .long   TUNE_HI - TUNE_LO + 1, 128, 128, 16, 128, 128
 sw_zero6:
         .long   0, 0, 0, 0, 0, 0
 sw_fmts:
-        .long   sw_fmt_tune, FMT_PLAIN, FMT_PLAIN, sw_fmt_chrd, FMT_PLAIN, FMT_PLAIN
+        .long   sw_fmt_tune, FMT_PLAIN, FMT_PLAIN, sw_fmt_chrd, FMT_PLAIN, sw_fmt_penv
 sw_title:
         .ascii  "SAWWW"
         .byte   0, 0, 0, 0
@@ -1445,15 +1579,15 @@ sw_names:
         .byte   0, 0, 0
         .ascii  "CHRD"
         .byte   0, 0
-        .ascii  "HPF"
-        .byte   0, 0, 0
-        .ascii  "----"
+        .ascii  "FILT"
         .byte   0, 0
-sw_defaults:                            | DETN MIX CHRD HPF ----: a classic super saw, one note, the high-pass on it
-        .byte   50, 100, 0, 64, 0
-sw_mdefs:                               | a new SAWWW track: PLAYBACK (TUNE 64 = C3), SETUP
-        .byte   64, 50, 100, 0, 64, 0
-        .byte   0, 0, 0, 0, 0, 0
+        .ascii  "FINE"
+        .byte   0, 0
+sw_defaults:                            | DETN MIX CHRD FILT FINE: a classic super saw, one note, the high-pass on it
+        .byte   50, 100, 0, 64, 64
+sw_mdefs:                               | a new SAWWW track: PLAYBACK (TUNE 64 = C3, FINE 64 = none), SETUP (OCT 2 = 0, PENV 64 = none)
+        .byte   64, 50, 100, 0, 64, 64
+        .byte   0, 2, 0, 64, 64, 0
 
         .align  4
 | ---- sw_fmt_chrd / sw_fmt_voic: fmt(buf, value) -> length, C convention (octa303.s sw_fmt_tune)
@@ -1494,6 +1628,19 @@ sw_fmt_voic:
         moveq   #1,%d0
         rts
 
+sw_fmt_oct:
+        lea     sw_loct,%a1
+        moveq   #4,%d1
+        bra     sw_fmt_lbl
+sw_fmt_ftyp:
+        lea     sw_lftyp,%a1
+        moveq   #1,%d1
+        bra     sw_fmt_lbl
+| sw_fmt_penv: a centred knob, value - 64 through the stock "%d" formatter (FINE, PENV: 0 = none)
+sw_fmt_penv:
+        moveq   #64,%d0
+        sub.l   %d0,8(%sp)
+        jmp     FMT_PLAIN
 sw_fmt_lbl:                             | a1 = labels, 6 bytes each, d1 = the last
         move.l  8(%sp),%d0
         bpl     .Lfl_1

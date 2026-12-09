@@ -22,6 +22,7 @@ class Rig(H.Rig):
         if start == 0:
             for i in range(8): m.w(SLOT(track, ping) + 2 * i, 'w', SENT)
         for i, w in enumerate(words): m.w(H.FRAME + 2 * i, 'w', w)
+        for i, v in enumerate(getattr(self, 'setup', SETUP0)): m.w(H.CURVALS + H.CVSTR * track + 0x20 + i, 'b', v)
         m.w(H.NIBBLE + track, 'b', 0x10 if startbit else 0)
         m.w(H.CUR, 'l', 0xABCDEF00); m.w(H.CURSOR, 'l', H.CUR)
         self.feed = feed or H.SILENCE
@@ -41,6 +42,7 @@ class Rig(H.Rig):
         self.shipped = [m.r(H.CUR + 16 + 4 * i, 'l') for i in range(2 * (end - start))]
         return (None if rec == [SENT] * 8 else rec), self.seen[-1]
 
+SETUP0 = (0, 2, 0, 64, 64, 0)            # GLID OCT VIB VSPD PENV FTYP: sw_mdefs, every function at rest
 def tune(raw, frac=0): return (raw << 8 | frac) & 0xFFFF
 def expect(words, new):
     p = max(-9216, min(9216, words[0] - 0x4000))
@@ -52,7 +54,7 @@ def check(name, cond, detail=''):
     if not cond: fails.append(name)
 
 r = Rig()
-W = [tune(64), 50 << 8, 100 << 8, 3 << 8, 64 << 8, 0]
+W = [tune(64), 50 << 8, 100 << 8, 3 << 8, 64 << 8, 64 << 8]         # FINE 64: none
 # 1. a FLEX track that is not signed: stock's, untouched
 rec, (args, seen) = r.render(2, W, 0, 16, True)
 check('unsigned_track_is_stocks', rec is None and seen == W, (rec, seen))
@@ -63,7 +65,7 @@ check('start_record', rec == expect(W, 1), (rec, expect(W, 1)))
 check('start_stock_call_is_neutral', seen[0] == 0x4000 and seen[3] == 0x7f00 and seen[1] == W[1], seen)
 check('tune_64_is_c3', rec is not None and rec[3] == 48 << 8)
 # 3. the next frame in two calls: nothing after the first, the record after the last, w1 clear
-W2 = [tune(67, 0x80), 51 << 8 | 0x12, 99 << 8, 4 << 8, 70 << 8, 0x1234]
+W2 = [tune(67, 0x80), 51 << 8 | 0x12, 99 << 8, 4 << 8, 70 << 8, 64 << 8]
 rec, _ = r.render(1, W2, 0, 5, False)
 check('first_call_of_two_writes_no_record', rec is None, rec)
 rec, _ = r.render(1, W2, 5, 16, False)
@@ -134,8 +136,84 @@ check('track_3_live', rec2 == expect(W, 0), rec2)
 r.sign(3, on=False)
 rec, (args, seen) = r.render(3, W, 0, 16, False, feed=LOUD)
 check('signature_gone_without_a_trig', rec is None and seen == W and r.shipped[0] == LOUD(0), (rec, seen))
+# 13. the pitch functions (sw_pitch), against the same arithmetic in Python, frame by frame
+class Ref:
+    """sw_pitch's arithmetic (sawww.s): the TUNE word of each frame"""
+    def __init__(self): self.cur = None; self.vph = 0; self.env = 0
+    def frame(self, words, setup, start):
+        asr = lambda v, n: v >> n                                       # Python's >> is arithmetic
+        glid, octv, vib, vspd, penv, _ = setup
+        p = max(-9216, min(9216, words[0] - 0x4000)) + 48 * 256
+        p += asr(words[5] - 0x4000, 6)
+        p += (min(octv, 4) - 2) * 3072
+        tgt = p << 12
+        if self.cur is None or glid == 0: self.cur = tgt
+        else:
+            n = 1 + (glid * glid >> 2); d = tgt - self.cur
+            q = abs(d) // n * (1 if d >= 0 else -1)                     # divs.l truncates toward zero
+            self.cur = tgt if q == 0 else self.cur + q
+        p = asr(self.cur, 12)
+        if start: self.env = 0xFFFF
+        p += asr((penv - 64) * 96 * self.env, 16)
+        self.env = max(0, self.env - ((self.env >> 8) + 1))
+        self.vph = (self.vph + (vspd + 1) ** 2 * 2378) & 0xFFFFFFFF
+        t = self.vph >> 16
+        if t >= 32768: t = 65535 - t
+        p += asr((t - 16384) * vib, 13)
+        return max(0, min(0x7FFF, p))
+def pitchrun(name, setup, seq, track=4):
+    """seq: (words, startbit) a frame; the record's w3 and w1 against Ref, every frame"""
+    rr = Rig(); rr.sign(track); rr.setup = setup; ref = Ref(); bad = None; out = []
+    for i, (w, st) in enumerate(seq):
+        rec, _ = rr.render(track, w, 0, 16, st)
+        want = ref.frame(w, setup, st)
+        out.append(rec[3] if rec else None)
+        if rec is None or rec[3] != want or (rec[1] >> 1) != (1 if setup[5] else 0):
+            bad = bad or (i, rec, want)
+    check(name, bad is None, bad)
+    return out
+Wn = lambda note, fine=64, frac=0: [tune(note, frac), 50 << 8, 100 << 8, 0, 64 << 8, fine << 8]
+hold = lambda w, n: [(w, True)] + [(w, False)] * (n - 1)
+o = pitchrun('pitch_at_rest_is_the_note', SETUP0, hold(Wn(64), 40))
+check('pitch_at_rest_value', set(o) == {48 << 8}, set(o))
+o = pitchrun('fine_up_and_down', SETUP0, hold(Wn(64, 127), 3) + hold(Wn(64, 0), 3) + hold([tune(64), 0, 0, 0, 0, (64 << 8) | 0x40], 3))
+check('fine_range', o[0] == (48 << 8) + 252 and o[3] == (48 << 8) - 256 and o[6] == (48 << 8) + 1, o[::3])
+for v, semis in ((0, -24), (1, -12), (3, 12), (4, 24), (9, 24)):
+    o = pitchrun('oct_%d' % v, (0, v, 0, 64, 64, 0), hold(Wn(64), 3))
+    check('oct_%d_value' % v, o[0] == (48 + semis) << 8, o[0])
+o = pitchrun('glide_follows_the_reference', (40, 2, 0, 64, 64, 0), hold(Wn(64), 50) + hold(Wn(76), 6000))
+check('glide_starts_on_the_first_note', o[0] == 48 << 8, o[0])
+check('glide_moves_smoothly_and_arrives', (48 << 8) < o[60] < o[300] < o[1500] <= (60 << 8) and o[-1] == 60 << 8
+      and max(b - a for a, b in zip(o[50:], o[51:])) <= 8 and min(b - a for a, b in zip(o[50:], o[51:])) >= 0,
+      (o[60], o[300], o[1500], o[-1]))
+t63 = next(i for i, v in enumerate(o[50:]) if v >= (48 << 8) + 0.632 * 12 * 256)
+check('glide_40_time_constant_145_ms', abs(t63 - 401) <= 4, t63)                 # 1 + 40 * 40 / 4 = 401 frames
+o = pitchrun('glide_127', (127, 2, 0, 64, 64, 0), hold(Wn(64), 5) + hold(Wn(52), 3000))
+check('glide_down', o[5] <= 48 << 8 and o[-1] < o[1000] < o[5] and all(b <= a for a, b in zip(o[5:], o[6:])), (o[5], o[1000], o[-1]))
+o = pitchrun('penv_up', (0, 2, 0, 64, 127, 0), hold(Wn(64), 3000) + hold(Wn(64), 5))
+check('penv_starts_high_falls_to_the_note_and_restarts', o[0] == (48 << 8) + 6047 and o[255] < (48 << 8) + 6048 * 0.38
+      and o[255] > (48 << 8) + 6048 * 0.33 and o[2999] == 48 << 8 and o[3000] == o[0]
+      and all(b <= a for a, b in zip(o[:3000], o[1:3000])), (o[0], o[255], o[2999], o[3000]))
+o = pitchrun('penv_down', (0, 2, 0, 64, 0, 0), hold(Wn(64), 3000))
+check('penv_down_rises_to_the_note', o[0] == (48 << 8) - 6144 and o[-1] in (48 << 8, (48 << 8) - 1) and all(b >= a for a, b in zip(o, o[1:])), (o[0], o[-1]))
+o = pitchrun('vibrato', (0, 2, 127, 127, 64, 0), hold(Wn(64), 1200))
+import itertools
+ups = [i for i in range(1, len(o) - 1) if o[i - 1] < (48 << 8) <= o[i]]
+check('vibrato_a_semitone_each_way_at_25_hz', max(o) - (48 << 8) in range(250, 255) and (48 << 8) - min(o) in range(250, 256)
+      and len(ups) >= 9 and all(abs((b - a) - 2756.25 / 25.0) <= 1.5 for a, b in zip(ups, ups[1:])), (max(o), min(o), ups[:4]))
+o = pitchrun('vibrato_slow_and_shallow', (0, 2, 20, 30, 64, 0), hold(Wn(64), 4000))
+check('vibrato_depth_20', 36 <= max(o) - (48 << 8) <= 40 and 36 <= (48 << 8) - min(o) <= 41, (max(o) - (48 << 8), (48 << 8) - min(o)))
+o = pitchrun('everything_at_once', (30, 3, 50, 90, 100, 1), hold(Wn(60, 80), 700) + hold(Wn(67, 30, 0x55), 700) + hold(Wn(40), 900))
+o = pitchrun('clamped_low', (0, 0, 127, 64, 0, 0), hold(Wn(28), 300))
+check('clamp_at_zero', min(o) == 0, min(o))
+o = pitchrun('clamped_high', (0, 4, 127, 64, 127, 0), hold(Wn(100), 300))
+check('clamp_at_7fff', max(o) == 0x7FFF, max(o))
+o = pitchrun('ftyp_sets_bit_1', (0, 2, 0, 64, 64, 1), hold(Wn(64), 4))
+rr = Rig(); rr.sign(2); rr.setup = (0, 2, 0, 64, 64, 1)
+rec, _ = rr.render(2, Wn(64), 0, 16, True); rec2, _ = rr.render(2, Wn(64), 0, 16, False)
+check('flags_first_record_and_ftyp', rec[1] == 3 and rec2[1] == 2, (rec[1], rec2[1]))
 # 12. LFO SETUP's destination names (sw_lfo_name at 0x4003bff0): a signed track gets the machine's record,
-#     with TUNE DETN MIX CHRD HPF, the sixth knob and SETUP's six switched off; every other track stock's
+#     with its twelve names; every other track stock's
 def lfoname(signed, machine=1):
     rig = Rig(); c = rig.cpu; mm = c.mem
     for i in range(0x192): mm.w(FLEX_P + i, 'b', (i * 7 + 3) & 0xFF)
@@ -153,9 +231,11 @@ _r, _k, _rig = lfoname(True)
 _rec = _r[1] if _r and _r[0] == 'rec' else 0
 _txt = lambda a, n: bytes(_rig.cpu.mem.r(a + i, 'b') for i in range(n))
 check('lfo_names_machine_record', _k and _rec and [_txt(_rec + 0x16 + 6 * i, 4).rstrip(b'\0') for i in range(5)]
-      == [b'TUNE', b'DETN', b'MIX', b'CHRD', b'HPF'], (_r, _k))
-check('unused_knobs_switched_off', _rec and _rig.cpu.mem.r(_rec + 0x18a, 'l') == 0
-      and _rig.cpu.mem.r(_rec + 0x18e, 'l') == 0x00011111, _rec and hex(_rig.cpu.mem.r(_rec + 0x18e, 'l')))
+      == [b'TUNE', b'DETN', b'MIX', b'CHRD', b'FILT'], (_r, _k))
+check('all_twelve_knobs_drawn_and_named', _rec and _rig.cpu.mem.r(_rec + 0x18a, 'l') == 0x00001111
+      and _rig.cpu.mem.r(_rec + 0x18e, 'l') == 0x11111111 and _txt(_rec + 0x16 + 30, 4) == b'FINE'
+      and [_txt(_rec + 0x3a + 6 * i, 4).rstrip(b'\0') for i in range(6)] == [b'GLID', b'OCT', b'VIB', b'VSPD', b'PENV', b'FTYP'],
+      _rec and [_txt(_rec + 0x3a + 6 * i, 4) for i in range(6)])
 check('lfo_names_flex_and_others_stock', lfoname(False)[:2] == (('stock', PB_TABLE, 1), True)
       and lfoname(False, machine=2)[:2] == (('stock', PB_TABLE, 2), True), (lfoname(False)[:2], lfoname(False, 2)[:2]))
 print('test_sawww_cf: %s' % ('OK' if not fails else 'FAILED ' + ', '.join(fails)))

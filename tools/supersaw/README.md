@@ -18,12 +18,13 @@ signature check), with its tables as that section's `ptable2`.
 - `render_int.py`: the integer model to a wav, measured against the same voice in floats.
 - `make_scaffold.py`: writes `modules/sawww/sawww.s` from WAVE CF's machine scaffold (run once; see its docstring).
 - `test_sawww_cf.py`: `sw_render` in OCTA303's cfsim rig: the record word for word, the stock call neutral, STOP
-  and STOP STOP, a signature that goes, the limit of two machines a Part.
+  and STOP STOP, a signature that goes, the LFO names, and the pitch functions (FINE OCT GLID PENV VIB) frame by
+  frame against the same arithmetic in Python.
 - `tools/verify/verify_sawww_port.py`: a SAWWW track through the sequencer under the port (needs `OT_PROJECT`).
 
 ## Numbers
 
-- 1,315 P words for `o3h.asm` with SAWWW (OCTA303 alone: 996); its run in aCiDhYb has 1,339.
+- 1,330 P words for `o3h.asm` with SAWWW (OCTA303 alone: 996); its run in aCiDhYb has 1,339.
 - 471 table words (the notes' steps, Szabo's detune curve, the gains, the sides' offsets, the chords), 3,226 with
   OCTA303 SEAM's; the stock curve bank holds 4,096 for every module's tables.
 - 142 cycles a sample for one note, 223 for a three-note chord (Yves Rosius's `interlock_scan.py`, a model),
