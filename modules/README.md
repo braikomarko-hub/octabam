@@ -23,6 +23,7 @@ A module is one contribution: an effect, a machine, a sequencer or MIDI feature,
 | [**BBD**](bbd/README.md) | [JamCones](https://github.com/JamCones) | Clocked BBD delay: compander, clock/3 filters, bucket noise, freeze, governor; FX2. |
 | [**CHARACTER**](character/README.md) | [Sam Banks](https://github.com/sambanks) | Channel strip: fold, saturation, tilt, compressor and width. |
 | [**CHARACTER TXTR**](character-txtr/README.md) | [Sam Banks](https://github.com/sambanks) | Character plus TXTR (Airwindows Pockey2): fold, texture, saturation, tilt, compressor, width. |
+| [**CLASS D**](classd/README.md) | [Marko Brajković](https://github.com/braikomarko-hub) | A class-D VCA after the idea of ATOV's cDVCA: the track through a pulse-width modulator whose carrier is a note. |
 | [**DELAY PINGPONG**](delay-pingpong/README.md) | [arkaneshiro](https://github.com/arkaneshiro) | Stock DELAY with X as a signed knob: 0 and 1 stock OFF and ON, 2..63 the input slides right, -1..-64 a cross blend. |
 | [**DEVILISH**](devilish/README.md) | [Marko Brajković](https://github.com/braikomarko-hub) | The Devil Fish mods (Robin Whittle) for an OCTA303 track: twelve knobs read by the 303 voice; the DSP passes the audio through. |
 | [**DISTORX**](distorx/README.md) | [Marko Brajković](https://github.com/braikomarko-hub) | SD-1 + RAT + Turbo RAT in one insert: MODE picks the pedal (OFF first), a 3 ms fade between them. |
