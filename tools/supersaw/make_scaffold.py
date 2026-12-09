@@ -158,7 +158,7 @@ n57 = len(re.findall(r'#0x57,%d2', s)); n56 = len(re.findall(r'#0x56,%d2', s)); 
 s = s.replace('#0x57,%d2', '#0x53,%d2').replace('#0x56,%d2', '#0x57,%d2')
 # ---- the page's data
 def name6(t): return '        .ascii  "%s"\n        .byte   %s\n' % (t, ', '.join('0' * 1 for _ in range(6 - len(t))))
-names = ('TUNE', 'DETN', 'MIX', 'CHRD', 'FILT', 'FINE')
+names = ('TUNE', 'DETN', 'MIX', 'CHRD', 'FILT', 'SPRD')
 snames = ('GLID', 'OCT', 'VIB', 'VSPD', 'PENV', 'FTYP')
 def labels(name, texts): return name + ':\n' + ''.join('        .asciz  "%s"\n        .fill   %d, 1, 0\n' % (t, 5 - len(t)) for t in texts)
 cut('sw_scnt:', '        .align  4\n| ---- sw_fmt_chrd', """sw_scnt:                                | SETUP: GLID OCT VIB VSPD PENV FTYP
@@ -171,20 +171,20 @@ sw_mflags:
 sw_snames:
 """ + ''.join(name6(t) for t in snames) + labels('sw_loct', ('-2', '-1', '0', '+1', '+2')) + labels('sw_lftyp', ('HP', 'LP')) + """sw_mins:
         .long   64 + TUNE_LO, 0, 0, 0, 0, 0
-sw_cnts:                                | TUNE DETN MIX CHRD FILT FINE
+sw_cnts:                                | TUNE DETN MIX CHRD FILT SPRD
         .long   TUNE_HI - TUNE_LO + 1, 128, 128, %d, 128, 128
 sw_zero6:
         .long   0, 0, 0, 0, 0, 0
 sw_fmts:
-        .long   sw_fmt_tune, FMT_PLAIN, FMT_PLAIN, sw_fmt_chrd, FMT_PLAIN, sw_fmt_penv
+        .long   sw_fmt_tune, FMT_PLAIN, FMT_PLAIN, sw_fmt_chrd, FMT_PLAIN, FMT_PLAIN
 sw_title:
         .ascii  "SAWWW"
         .byte   0, 0, 0, 0
 sw_names:
-""" % G.NCH + ''.join(name6(t) for t in names) + """sw_defaults:                            | DETN MIX CHRD FILT FINE: a classic super saw, one note, the high-pass on it
-        .byte   50, 100, 0, 64, 64
-sw_mdefs:                               | a new SAWWW track: PLAYBACK (TUNE 64 = C3, FINE 64 = none), SETUP (OCT 2 = 0, PENV 64 = none)
-        .byte   64, 50, 100, 0, 64, 64
+""" % G.NCH + ''.join(name6(t) for t in names) + """sw_defaults:                            | DETN MIX CHRD FILT SPRD: a classic super saw, one note, the high-pass on it
+        .byte   50, 100, 0, 64, 0
+sw_mdefs:                               | a new SAWWW track: PLAYBACK (TUNE 64 = C3, SPRD 0 = none), SETUP (OCT 2 = 0, PENV 64 = none)
+        .byte   64, 50, 100, 0, 64, 0
         .byte   0, 2, 0, 64, 64, 0
 
 """)
@@ -200,7 +200,7 @@ sw_fmt_ftyp:
         lea     sw_lftyp,%a1
         moveq   #1,%d1
         bra     sw_fmt_lbl
-| sw_fmt_penv: a centred knob, value - 64 through the stock "%d" formatter (FINE, PENV: 0 = none)
+| sw_fmt_penv: a centred knob, value - 64 through the stock "%d" formatter (PENV: 0 = none)
 sw_fmt_penv:
         moveq   #64,%d0
         sub.l   %d0,8(%sp)
@@ -214,7 +214,7 @@ s = s.replace('wavecf.s', 'wavecf.s').replace('WAVE track', 'SAWWW track').repla
 code = '\n'.join(l.split('|')[0] for l in s.splitlines())
 for bad in ('wcf_', 'eng_', 'S_ENG(', 'sw_start', 'sw_knobs', 'sw_amp'):
     assert bad not in code, (bad, [l for l in code.splitlines() if bad in l][:3])
-# ---- the pitch functions (9 Dec): FINE, OCT, GLID, PENV, VIB / VSPD on the record's TUNE word, FTYP in its flags
+# ---- the pitch functions (9 Dec): SPRD, OCT, GLID, PENV, VIB / VSPD on the record's TUNE word, FTYP in its flags
 old = "        .set    ST_SIZE,512"
 assert s.count(old) == 1
 s = s.replace(old, """        .set    S_CUR,48                        | the glide's pitch, semitones Q20 (note 48 = C3)
@@ -255,7 +255,8 @@ assert s.count(old) == 1
 s = s.replace(old, """| ---- sw_pitch: the record's TUNE word for track d2 (a3 = its state, a4 = the frame's words), once a frame
 | (2,756.25 a second).  All in 1/256 semitone until the clamp:
 |   TUNE   the page's PTCH word (sw_pword), C3 = 48 * 256
-|   FINE   the sixth PLAYBACK word, raw << 8 with the LFOs' fraction: (w - 0x4000) >> 6, -256..+252
+|   SPRD   the sixth PLAYBACK word w, raw << 8 with the LFOs' fraction: w * 7 >> 7, 0..+1778 (a fifth);
+|          the same knob widens DETN in the record (below, .Lrlive)
 |   OCT    SETUP B, 0..4: (v - 2) octaves
 |   GLID   SETUP A: the pitch moves a 1 / (1 + v * v / 4) part of the way to its target each frame
 |          (v 127: a time constant of 1.46 s); 0, the track's first record and a step too small: the target
@@ -270,9 +271,10 @@ sw_pitch:
         bsr     sw_pword
         add.l   #48*256,%d0
         moveq   #0,%d1
-        move.w  10(%a4),%d1             | FINE
-        sub.l   #0x4000,%d1
-        asr.l   #6,%d1
+        move.w  10(%a4),%d1             | SPRD
+        moveq   #7,%d3
+        muls.l  %d3,%d1
+        lsr.l   #7,%d1
         add.l   %d1,%d0
         moveq   #CV_STRIDE,%d1
         muls.l  %d2,%d1
@@ -372,6 +374,28 @@ sw_pitch:
         rts
 
 """ + old)
+
+# SPRD (9 Dec, Marko: "una manopola che allarga gli oscillatori e che ne alza il pitch"): it also takes DETN
+# toward its top
+old = """        move.w  2(%a4),%d0              | w4 DETN, w5 MIX, w6 CHRD, w7 FILT: the page's words (raw << 8)
+        move.w  %d0,(%a0)+
+"""
+assert s.count(old) == 1
+s = s.replace(old, """        moveq   #0,%d0                  | w4 DETN, widened by SPRD: d + (0x7f00 - d) * s >> 15 (s = SPRD's word, to
+        move.w  2(%a4),%d0              | 0x7f00: 0 leaves DETN, the top takes it to 99 % of the way to 127)
+        move.l  #0x7f00,%d1
+        sub.l   %d0,%d1
+        bpl     .Lrc4
+        moveq   #0,%d1
+.Lrc4:
+        moveq   #0,%d3
+        move.w  10(%a4),%d3
+        muls.l  %d3,%d1
+        moveq   #15,%d3
+        lsr.l   %d3,%d1
+        add.l   %d1,%d0
+        move.w  %d0,(%a0)+              | w5 MIX, w6 CHRD, w7 FILT: the page's words (raw << 8)
+""")
 
 # FILT in the low-pass (9 Dec, Marko on the unit: "un po' troppo soffocante"): the whole knob above the note
 old = """        move.w  8(%a4),%d0

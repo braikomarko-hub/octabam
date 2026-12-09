@@ -16,7 +16,7 @@ The idea and the name are MaMarko's; the code was written by Claude.
 | PLAYBACK | C | MIX | 0–127 | the side saws' level against the centre saw's |
 | PLAYBACK | D | CHRD | 16 chords | MONO OCT 5TH MAJ MIN SUS2 SUS4 DIM AUG MAJ7 MIN7 PWR MAJ1 MIN1 SUB OCT2: up to three notes, seven saws each |
 | PLAYBACK | E | FILT | 0–127 | the filter's frequency, from the chord's lowest note. FTYP HP: in semitones, 64 = on the note, and what is below goes. LP: 0 = on the note, 127 = five octaves above it (never past 6.5 kHz), and what is above goes |
-| PLAYBACK | F | FINE | −64…+63 | fine tuning, a semitone each way |
+| PLAYBACK | F | SPRD | 0–127 | one knob that opens the sound and lifts it: the side saws go from where DETN has them to their widest, and the pitch rises to a fifth above at the top |
 | SETUP | A | GLID | 0–127 | each note slides from the one before; 0 = off, 127 = about 1.5 s |
 | SETUP | B | OCT | −2…+2 | octaves |
 | SETUP | C | VIB | 0–127 | vibrato depth, to a semitone each way |
@@ -24,8 +24,8 @@ The idea and the name are MaMarko's; the code was written by Claude.
 | SETUP | E | PENV | −64…+63 | each note starts up to two octaves above (+) or below (−) and falls to its pitch in about a tenth of a second |
 | SETUP | F | FTYP | HP, LP | the filter: high-pass or low-pass (2-pole, no resonance knob) |
 
-LFO SETUP names the track's destinations TUNE DETN MIX CHRD FILT FINE. A SAWWW track made before these knobs has
-them at 0: set FINE to 0 (the knob's middle), OCT to 0 and PENV to 0.
+LFO SETUP names the track's destinations TUNE DETN MIX CHRD FILT SPRD. A SAWWW track made before these knobs has
+them at 0: set OCT to 0 and PENV to 0 (their middles); one made while the sixth knob was FINE has SPRD at 64: set it to 0.
 
 ## Using it
 
@@ -40,7 +40,7 @@ them at 0: set FINE to 0 (the knob's middle), OCT to 0 and PENV to 0.
 
 The voice runs on the DSP, at the track's source, before AMP, FX1 and FX2. Its code is the tail of OCTA303 SEAM's
 `o3h.asm` (`tools/supersaw/gen_ssaw.py`), so the module requires OCTA303 SEAM. Once a frame the ColdFire
-(`sawww.s`, `sw_render`) writes a record with the note (TUNE with FINE, OCT, GLID, PENV and the vibrato worked in, `sw_pitch`), the
+(`sawww.s`, `sw_render`) writes a record with the note (TUNE with SPRD, OCT, GLID, PENV and the vibrato worked in, `sw_pitch`), the
 four other knob words and the filter's type in the track's source slot; the DSP reads
 the notes' steps, the detune curve, the gains and the chord from its tables and runs the saws, their mix and a
 2-pole high-pass. The record's format is in `gen_ssaw.py`.

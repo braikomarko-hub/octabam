@@ -18,7 +18,7 @@ signature check), with its tables as that section's `ptable2`.
 - `render_int.py`: the integer model to a wav, measured against the same voice in floats.
 - `make_scaffold.py`: writes `modules/sawww/sawww.s` from WAVE CF's machine scaffold (run once; see its docstring).
 - `test_sawww_cf.py`: `sw_render` in OCTA303's cfsim rig: the record word for word, the stock call neutral, STOP
-  and STOP STOP, a signature that goes, the LFO names, and the pitch functions (FINE OCT GLID PENV VIB) frame by
+  and STOP STOP, a signature that goes, the LFO names, and the pitch functions (SPRD OCT GLID PENV VIB) frame by
   frame against the same arithmetic in Python.
 - `tools/verify/verify_sawww_port.py`: a SAWWW track through the sequencer under the port (needs `OT_PROJECT`).
 

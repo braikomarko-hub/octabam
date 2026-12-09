@@ -54,7 +54,7 @@ def check(name, cond, detail=''):
     if not cond: fails.append(name)
 
 r = Rig()
-W = [tune(64), 50 << 8, 100 << 8, 3 << 8, 64 << 8, 64 << 8]         # FINE 64: none
+W = [tune(64), 50 << 8, 100 << 8, 3 << 8, 64 << 8, 0]               # SPRD 0: none
 # 1. a FLEX track that is not signed: stock's, untouched
 rec, (args, seen) = r.render(2, W, 0, 16, True)
 check('unsigned_track_is_stocks', rec is None and seen == W, (rec, seen))
@@ -65,7 +65,7 @@ check('start_record', rec == expect(W, 1), (rec, expect(W, 1)))
 check('start_stock_call_is_neutral', seen[0] == 0x4000 and seen[3] == 0x7f00 and seen[1] == W[1], seen)
 check('tune_64_is_c3', rec is not None and rec[3] == 48 << 8)
 # 3. the next frame in two calls: nothing after the first, the record after the last, w1 clear
-W2 = [tune(67, 0x80), 51 << 8 | 0x12, 99 << 8, 4 << 8, 70 << 8, 64 << 8]
+W2 = [tune(67, 0x80), 51 << 8 | 0x12, 99 << 8, 4 << 8, 70 << 8, 0]
 rec, _ = r.render(1, W2, 0, 5, False)
 check('first_call_of_two_writes_no_record', rec is None, rec)
 rec, _ = r.render(1, W2, 5, 16, False)
@@ -144,7 +144,7 @@ class Ref:
         asr = lambda v, n: v >> n                                       # Python's >> is arithmetic
         glid, octv, vib, vspd, penv, _ = setup
         p = max(-9216, min(9216, words[0] - 0x4000)) + 48 * 256
-        p += asr(words[5] - 0x4000, 6)
+        p += words[5] * 7 >> 7
         p += (min(octv, 4) - 2) * 3072
         tgt = p << 12
         if self.cur is None or glid == 0: self.cur = tgt
@@ -172,12 +172,21 @@ def pitchrun(name, setup, seq, track=4):
             bad = bad or (i, rec, want)
     check(name, bad is None, bad)
     return out
-Wn = lambda note, fine=64, frac=0: [tune(note, frac), 50 << 8, 100 << 8, 0, 64 << 8, fine << 8]
+Wn = lambda note, sprd=0, frac=0: [tune(note, frac), 50 << 8, 100 << 8, 0, 64 << 8, sprd << 8]
 hold = lambda w, n: [(w, True)] + [(w, False)] * (n - 1)
 o = pitchrun('pitch_at_rest_is_the_note', SETUP0, hold(Wn(64), 40))
 check('pitch_at_rest_value', set(o) == {48 << 8}, set(o))
-o = pitchrun('fine_up_and_down', SETUP0, hold(Wn(64, 127), 3) + hold(Wn(64, 0), 3) + hold([tune(64), 0, 0, 0, 0, (64 << 8) | 0x40], 3))
-check('fine_range', o[0] == (48 << 8) + 252 and o[3] == (48 << 8) - 256 and o[6] == (48 << 8) + 1, o[::3])
+o = pitchrun('sprd_raises_the_pitch', SETUP0, hold(Wn(64, 127), 3) + hold(Wn(64, 64), 3) + hold([tune(64), 0, 0, 0, 0, 0x0140], 3))
+check('sprd_pitch_a_fifth_at_the_top', o[0] == (48 << 8) + 1778 and o[3] == (48 << 8) + 896 and o[6] == (48 << 8) + 17, [v - (48 << 8) for v in o[::3]])
+def detnword(d, sp):
+    r = Rig(); r.sign(1)
+    return r.render(1, [tune(64), d, 0, 0, 64 << 8, sp], 0, 16, True)[0][4]
+check('sprd_0_leaves_detn', [detnword(d, 0) for d in (0, 0x1234, 0x3200, 0x7F00)] == [0, 0x1234, 0x3200, 0x7F00],
+      [hex(detnword(d, 0)) for d in (0, 0x1234, 0x3200, 0x7F00)])
+check('sprd_widens_detn', [detnword(0x3200, sp) for sp in (0x2000, 0x4000, 0x7F00)]
+      == [0x3200 + ((0x7F00 - 0x3200) * sp >> 15) for sp in (0x2000, 0x4000, 0x7F00)]
+      and detnword(0x3200, 0x7F00) >= 0x7E00 and detnword(0x7F00, 0x7F00) == 0x7F00 and detnword(0, 0x4000) == 0x3F80,
+      [hex(detnword(0x3200, sp)) for sp in (0x2000, 0x4000, 0x7F00)])
 for v, semis in ((0, -24), (1, -12), (3, 12), (4, 24), (9, 24)):
     o = pitchrun('oct_%d' % v, (0, v, 0, 64, 64, 0), hold(Wn(64), 3))
     check('oct_%d_value' % v, o[0] == (48 + semis) << 8, o[0])
@@ -215,7 +224,7 @@ check('flags_first_record_and_ftyp', rec[1] == 3 and rec2[1] == 2, (rec[1], rec2
 # FILT's word: as it is in the high-pass; in the low-pass the whole knob above the note
 def filtword(ftyp, w):
     r = Rig(); r.sign(1); r.setup = (0, 2, 0, 64, 64, ftyp)
-    return r.render(1, [tune(64), 0, 0, 0, w, 64 << 8], 0, 16, True)[0][7]
+    return r.render(1, [tune(64), 0, 0, 0, w, 0], 0, 16, True)[0][7]
 check('filt_word_high_pass_unchanged', [filtword(0, w) for w in (0, 0x2345, 0x4000, 0x7F00)] == [0, 0x2345, 0x4000, 0x7F00],
       [hex(filtword(0, w)) for w in (0, 0x2345, 0x4000, 0x7F00)])
 check('filt_word_low_pass_above_the_note', [filtword(1, w) for w in (0, 0x2345, 0x4000, 0x7F00)] == [0x4000, 0x51A2, 0x6000, 0x7F80],
@@ -241,7 +250,7 @@ _txt = lambda a, n: bytes(_rig.cpu.mem.r(a + i, 'b') for i in range(n))
 check('lfo_names_machine_record', _k and _rec and [_txt(_rec + 0x16 + 6 * i, 4).rstrip(b'\0') for i in range(5)]
       == [b'TUNE', b'DETN', b'MIX', b'CHRD', b'FILT'], (_r, _k))
 check('all_twelve_knobs_drawn_and_named', _rec and _rig.cpu.mem.r(_rec + 0x18a, 'l') == 0x00001111
-      and _rig.cpu.mem.r(_rec + 0x18e, 'l') == 0x11111111 and _txt(_rec + 0x16 + 30, 4) == b'FINE'
+      and _rig.cpu.mem.r(_rec + 0x18e, 'l') == 0x11111111 and _txt(_rec + 0x16 + 30, 4) == b'SPRD'
       and [_txt(_rec + 0x3a + 6 * i, 4).rstrip(b'\0') for i in range(6)] == [b'GLID', b'OCT', b'VIB', b'VSPD', b'PENV', b'FTYP'],
       _rec and [_txt(_rec + 0x3a + 6 * i, 4) for i in range(6)])
 check('lfo_names_flex_and_others_stock', lfoname(False)[:2] == (('stock', PB_TABLE, 1), True)

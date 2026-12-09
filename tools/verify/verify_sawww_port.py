@@ -26,21 +26,21 @@ from ab_fixture import prepare  # noqa: E402
 
 OUT = pathlib.Path(os.environ.get("SWW_OUT", ROOT / "out/sawww/port-gate")).resolve()
 C3 = 130.8127826502993
-# name, PLAYBACK bytes (TUNE DETN MIX CHRD FILT FINE), expected semitones above C3 among the strongest peaks (all must
+# name, PLAYBACK bytes (TUNE DETN MIX CHRD FILT SPRD), expected semitones above C3 among the strongest peaks (all must
 # sound), the track's AMP bytes (ATK HOLD REL) or None for the stock page, whether to check the tone ends before the
 # next trig, the SETUP bytes or None for SETUP0, TUNE locks {step index: raw} or None, the trig mask (bit k = step k + 1). DETN 0 and MIX 0: the
 # centre saw alone, so the strongest peaks are the notes and their harmonics; HPF 40 keeps the fundamentals whole.
 VARIANTS = (
-    ("saw-c3", (64, 0, 0, 0, 40, 64), (0, 12), None, False, None, None, 0x1111),            # C3 and its octave harmonic
-    ("saw-e3", (68, 0, 0, 0, 40, 64), (4, 16), None, False, None, None, 0x1111),
-    ("major-c3", (64, 0, 0, 3, 40, 64), (0, 4, 7), None, False, None, None, 0x1111),        # CHRD 3 = MAJ
-    ("minor-a2", (61, 0, 0, 4, 40, 64), (-3, 0, 4), None, False, None, None, 0x1111),       # CHRD 4 = MIN on A2
-    ("supersaw-c3", (64, 64, 127, 0, 64, 64), (0,), None, False, None, None, 0x1111),       # the seven saws: C3 still the strongest
-    ("gated-c3", (64, 0, 0, 0, 40, 64), (0,), (0, 20, 40), True, None, None, 0x1111),
-    ("locks", (64, 0, 0, 0, 40, 64), (0, 4, 7), None, False, None, {0: 64, 1: 68, 2: 71, 3: 64}, 0x000F),    # a TUNE lock a trig, on
+    ("saw-c3", (64, 0, 0, 0, 40, 0), (0, 12), None, False, None, None, 0x1111),            # C3 and its octave harmonic
+    ("saw-e3", (68, 0, 0, 0, 40, 0), (4, 16), None, False, None, None, 0x1111),
+    ("major-c3", (64, 0, 0, 3, 40, 0), (0, 4, 7), None, False, None, None, 0x1111),        # CHRD 3 = MAJ
+    ("minor-a2", (61, 0, 0, 4, 40, 0), (-3, 0, 4), None, False, None, None, 0x1111),       # CHRD 4 = MIN on A2
+    ("supersaw-c3", (64, 64, 127, 0, 64, 0), (0,), None, False, None, None, 0x1111),       # the seven saws: C3 still the strongest
+    ("gated-c3", (64, 0, 0, 0, 40, 0), (0,), (0, 20, 40), True, None, None, 0x1111),
+    ("locks", (64, 0, 0, 0, 40, 0), (0, 4, 7), None, False, None, {0: 64, 1: 68, 2: 71, 3: 64}, 0x000F),    # a TUNE lock a trig, on
                                                                                                           # steps 1-4: inside the run
-    ("oct-up", (64, 0, 0, 0, 40, 64), (12, 24), None, False, (0, 3, 0, 64, 64, 0), None, 0x1111),        # SETUP OCT +1: C4
-    ("lowpass-c3", (64, 0, 0, 0, 64, 64), (0,), None, False, (0, 2, 0, 64, 64, 1), None, 0x1111),       # FTYP LP, FILT on the note
+    ("oct-up", (64, 0, 0, 0, 40, 0), (12, 24), None, False, (0, 3, 0, 64, 64, 0), None, 0x1111),        # SETUP OCT +1: C4
+    ("lowpass-c3", (64, 0, 0, 0, 64, 0), (0,), None, False, (0, 2, 0, 64, 64, 1), None, 0x1111),       # FTYP LP, FILT on the note
 )
 SETUP0 = (0, 2, 0, 64, 64, 0)       # GLID OCT VIB VSPD PENV FTYP: sw_mdefs, every function at rest
 FRAMES = int(os.environ.get("SWW_FRAMES", "3000"))
@@ -129,7 +129,7 @@ def windows(path):
 def stop_check(src):
     """STOP ends a SAWWW track's note at HOLD INF / REL INF (sw_render unlatches the track) and PLAY restarts it.
     Windows of the loudest channel, from the first sound: sounding before STOP, silent 1-2 s after it, sounding after PLAY."""
-    rms = windows(run("stop", (64, 40, 100, 0, 64, 64), src, amp=(0, 127, 127), script=STOP_SCRIPT))
+    rms = windows(run("stop", (64, 40, 100, 0, 64, 0), src, amp=(0, 127, 127), script=STOP_SCRIPT))
     before, after_stop, after_play = rms(1.0, 3.0), rms(4.5, 5.5), rms(8.0, 9.0)
     ok = before > 1e-2 and after_stop < 1e-4 and after_play > 1e-2
     print(("PASS " if ok else "FAIL ") + f"stop: rms {before:.4f} playing, {after_stop:.5f} 1-2 s after STOP, {after_play:.4f} after PLAY again")
@@ -150,7 +150,7 @@ STOPSTOP_SCRIPT = ([f"1000 key {FUNC:#x} down"] + [f"{t} key {DOWN:#x} {e}" for 
 def stopstop_check(src):
     """STOP STOP ends a SAWWW note played while stopped, and the next note sounds. From the first note: sounding 0.5-1.5 s,
     silent 3-4 s (1 s after STOP STOP), sounding again 5.5-6.5 s (1 s after the second note)."""
-    path = run("stopstop", (64, 40, 100, 0, 64, 64), src, amp=(0, 127, 127), mask=0, script=STOPSTOP_SCRIPT)
+    path = run("stopstop", (64, 40, 100, 0, 64, 0), src, amp=(0, 127, 127), mask=0, script=STOPSTOP_SCRIPT)
     rms = windows(path)
     before, after_stop, again = rms(0.5, 1.5), rms(3.0, 4.0), rms(5.5, 6.5)
     ok = before > 1e-2 and after_stop < 1e-4 and again > 1e-2
