@@ -373,6 +373,29 @@ sw_pitch:
 
 """ + old)
 
+# FILT in the low-pass (9 Dec, Marko on the unit: "un po' troppo soffocante"): the whole knob above the note
+old = """        move.w  8(%a4),%d0
+        move.w  %d0,(%a0)+
+        moveq   #1,%d0
+        move.l  %d0,S_INIT(%a3)
+"""
+assert s.count(old) == 1
+s = s.replace(old, """        moveq   #0,%d0
+        move.w  8(%a4),%d0
+        moveq   #CV_STRIDE,%d1          | FTYP LP: FILT 0..127 is the note .. 63 semitones above it (0x4000 + w / 2);
+        muls.l  %d2,%d1                 | below the note a low-pass leaves nothing, so that half of the knob was lost.
+        lea     CURVALS,%a1             | HP: the word as it is, 64 semitones each way
+        add.l   %d1,%a1
+        tst.b   LANE_SETUP+5(%a1)
+        beq     .Lrc7
+        lsr.l   #1,%d0
+        add.l   #0x4000,%d0
+.Lrc7:
+        move.w  %d0,(%a0)+
+        moveq   #1,%d0
+        move.l  %d0,S_INIT(%a3)
+""")
+
 # LFO SETUP's destination names (octa303.s o3_lfo_name, the same site and contract; HOOKS chains it)
 old = "| ---- the hooks (ANALOG BD's, the same sites and contracts)"
 assert s.count(old) == 1

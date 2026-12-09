@@ -15,7 +15,7 @@ The idea and the name are MaMarko's; the code was written by Claude.
 | PLAYBACK | B | DETN | 0–127 | how far the six side saws are detuned: gentle up to half, wide in the last quarter |
 | PLAYBACK | C | MIX | 0–127 | the side saws' level against the centre saw's |
 | PLAYBACK | D | CHRD | 16 chords | MONO OCT 5TH MAJ MIN SUS2 SUS4 DIM AUG MAJ7 MIN7 PWR MAJ1 MIN1 SUB OCT2: up to three notes, seven saws each |
-| PLAYBACK | E | FILT | 0–127 | the filter's frequency, in semitones from the chord's lowest note; 64 = on it. FTYP HP: what is below goes; LP: what is above goes |
+| PLAYBACK | E | FILT | 0–127 | the filter's frequency, from the chord's lowest note. FTYP HP: in semitones, 64 = on the note, and what is below goes. LP: 0 = on the note, 127 = five octaves above it (never past 6.5 kHz), and what is above goes |
 | PLAYBACK | F | FINE | −64…+63 | fine tuning, a semitone each way |
 | SETUP | A | GLID | 0–127 | each note slides from the one before; 0 = off, 127 = about 1.5 s |
 | SETUP | B | OCT | −2…+2 | octaves |

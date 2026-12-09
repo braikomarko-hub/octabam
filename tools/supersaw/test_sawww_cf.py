@@ -212,6 +212,14 @@ o = pitchrun('ftyp_sets_bit_1', (0, 2, 0, 64, 64, 1), hold(Wn(64), 4))
 rr = Rig(); rr.sign(2); rr.setup = (0, 2, 0, 64, 64, 1)
 rec, _ = rr.render(2, Wn(64), 0, 16, True); rec2, _ = rr.render(2, Wn(64), 0, 16, False)
 check('flags_first_record_and_ftyp', rec[1] == 3 and rec2[1] == 2, (rec[1], rec2[1]))
+# FILT's word: as it is in the high-pass; in the low-pass the whole knob above the note
+def filtword(ftyp, w):
+    r = Rig(); r.sign(1); r.setup = (0, 2, 0, 64, 64, ftyp)
+    return r.render(1, [tune(64), 0, 0, 0, w, 64 << 8], 0, 16, True)[0][7]
+check('filt_word_high_pass_unchanged', [filtword(0, w) for w in (0, 0x2345, 0x4000, 0x7F00)] == [0, 0x2345, 0x4000, 0x7F00],
+      [hex(filtword(0, w)) for w in (0, 0x2345, 0x4000, 0x7F00)])
+check('filt_word_low_pass_above_the_note', [filtword(1, w) for w in (0, 0x2345, 0x4000, 0x7F00)] == [0x4000, 0x51A2, 0x6000, 0x7F80],
+      [hex(filtword(1, w)) for w in (0, 0x2345, 0x4000, 0x7F00)])
 # 12. LFO SETUP's destination names (sw_lfo_name at 0x4003bff0): a signed track gets the machine's record,
 #     with its twelve names; every other track stock's
 def lfoname(signed, machine=1):
