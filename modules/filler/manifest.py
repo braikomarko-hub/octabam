@@ -39,18 +39,18 @@ MODULE = Module(
     doc="In GRID RECORDING hold PAGE ~1 s: a window of the eight tracks; TRACK 1-8 chooses which play FILL in "
         "this pattern (the others carry on, NOT FILL trigs included). Saved per pattern in filler.work.",
     requires=("STORE",),
-    linked=(Linked("fl", "modules/filler/filler.s", cpu="54455", dram=True),),
+    linked=(Linked("flr", "modules/filler/filler.s", cpu="54455", dram=True),),
     detours=(
-        Detour(0x400A5224, H("4a3946107958"), "fl", "flr_fill",
+        Detour(0x400A5224, H("4a3946107958"), "flr", "flr_fill",
                "the trig condition FILL (tst.b of the global FILL byte): the pattern's mask leaves the track "
                "out, or the global / track FILL byte as stock reads them", kind="jmp"),
-        Detour(0x400A523E, H("4a3946107958"), "fl", "flr_nfill",
+        Detour(0x400A523E, H("4a3946107958"), "flr", "flr_nfill",
                "the trig condition NOT FILL (tst.b of the global FILL byte): the same test, the other answer",
                kind="jmp"),
-        Detour(0x4004FFE2, H("4879400beef0"), "fl", "flr_press",
+        Detour(0x4004FFE2, H("4879400beef0"), "flr", "flr_press",
                "GRID RECORDING, PAGE pressed (pea of the PAGE-held layer): the long press's timer starts",
                kind="jmp"),
-        Detour(0x4004FFF4, H("4879400beef0"), "fl", "flr_release",
+        Detour(0x4004FFF4, H("4879400beef0"), "flr", "flr_release",
                "GRID RECORDING, PAGE released (pea of the PAGE-held layer): a long press not yet due stops",
                kind="jmp"),
     ),

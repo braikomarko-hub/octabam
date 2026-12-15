@@ -8,7 +8,7 @@ Idea, listening and hardware tests: [braikomarko-hub](https://github.com/braikom
 
 | gesture | what it does |
 |---|---|
-| GRID RECORDING on, **[PAGE]** held ~1 s | opens the FILLER window for the pattern shown; the page does not change |
+| GRID RECORDING on, **[PAGE]** alone held ~1 s | opens the FILLER window for the pattern shown; the page does not change |
 | GRID RECORDING on, **[PAGE]** tapped | changes the page, as stock (at the release, as stock) |
 | in the window: **[TRACK 1..8]** | that track in / out of FILL (MIDI tracks 1..8 in MIDI mode) |
 | in the window: **[YES]** or **[NO]** | closes it |
@@ -64,9 +64,10 @@ The choice belongs to the pattern, as PATTERN MUTE's layer does. It is kept in `
 - **track:** TRACK 1, 5, 1 toggle the shown pattern's bits; the bank is marked edited;
 - **close:** YES closes the window, pops the layer, stops the timer; a TRACK key then changes nothing; a short PAGE pages again;
 - **combo:** PAGE + trig 1 held: no window;
+- **up:** UP + PAGE held in GRID RECORDING (stock's FILL): no window;
 - **midi:** in MIDI mode TRACK 3 toggles the MIDI byte;
 - **ohf:** with ONEHANDFILL, PAGE alone sets the global FILL byte and the condition test leaves the masked tracks out.
 
 The port's soft timer runs about twice as slow as the MKI's, so the gate holds PAGE 3 s. Screen shots in `out/filler_verify/`.
 
-**Not covered by the gate:** `filler.work` on a card (save, reload, power-up): the code is AUDIOMIDIOUT's file code with its own name and size. Not yet flashed.
+**Not covered by the gate:** `filler.work` on a card (save, reload, power-up): the code is AUDIOMIDIOUT's file code with its own name and size.

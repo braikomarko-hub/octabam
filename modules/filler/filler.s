@@ -36,8 +36,9 @@
 | FUNC or CUE is down; a release before the time is up stops it. The timer
 | gives up when GRID RECORDING ends, NO_FLIP is set (PAGE was used with
 | another key), PAGE is let go or any key that was not down at the press
-| goes down. After LONG ticks (~1 s) it sets NO_FLIP (the release keeps the
-| page) and opens the window. Stock's short press is untouched: the page
+| goes down. After LONG ticks (~1 s) it opens the window and sets NO_FLIP
+| (the release keeps the page). UP or DOWN held at the press is stock's FILL:
+| no timer. Stock's short press is untouched: the page
 | still changes at the release.
 |
 | THE WINDOW. A TEMPO-class window (as MORPH's and SEQ's) with an input
@@ -84,6 +85,8 @@
         .set    PAGE_LAYER, 0x400beef0      | stock's PAGE-held key layer
         .set    PRESS_GO,   0x4004ffe8      | jsr LPUSH (the pea displaced)
         .set    REL_GO,     0x4004fffa      | jsr LPOP (the pea displaced)
+        .set    UP_HELD,    0x46c7ddb6      | long, nonzero: UP held (ONEHANDFILL's)
+        .set    DOWN_HELD,  0x46c7dbee      | long, nonzero: DOWN held
         .set    ROWS,       0x46100b18      | held keys: code = row * 8 + bit
         .set    PAGE_BIT,   3               | PAGE, key 0x1b: row 3, bit 3 of ROWS' first long
         .set    TRK_BITS,   0x0000ff00      | track keys 0x10..0x17: row 2
@@ -171,6 +174,10 @@ flr_on:
 flr_press:
         tst.l   flr_state
         bne.s   9f                      | counting, or the window is open
+        tst.l   UP_HELD
+        bne.s   9f                      | UP + PAGE: stock's FILL
+        tst.l   DOWN_HELD
+        bne.s   9f                      | DOWN + PAGE: stock's FILL
         move.l  ROWS,%d1
         andi.l  #TRK_BITS,%d1
         bne.s   9f                      | TRACK + PAGE: not ours
@@ -244,8 +251,6 @@ flr_tick:
         cmp.l   flr_count,%d0
         bgt.s   9f
 flr_long:                                | the time is up (a label for the port's --watch-pc)
-        moveq   #1,%d0
-        move.l  %d0,NO_FLIP             | the release keeps the page
         bra.w   flr_open
 9:      rts
 
@@ -278,6 +283,8 @@ flr_open:
         lea     24(%sp),%sp
         move.l  %d0,flw_win
         beq.w   flr_stop                 | no window: nothing
+        moveq   #1,%d1
+        move.l  %d1,NO_FLIP             | the release keeps the page
         move.l  %d0,-(%sp)
         jsr     WFRAME
         addq.l  #4,%sp
@@ -397,7 +404,7 @@ flw_slot:
         rts
 
 | flw_sig -> d0 = what a paint shows: MIDI mode << 31 | slot << 16 | mask word.
-| Clobbers d1, a0.
+| Clobbers d1, a0, a1.
 flw_sig:
         bsr.s   flw_slot
         move.l  %a0,%d1

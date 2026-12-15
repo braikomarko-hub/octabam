@@ -60,7 +60,7 @@ MIDIMODE = 0x80000012
 EDIT_FLAG = 0x100F8598
 PAGE_FLIP = 0x40048844
 HOLD = 3000                                     # the port's soft timer runs ~2x slow: ~1 s on the MKI (MORPH's LONG)                          # GRID RECORDING's page change (at PAGE's release)
-KEYS = {"no": (38, 2), "yes": (38, 1), "page": (35, 3), "rec": (37, 1), "trig1": (32, 0),
+KEYS = {"no": (38, 2), "yes": (38, 1), "up": (38, 3), "page": (35, 3), "rec": (37, 1), "trig1": (32, 0),
         **{f"t{k + 1}": (34, k) for k in range(8)}}
 
 
@@ -258,6 +258,12 @@ def gestures(p, sym, check):
     after = board(p, sym)
     check(f"combo: PAGE + trig 1 held 3 s -> {c}; released -> {after}",
           c["win"] == 0 and c["state"] == 0 and after["state"] == 0 and after["timer"] == -1)
+    p.key("up", True, 100)
+    p.key("page", True, HOLD)
+    u = board(p, sym)
+    p.key("page", False, 200)
+    p.key("up", False, 300)
+    check(f"up: GRID RECORDING, UP + PAGE held 3 s (stock's FILL) -> {u}", u["state"] == 0 and u["win"] == 0)
     p.cmd("watch off")
 
     p.poke(MIDIMODE, [1])                       # still in GRID RECORDING
