@@ -1138,6 +1138,8 @@ def main():
              # give up their words to the seam, dEVILish, DISTORX, VCA160, FET76, MODULATION and KEYBUS
              "acidtrack": ("FILTER", "SPATIALIZER", "EQUALIZER", "PHASER", "FLANGER", "CHORUS",
                            "PLATE REV", "SPRING REV", "DARK REV", "COMPRESSOR", "LO-FI", "DJ EQ", "COMB FILTER"),
+             "acidwave": ("FILTER", "SPATIALIZER", "EQUALIZER", "PHASER", "FLANGER", "CHORUS",   # acidtrack + WAVE CF
+                          "PLATE REV", "SPRING REV", "DARK REV", "COMPRESSOR", "LO-FI", "DJ EQ", "COMB FILTER"),   # (ColdFire: no DSP words)
              "rig": _rig,
              "character-txtr": _rig,   # octabam-bus with the TXTR station
              "octabam-bus": _rig,   # FX1 lists only the three stations: the 13 stock effects give up their DSP code (FX2 is locked, so no row for the reverbs)
