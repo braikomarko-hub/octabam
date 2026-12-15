@@ -56,6 +56,9 @@ for run in range(RUNS):
         if rnd.random() < 0.5: df[1] = rnd.choice([64, 100, 127])
         setup = [0, rnd.choice([0, 1]), rnd.randint(0, 127), rnd.randint(0, 127),
                  rnd.choice([0, 0, 127, rnd.randint(0, 127)]), rnd.randint(0, 127)]
+    elif os.environ.get('O3H_CLASSIC') == '1':   # the window form (gen_o3h CLASSIC): no dEVILish, SETUP at random
+        setup = [0, rnd.choice([0, 1]), rnd.randint(0, 127), rnd.randint(0, 127),     # (DRIV often on; WAVE's +D
+                 rnd.choice([0, 0, 127, rnd.randint(0, 127)]), rnd.randint(0, 127)]   # comes with `code` below)
     v = Voice(run & 3, df, setup)
     kv = lambda: rnd.choice([0, 1, 64, 126, 127, rnd.randint(0, 127)])
     w = None; code = 0

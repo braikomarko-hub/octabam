@@ -24,6 +24,15 @@ sys.path.insert(0, os.environ.get('REF303_DIR', os.path.join(os.path.dirname(os.
 import o3tables as T
 
 import ref303 as R
+# Options (Dec 2026, the window form): set by runpy.run_path(..., init_globals={'CLASSIC': True, 'XREAD': True}) or by
+# the environment (O3H_CLASSIC=1, O3H_XREAD=1) when run as a script.  Default: the v10 form, unchanged.
+#   CLASSIC: no FM and no MUFF (with KEEP, FM's companion): the two dEVILish features, which octa303.s never sets in a
+#            remix without dEVILish.  DIST (SETUP's WAVE +D) and DRIV (SETUP) stay: they are OCTA303's own.  The tables
+#            drop FM's and the clip's (only FM reads them; without FM the clip's coefficients come in the record).
+#   XREAD:   the tables are read with x:( instead of p:( (in the shared window X costs no wait state, P costs one:
+#            DSP56720RM 1.4.13).
+CLASSIC = bool(globals().get('CLASSIC', os.environ.get('O3H_CLASSIC') == '1'))
+XREAD = bool(globals().get('XREAD', os.environ.get('O3H_XREAD') == '1'))
 STATE = 0x7C00                         # four voice blocks of 64 words (x:$418 * 2): the state, then the control
 NSTATE, CB, NCTL = 32, 32, 30       # block at +CB (all of it by r7: the (r7+N) forms are stock's own)
 # state X:(r7+n): 24-bit words, the ladder's four 32-bit (low 24 bits here, the high byte at +8)
@@ -42,6 +51,8 @@ FMT = [v for i in range(len(R.LB)) for v in (R.LB[i], R.LK[i], T.KF[i], T.KD[i])
 CLT = [v for j in range(len(T.CL_G)) for v in (T.CL_G[j], T.CL_INV[j], T.CL_LIM[j])]
 DRC = [T.DRV_KP, 4 * (T.DRV_LP - T.DRV_KP), T.DRV_RP, T.DRV_LP - T.DRV_KP,
        T.DRV_KN, 4 * (T.DRV_LN - T.DRV_KN), T.DRV_RN, T.DRV_LN - T.DRV_KN]
+if CLASSIC:
+    FMT, CLT = [], []                  # FM's ladder table and the clip's: only FM reads them
 O_P6, O_FMT = 0, 516
 O_CLT = O_FMT + len(FMT); O_DRT = O_CLT + len(CLT); O_DRC = O_DRT + len(T.DRV_TH)
 ptable = list(T.P6_F) + list(T.P6_FP) + FMT + CLT + list(T.DRV_TH) + DRC
@@ -206,7 +217,8 @@ e('beq     oh08d')
 e('lua     (r7+%d),r6' % CB)            # the tables' addresses, once a frame
 e('move    #>%s,x0' % PTAB)
 e('move    x0,x:(r6+%d)' % P_TB)
-for slot, off in ((P_TBP, 258), (P_FMT, O_FMT), (P_CLT, O_CLT), (P_DRT, O_DRT), (P_DRC, O_DRC)):
+for slot, off in (((P_TBP, 258), (P_DRT, O_DRT), (P_DRC, O_DRC)) if CLASSIC else
+                  ((P_TBP, 258), (P_FMT, O_FMT), (P_CLT, O_CLT), (P_DRT, O_DRT), (P_DRC, O_DRC))):
     e('move    x0,b')
     e('add     #>%d,b' % off)
     e('move    b1,x:(r6+%d)' % slot)
@@ -259,14 +271,20 @@ for f in ('flags', 'osin'):
     e('move    b1,x0')
     e('move    x0,x:(r6)+')
 e('lua     (r7+%d),r6' % CB)
-for k in range(4):                     # with FM the piece's c1 b k clg are sctrl kmul ud fmq
-    e('move    x:(r6+%d),x0' % (P_C1 + k))
-    e('move    x0,x:(r6+%d)' % (P_SCT + k))
-for slot, sh, m in ((P_FMF, 0, 1), (P_MUF, 1, 3), (P_DIS, 3, 1), (P_ACI, 4, 1)):
-    e('move    x:(r6+%d),a' % P_FLG)  # (16 bits, decoded clean: a2 = 0)
-    if sh: e('lsr     #%d,a' % sh)
-    e('and     #>%d,a' % m)
-    e('move    a1,x:(r6+%d)' % slot)
+if not CLASSIC:
+    for k in range(4):                 # with FM the piece's c1 b k clg are sctrl kmul ud fmq
+        e('move    x:(r6+%d),x0' % (P_C1 + k))
+        e('move    x0,x:(r6+%d)' % (P_SCT + k))
+    for slot, sh, m in ((P_FMF, 0, 1), (P_MUF, 1, 3), (P_DIS, 3, 1), (P_ACI, 4, 1)):
+        e('move    x:(r6+%d),a' % P_FLG)  # (16 bits, decoded clean: a2 = 0)
+        if sh: e('lsr     #%d,a' % sh)
+        e('and     #>%d,a' % m)
+        e('move    a1,x:(r6+%d)' % slot)
+else:
+    e('move    x:(r6+%d),a' % P_FLG)      # DIST only (flags bit 3)
+    e('lsr     #3,a')
+    e('and     #>1,a')
+    e('move    a1,x:(r6+%d)' % P_DIS)
 e('move    x:(r6+%d),a' % P_OSIN)      # DRIV on: OSIN != DRV_G0
 e('move    #>%d,x0' % T.DRV_G[0])
 e('move    #0,y1')
@@ -274,21 +292,24 @@ e('move    #>1,b')
 e('cmp     x0,a')
 e('teq     y1,b')
 e('move    b1,x:(r6+%d)' % P_DRV)
-e('move    x:(r6+%d),a' % P_FLG)      # MUFF or DIST: one test a sample skips both when neither is on
-e('and     #>$e,a')
-e('move    a1,x:(r6+%d)' % P_ANY)
-e('move    x:(r6+%d),a' % P_FLG)      # KEEP: the coefficients of the last FM sample (the state's copy)
-e('lsr     #5,a')
-e('and     #>1,a')
-e('beq     oh18k')
-for k in range(7):
-    e('move    x:(r7+%d),x0' % (S_KC1 + k))
-    e('move    x0,x:(r6+%d)' % (P_C1 + k))
-lab('oh18k')
-e('bsr     oh10c')
-for k in range(7):                     # the piece's last coefficients, for a KEEP piece later (FM's, or the control
-    e('move    x:(r6+%d),x0' % (P_C1 + k))   # step's: a KEEP comes only after an FM piece, which writes them)
-    e('move    x0,x:(r7+%d)' % (S_KC1 + k))
+if CLASSIC:
+    e('bsr     oh10c')                 # (no KEEP: it comes only after an FM piece)
+else:
+    e('move    x:(r6+%d),a' % P_FLG)  # MUFF or DIST: one test a sample skips both when neither is on
+    e('and     #>$e,a')
+    e('move    a1,x:(r6+%d)' % P_ANY)
+    e('move    x:(r6+%d),a' % P_FLG)  # KEEP: the coefficients of the last FM sample (the state's copy)
+    e('lsr     #5,a')
+    e('and     #>1,a')
+    e('beq     oh18k')
+    for k in range(7):
+        e('move    x:(r7+%d),x0' % (S_KC1 + k))
+        e('move    x0,x:(r6+%d)' % (P_C1 + k))
+    lab('oh18k')
+    e('bsr     oh10c')
+    for k in range(7):                 # the piece's last coefficients, for a KEEP piece later (FM's, or the control
+        e('move    x:(r6+%d),x0' % (P_C1 + k))   # step's: a KEEP comes only after an FM piece, which writes them)
+        e('move    x0,x:(r7+%d)' % (S_KC1 + k))
 lab('oh09p')
 lab('oh08d')
 e('move    ssh,x0')                    # the seam's return: to the stock code after the source instead
@@ -309,74 +330,75 @@ e('move    x:(r6),b')
 e('tst     b')
 e('beq     oh12x')                     # n = 0 never comes (a do of 0 would run 65,536 times)
 e('do      b,oh12x')
-# ---- FM (v9.1): flp += (ovca - flp) >> 2; s = clamp(sctrl + fm(flp, fmq, 8, 12), 0, S_MAX - 1); i = s >> 6;
-#      b = LB[i], c1 = fm(LB[i], C1R, 0, 12), k = max(0, fm(fm(LK[i], kmul, 0, 15), KF[i], 0, 12) - fm(ud, KD[i], 0, 10)),
-#      and the clip by j = i - CL_I0 on ACID (else clg = 0)
-e('move    x:(r6+%d),b' % P_FMF)
-e('tst     b')
-e('beq     oh19f')
-e('move    x:(r7+%d),a' % S_OVC)
-e('move    x:(r7+%d),x0' % S_FLP)
-e('sub     x0,a')
-e('asr     #2,a,a')
-e('add     x0,a')                      # a1 = flp (a0: the dropped bits; every use below takes a1 or floors)
-e('move    a1,x:(r7+%d)' % S_FLP)
-fm('a', 8, 'x:(r6+%d)' % P_FMQ, 12)
-e('move    x:(r6+%d),x0' % P_SCT)
-e('add     x0,a')
-clamp_a('#>%d' % (T.S_MAX - 1), '#0')
-e('asr     #6,a,a')
-e('move    a1,x1')                     # x1 = i (kept to the clip)
-e('move    x1,a')
-e('asl     #2,a,a')
-e('move    x:(r6+%d),x0' % P_FMT)
-e('add     x0,a')
-e('move    a,r1')                      # four words a ladder index
-e('nop')
-e('move    p:(r1)+,x0')                # LB
-e('move    x0,x:(r6+%d)' % P_B)
-e('move    x0,a')
-fm('a', 0, '#>%d' % T.TB_C1R, 12)
-e('move    a1,x:(r6+%d)' % P_C1)
-e('move    p:(r1)+,a')                 # LK
-fm('a', 0, 'x:(r6+%d)' % P_KM, 15)
-fm('a', 0, 'p:(r1)+', 12)              # x KF
-e('move    a1,y1')
-e('move    p:(r1)+,b')                 # KD
-fm('b', 0, 'x:(r6+%d)' % P_UD, 10)
-e('move    b1,x0')
-e('move    y1,a')
-e('sub     x0,a')
-e('move    #0,x0')
-e('tst     a')
-e('tlt     x0,a')
-e('move    a1,x:(r6+%d)' % P_K)
-e('move    x:(r6+%d),b' % P_ACI)        # the clip: ACID only, and j > 0
-e('tst     b')
-e('beq     oh20n')
-e('move    x1,a')
-e('move    #>%d,x0' % T.CL_I0)
-e('sub     x0,a')
-e('ble     oh20n')
-e('move    a1,x0')
-e('asl     a')
-e('add     x0,a')                      # 3 j
-e('move    x:(r6+%d),x0' % P_CLT)
-e('add     x0,a')
-e('move    a,r1')
-e('nop')
-e('move    p:(r1)+,x0')
-e('move    x0,x:(r6+%d)' % P_CLG)
-e('move    p:(r1)+,x0')
-e('move    x0,x:(r6+%d)' % P_CLI)
-e('move    p:(r1),a')
-e('move    a1,x:(r6+%d)' % P_CLL)
-e('neg     a')
-e('move    a1,x:(r6+%d)' % P_CLN)
-e('bra     oh19f')
-lab('oh20n')
-e('move    #0,x0')
-e('move    x0,x:(r6+%d)' % P_CLG)
+if not CLASSIC:
+    # ---- FM (v9.1): flp += (ovca - flp) >> 2; s = clamp(sctrl + fm(flp, fmq, 8, 12), 0, S_MAX - 1); i = s >> 6;
+    #      b = LB[i], c1 = fm(LB[i], C1R, 0, 12), k = max(0, fm(fm(LK[i], kmul, 0, 15), KF[i], 0, 12) - fm(ud, KD[i], 0, 10)),
+    #      and the clip by j = i - CL_I0 on ACID (else clg = 0)
+    e('move    x:(r6+%d),b' % P_FMF)
+    e('tst     b')
+    e('beq     oh19f')
+    e('move    x:(r7+%d),a' % S_OVC)
+    e('move    x:(r7+%d),x0' % S_FLP)
+    e('sub     x0,a')
+    e('asr     #2,a,a')
+    e('add     x0,a')                      # a1 = flp (a0: the dropped bits; every use below takes a1 or floors)
+    e('move    a1,x:(r7+%d)' % S_FLP)
+    fm('a', 8, 'x:(r6+%d)' % P_FMQ, 12)
+    e('move    x:(r6+%d),x0' % P_SCT)
+    e('add     x0,a')
+    clamp_a('#>%d' % (T.S_MAX - 1), '#0')
+    e('asr     #6,a,a')
+    e('move    a1,x1')                     # x1 = i (kept to the clip)
+    e('move    x1,a')
+    e('asl     #2,a,a')
+    e('move    x:(r6+%d),x0' % P_FMT)
+    e('add     x0,a')
+    e('move    a,r1')                      # four words a ladder index
+    e('nop')
+    e('move    p:(r1)+,x0')                # LB
+    e('move    x0,x:(r6+%d)' % P_B)
+    e('move    x0,a')
+    fm('a', 0, '#>%d' % T.TB_C1R, 12)
+    e('move    a1,x:(r6+%d)' % P_C1)
+    e('move    p:(r1)+,a')                 # LK
+    fm('a', 0, 'x:(r6+%d)' % P_KM, 15)
+    fm('a', 0, 'p:(r1)+', 12)              # x KF
+    e('move    a1,y1')
+    e('move    p:(r1)+,b')                 # KD
+    fm('b', 0, 'x:(r6+%d)' % P_UD, 10)
+    e('move    b1,x0')
+    e('move    y1,a')
+    e('sub     x0,a')
+    e('move    #0,x0')
+    e('tst     a')
+    e('tlt     x0,a')
+    e('move    a1,x:(r6+%d)' % P_K)
+    e('move    x:(r6+%d),b' % P_ACI)        # the clip: ACID only, and j > 0
+    e('tst     b')
+    e('beq     oh20n')
+    e('move    x1,a')
+    e('move    #>%d,x0' % T.CL_I0)
+    e('sub     x0,a')
+    e('ble     oh20n')
+    e('move    a1,x0')
+    e('asl     a')
+    e('add     x0,a')                      # 3 j
+    e('move    x:(r6+%d),x0' % P_CLT)
+    e('add     x0,a')
+    e('move    a,r1')
+    e('nop')
+    e('move    p:(r1)+,x0')
+    e('move    x0,x:(r6+%d)' % P_CLG)
+    e('move    p:(r1)+,x0')
+    e('move    x0,x:(r6+%d)' % P_CLI)
+    e('move    p:(r1),a')
+    e('move    a1,x:(r6+%d)' % P_CLL)
+    e('neg     a')
+    e('move    a1,x:(r6+%d)' % P_CLN)
+    e('bra     oh19f')
+    lab('oh20n')
+    e('move    #0,x0')
+    e('move    x0,x:(r6+%d)' % P_CLG)
 lab('oh19f')
 # ---- the loop highpass: fbst += fm(y4 - fbst, FBHP, 4, 11); fb = clamp(y4 - fbst, +-2^23)
 ld32('a', S_Y4)
@@ -533,63 +555,82 @@ e('neg     a')
 e('move    x:(r7+%d),b' % S_OV)
 e('tst     b')
 e('tge     y1,a')                      # o >= 0: +v
-# ---- MUFF (v9.1): mlo += fm(o - mlo, LP, 4, 11) (|o - mlo| < 2^21 here: its clamp at DF_MUFF_DLIM never acts);
-#      h = o - mlo; SOFT: fm(softclip(fm(clamp(h, +-2^20), 3413, 2, 8)), 9830, 4, 11); HARD: clamp(h, +-T); o = mlo + h
-assert T.DF_MUFF_DLIM > 1 << 22
-e('move    x:(r6+%d),b' % P_ANY)        # neither MUFF nor DIST: past both
-e('tst     b')
-e('beq     oh24d')
-e('move    x:(r6+%d),b' % P_MUF)
-e('tst     b')
-e('beq     oh21m')
-e('move    a1,x1')
-e('move    x:(r7+%d),x0' % S_MLO)
-e('sub     x0,a')
-fm('a', 4, '#>%d' % T.DF_MUFF_LP, 11)
-e('move    x:(r7+%d),x0' % S_MLO)       # (fm took x0)
-e('add     x0,a')
-e('move    a1,x:(r7+%d)' % S_MLO)
-e('move    a1,x0')
-e('move    x1,a')
-e('sub     x0,a')                      # h
-e('move    #>1,x0')
-e('cmp     x0,b')
-e('bne     oh22h')
-clamp_a('#>1048576', '#>%d' % neg24(1048576))
-fm('a', 2, '#>3413', 8)
-e('bsr     oh30s')
-fm('a', 4, '#>9830', 11)
-e('bra     oh23e')
-lab('oh22h')
-clamp_a('#>%d' % T.DF_MUFF_T, '#>%d' % neg24(T.DF_MUFF_T))
-lab('oh23e')
-e('move    a1,x0')
-e('move    x:(r7+%d),a' % S_MLO)
-e('add     x0,a')
-lab('oh21m')
-e('move    a1,x:(r7+%d)' % S_OVC)       # FM reads the VCA after the Muffler
-# ---- DIST: o = softclip(o * GAIN + BIAS); tone += fm(o - tone, TONE, 7, 8); o = tone
-assert T.DIST_GAIN == 5
-e('move    x:(r6+%d),b' % P_DIS)
-e('tst     b')
-e('beq     oh24d')
-e('move    a1,x0')
-e('asl     #2,a,a')
-e('add     x0,a')
-e('add     #>%d,a' % T.DIST_BIAS)
-e('bsr     oh30s')
-e('move    x:(r7+%d),x0' % S_TONE)
-e('sub     x0,a')
-fm('a', 7, '#>%d' % T.DIST_TONE, 8)
-e('move    x:(r7+%d),x0' % S_TONE)
-e('add     x0,a')
-e('move    a1,x:(r7+%d)' % S_TONE)
-e('move    a1,x1')
-e('move    x1,a')
-e('bra     oh33o')
-lab('oh24d')
-e('move    a1,x:(r7+%d)' % S_OVC)       # (neither: the VCA's word as it is)
-lab('oh33o')
+if not CLASSIC:
+    # ---- MUFF (v9.1): mlo += fm(o - mlo, LP, 4, 11) (|o - mlo| < 2^21 here: its clamp at DF_MUFF_DLIM never acts);
+    #      h = o - mlo; SOFT: fm(softclip(fm(clamp(h, +-2^20), 3413, 2, 8)), 9830, 4, 11); HARD: clamp(h, +-T); o = mlo + h
+    assert T.DF_MUFF_DLIM > 1 << 22
+    e('move    x:(r6+%d),b' % P_ANY)        # neither MUFF nor DIST: past both
+    e('tst     b')
+    e('beq     oh24d')
+    e('move    x:(r6+%d),b' % P_MUF)
+    e('tst     b')
+    e('beq     oh21m')
+    e('move    a1,x1')
+    e('move    x:(r7+%d),x0' % S_MLO)
+    e('sub     x0,a')
+    fm('a', 4, '#>%d' % T.DF_MUFF_LP, 11)
+    e('move    x:(r7+%d),x0' % S_MLO)       # (fm took x0)
+    e('add     x0,a')
+    e('move    a1,x:(r7+%d)' % S_MLO)
+    e('move    a1,x0')
+    e('move    x1,a')
+    e('sub     x0,a')                      # h
+    e('move    #>1,x0')
+    e('cmp     x0,b')
+    e('bne     oh22h')
+    clamp_a('#>1048576', '#>%d' % neg24(1048576))
+    fm('a', 2, '#>3413', 8)
+    e('bsr     oh30s')
+    fm('a', 4, '#>9830', 11)
+    e('bra     oh23e')
+    lab('oh22h')
+    clamp_a('#>%d' % T.DF_MUFF_T, '#>%d' % neg24(T.DF_MUFF_T))
+    lab('oh23e')
+    e('move    a1,x0')
+    e('move    x:(r7+%d),a' % S_MLO)
+    e('add     x0,a')
+    lab('oh21m')
+    e('move    a1,x:(r7+%d)' % S_OVC)       # FM reads the VCA after the Muffler
+    # ---- DIST: o = softclip(o * GAIN + BIAS); tone += fm(o - tone, TONE, 7, 8); o = tone
+    assert T.DIST_GAIN == 5
+    e('move    x:(r6+%d),b' % P_DIS)
+    e('tst     b')
+    e('beq     oh24d')
+    e('move    a1,x0')
+    e('asl     #2,a,a')
+    e('add     x0,a')
+    e('add     #>%d,a' % T.DIST_BIAS)
+    e('bsr     oh30s')
+    e('move    x:(r7+%d),x0' % S_TONE)
+    e('sub     x0,a')
+    fm('a', 7, '#>%d' % T.DIST_TONE, 8)
+    e('move    x:(r7+%d),x0' % S_TONE)
+    e('add     x0,a')
+    e('move    a1,x:(r7+%d)' % S_TONE)
+    e('move    a1,x1')
+    e('move    x1,a')
+    e('bra     oh33o')
+    lab('oh24d')
+    e('move    a1,x:(r7+%d)' % S_OVC)       # (neither: the VCA's word as it is)
+    lab('oh33o')
+if CLASSIC:                            # DIST alone (no MUFF before it): the same code as v10's, entered with o in a1
+    e('move    x:(r6+%d),b' % P_DIS)
+    e('tst     b')
+    e('beq     oh33o')
+    e('move    a1,x0')
+    e('asl     #2,a,a')
+    e('add     x0,a')
+    e('add     #>%d,a' % T.DIST_BIAS)
+    e('bsr     oh30s')
+    e('move    x:(r7+%d),x0' % S_TONE)
+    e('sub     x0,a')
+    fm('a', 7, '#>%d' % T.DIST_TONE, 8)
+    e('move    x:(r7+%d),x0' % S_TONE)
+    e('add     x0,a')
+    e('move    a1,x:(r7+%d)' % S_TONE)
+    e('move    a1,x1')
+    e('move    x1,a')
+    lab('oh33o')
 # ---- output coupling: dc += fm(o - dc, DCHP, 4, 11); v = clamp((o - dc) >> SHIFT_OUT, +-32767)
 e('move    a1,x1')
 e('move    x:(r7+%d),x0' % S_DC)
@@ -705,6 +746,10 @@ import re
 L = [re.sub(r'x:\(r6\+(\d+)\)', lambda m: 'x:(r7+%d)' % (CB + int(m.group(1))), l) for l in L]
 L = [l.replace('x:(r6),', 'x:(r7+%d),' % CB) for l in L]
 assert not any(re.search(r'x:\(r6\+', l) for l in L) and CB + NCTL <= 63
+if XREAD:                              # the window form: the tables through X (no wait state; P has one)
+    assert sum('p:(' in l for l in L) > 0
+    L = [l.replace('p:(r1', 'x:(r1') for l in L]
+    assert not any('p:(' in l for l in L)
 
 if __name__ == '__main__':
     out = sys.argv[1] if len(sys.argv) > 1 else 'o3h.asm'
