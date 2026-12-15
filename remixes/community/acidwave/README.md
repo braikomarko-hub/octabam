@@ -13,6 +13,7 @@ can hold an [OCTA-303](../../../docs/site/usage/octa303.md) beside a WAVE, the 4
 | Effects (FX1 and FX2) | **DISTORX** (BOSS SD-1, Pro Co RAT, Turbo RAT), **VCA160** (the dbx 160, side-chain KEY from any track through KEYBUS), **MODULATION**, **DEVILISH**. |
 | Effects (FX2) | **FET76** (the UREI 1176LN limiter, for the master after VCA160), **VERBERATION** (ROOM, PLATE, HALL and 80S, with a desk-style gate), stock **DELAY**. |
 | Live | **MORPH** (track + UP/DOWN morphs the scene by itself), **KITS**, **TRACK PATTERNS**. |
+| Hands | **ONEHANDFILL**: hold **[PAGE]** alone to play FILL, let go to stop it (in TRACKS or QUICK MUTE mode, GRID RECORDING off), as **[UP]** + **[PAGE]**. |
 | Other | **LOAD METER**, USB audio out of the MASTER pair, **BRAIN** (FX presets from the card, REMIX SWITCH). |
 | Lighter frames | **DELAY REST** (a track whose stock DELAY is silent skips the delay's ring transfers), **PART SRAM** (the recorder calls read the Part from SRAM, not CS1), **FRAME GUARD** (a late frame interrupt waits out the window where the DSP's exchange stalls at START). Less ColdFire time every frame, nothing on the panel changes. |
 
