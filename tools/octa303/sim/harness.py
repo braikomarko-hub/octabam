@@ -34,14 +34,18 @@ def hooks_flags():
     return next(ast.literal_eval(n.value) for n in tree.body if isinstance(n, ast.Assign)
                 and any(getattr(t, 'id', None) == 'FLAGS' for t in n.targets)).values()
 
-def remix_inc(devilish=True, seam=False):
+def remix_inc(devilish=True, seam=False, win=False):
     """What the build writes as remix.inc (modules/octa303/manifest.py remix_inc): OCTA303
     alone, so every HOOKS flag 0 (its own bytes); O3_SEAM 1 with OCTA303 SEAM (the hybrid)."""
     return ('        .set    DEVIL_ID, 0x%x\n' % (DEVIL_ID if devilish else 0x100)
             + '        .set    O3_SEAM, %d\n' % (1 if seam else 0)
+            + '        .set    O3_WIN, %d\n' % (1 if win else 0)
+            + ''.join('        .set    %s, %d\n' % kv for kv in O3W_LIMITS)
             + ''.join('        .set    %s, 0\n' % f for f in hooks_flags()))
 
-def _unflag(s, seam=False):
+O3W_LIMITS = (("O3W_MAXA", 1), ("O3W_MAXB", 1), ("O3W_LIMA", 50), ("O3W_LIMB", 60))   # modules/octa303/manifest.py
+
+def _unflag(s, seam=False, win=False):
     """The .if / .else / .endif blocks on a HOOKS flag resolved as OCTA303 alone builds them (every
     flag 0), and on O3_SEAM as asked: cfsim has no conditional assembly."""
     flags, out, keep = set(hooks_flags()), [], [True]
@@ -50,6 +54,8 @@ def _unflag(s, seam=False):
         if tok[:1] == ['.if']:
             if tok[1:] == ['O3_SEAM']:
                 keep.append(bool(seam)); continue
+            if tok[1:] == ['O3_WIN']:
+                keep.append(bool(win)); continue
             if tok[1:] and tok[1] not in flags and all(keep):    # nested in a dropped block: any symbol
                 raise ValueError('cfsim harness: .if on ' + ' '.join(tok[1:]) + ', not a HOOKS flag')
             keep.append(False)
@@ -61,14 +67,14 @@ def _unflag(s, seam=False):
             out.append(line)
     return '\n'.join(out)
 
-def source(devilish=True, seam=False):
+def source(devilish=True, seam=False, win=False):
     s = open(SRC_PATH).read()
     assert s.count('.include "remix.inc"') == 1
-    return _unflag(s.replace('        .include "remix.inc"', remix_inc(devilish, seam).rstrip('\n'), 1), seam)
+    return _unflag(s.replace('        .include "remix.inc"', remix_inc(devilish, seam, win).rstrip('\n'), 1), seam, win)
 
 class Rig:
-    def __init__(self, src=None):
-        self.cpu = CPU(src or source(), hooks={STOCK: self._stock, VOICE_STOP: self._vstop})
+    def __init__(self, src=None, defsyms=None):
+        self.cpu = CPU(src or source(), hooks={STOCK: self._stock, VOICE_STOP: self._vstop}, defsyms=defsyms)
         self.stops = []
         m = self.cpu.mem
         m.w(CURSOR, 'l', CUR); m.w(FP_PTR, 'l', FRAME); m.w(RS_PTR, 'l', RS)

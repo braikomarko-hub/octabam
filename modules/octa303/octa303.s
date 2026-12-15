@@ -250,6 +250,8 @@
         .set    H_MODE,228                      | 1: the DSP has the voice (its states live there)
         .set    H_FMD,232                       | v9.1: an FM piece since the last control step (the next plain
                                                 | piece keeps FM's last coefficients: flags bit 5)
+        .set    H_WQ,236                        | O3_WIN: a quiet start this frame (the note starts on a voice that
+                                                | was silent: never latched, or asleep): the DSP may take the voice
         .set    ST_SHIFT,9
         .set    ST_SIZE,512
 
@@ -605,6 +607,17 @@ sy_render:
         moveq   #16,%d0                 | v10.2: the hybrid asleep: at the frame's last call its record is the
         cmp.l   16(%sp),%d0             | sleep record (start 16, no pieces, HOLD): o3h.asm repeats the chain's
         bne     .Ldm4                   | last word and the stock source does not run (hyb.Frame.words)
+        .if     O3_WIN
+        move.l  4(%sp),%d0              | O3_WIN: only while the DSP has the voice and its code is there (else
+        lsl.l   #8,%d0                  | the silent pairs stand: the stock source plays them, and the note that
+        lea     o3_hyb,%a1              | wakes the voice finds the code gone and takes the ColdFire's path)
+        add.l   %d0,%a1
+        tst.l   H_MODE(%a1)
+        beq     .Ldm4
+        bsr     o3w_allowed
+        tst.l   %d0
+        beq     .Ldm4
+        .endif
         move.l  4(%sp),%d0              | 0x80001c90 + (ping & 1) * 0xa80 + 336 * track (ab_render's slot)
         move.l  #336,%d1
         muls.l  %d1,%d0
@@ -666,6 +679,23 @@ sy_render:
         move.l  %d0,%d5
         bsr     o3_params               | dEVILish first: SATK decides how the note starts
         bsr     o3_note_on
+        .if     O3_SEAM
+        .if     O3_WIN
+        moveq   #0,%d1                  | O3_WIN: a quiet start (the voice was not latched, or asleep): the DSP
+        tst.l   S_LATCHED(%a3)          | may take it this frame, from rest (a new voice's record), with no
+        beq     .Lwq1                   | sample of it lost (the samples before the note were silence)
+        tst.l   S_DORM(%a3)
+        beq     .Lwq0
+.Lwq1:
+        moveq   #1,%d1
+.Lwq0:
+        move.l  52(%sp),%d0
+        lsl.l   #8,%d0
+        lea     o3_hyb,%a0
+        add.l   %d0,%a0                 | (an indexed displacement is a byte: H_WQ is past it)
+        move.l  %d1,H_WQ(%a0)
+        .endif
+        .endif
         moveq   #1,%d0
         move.l  %d0,S_LATCHED(%a3)
         tst.l   S_DORM(%a3)             | v10.1: a note wakes the voice.  The gate's bookkeeping slept with it:
@@ -803,7 +833,51 @@ sy_render:
         clr.l   H_NP(%a2)               | ColdFire left them stale for the next one)
         clr.l   H_START(%a2)
 .LHnf:
+        .if     O3_WIN
+| O3_WIN (the window form, docs IBRIDA_FINESTRA): the DSP's half is in the shared window only while DLPUMP keeps it
+| loaded and the DSP confirms it (o3w_allowed).  A voice the DSP has stays there while that holds; one the ColdFire
+| has goes to the DSP only at a quiet start (H_WQ) and when that DSP has room (o3w_room).  Back from the DSP, the
+| ColdFire's chain starts from rest (as v9.0's .LHcf): its states were not kept while the DSP had the voice.
+        bsr     o3w_allowed
+        tst.l   H_MODE(%a2)
+        beq     .LHw0
+        tst.l   %d0
+        bne     .LHrender               | the DSP has the voice and keeps it
+        clr.l   H_MODE(%a2)             | the code is going (or gone): the ColdFire from here on
+        moveq   #0,%d0
+        move.l  %d0,S_Y1(%a3)
+        move.l  %d0,S_Y2(%a3)
+        move.l  %d0,S_Y3(%a3)
+        move.l  %d0,S_Y4(%a3)
+        move.l  %d0,S_FB(%a3)
+        move.l  %d0,S_FBO(%a3)
+        move.l  %d0,S_DC(%a3)
+        move.l  %d0,S_TONE(%a3)
+        move.l  %d0,S_OVCA(%a3)
+        move.l  %d0,S_MLO(%a3)
+        move.l  %d0,S_VP1(%a3)
+        move.l  %d0,S_VP2(%a3)
+        move.l  %d0,S_FLP(%a3)
+        bra     .LHwcf
+.LHw0:
+        tst.l   %d0
+        beq     .LHwcf                  | not loaded (or not confirmed): the ColdFire
+        tst.l   H_WQ(%a2)
+        beq     .LHwcf                  | no quiet start: the ColdFire keeps the voice
+        move.l  52(%sp),%d2             | (d2: the track, as .Lfull set it; the render reloads it)
+        bsr     o3w_room
+        tst.l   %d0
+        bne     .LHrender               | the DSP takes the voice: its first record says "a new voice"
+.LHwcf:
+        moveq   #16,%d0                 | the frame's last call on the ColdFire: no record, nothing kept
+        cmp.l   64(%sp),%d0
+        bne     .LHwcf1
+        clr.l   H_NP(%a2)
+        clr.l   H_START(%a2)
+.LHwcf1:
+        .else
         bra     .LHrender               | v9.1: every voice (FM, MUFF, DIST and DRIV too) renders on the DSP
+        .endif
         .endif
         tst.l   S_FMQ(%a3)              | v8.8: the neutral case runs .LFloop (same samples, fewer tests)
         bne     .Lloop
@@ -1484,6 +1558,9 @@ sy_render:
         cmpa.l  %a6,%a1                 | v8.4: to the end pointer (d7 holds 11)
         bne     .LFloop
         .if     O3_SEAM
+        .if     O3_WIN
+        bra     .Ldone                  | O3_WIN: the ColdFire's loop runs in this build too; its P11 exit must
+        .endif                          | not fall into the hybrid's half below (without the seam it falls to .Ldone)
 | ---------------------------------------------------------------- v9.0 the hybrid: the ColdFire half
 | (coordination, 19 Nov 2026; tools/octa303/seam/hyb.py is its model, the record's format in its docstring).
 | Each sample up to u (VCO, the input highpass, OVDR's gain, the noise) into the track's hybrid block; the control
@@ -1794,6 +1871,95 @@ sy_render:
 .LHc2:
         move.l  %d1,S_AMP(%a3)
         rts
+        .if     O3_WIN
+| ---- O3_WIN: d0 = 1 when the DSP's half is there: DLPUMP keeps it loaded (dl_o3_live, set when it arms the load
+| and cleared before it sends the withdrawal) and the DSP confirms it is bound (LOAD METER's record byte 15 = the low
+| byte of its BOUND word, $ed; lm_scrub copies it to lm_dsp+44 for every good record).  Only d0.
+o3w_allowed:
+        tst.l   dl_o3_live
+        beq     .Lwa0
+        move.l  lm_dsp+44,%d0
+        cmp.l   #0xED,%d0
+        bne     .Lwa0
+        moveq   #1,%d0
+        rts
+.Lwa0:
+        moveq   #0,%d0
+        rts
+| ---- O3_WIN: d0 = 1 when the DSP of track d2's core has room for one more hybrid voice: fewer than O3W_MAX? others
+| there (H_MODE) and its busy share under O3W_LIM? % (LOAD METER's last good record; none yet: no room).  Tracks
+| 0-3 are core 1's (payload B, lm_dsp+16), 4-7 core 0's (payload A, lm_dsp+8).  Only d0 changes.
+o3w_room:
+        lea     -12(%sp),%sp
+        movem.l %d1/%d3/%a0,(%sp)
+        moveq   #4,%d0
+        and.l   %d2,%d0                 | the core's first track: 0 or 4
+        move.l  %d0,%d1
+        lsl.l   #8,%d1
+        lea     o3_hyb,%a0
+        add.l   %d1,%a0
+        moveq   #0,%d3                  | the other hybrid voices on this DSP
+        moveq   #4,%d1
+.Lwr1:
+        cmp.l   %d2,%d0
+        beq     .Lwr2
+        tst.l   H_MODE(%a0)
+        beq     .Lwr2
+        addq.l  #1,%d3
+.Lwr2:
+        lea     256(%a0),%a0
+        addq.l  #1,%d0
+        subq.l  #1,%d1
+        bne     .Lwr1
+        moveq   #4,%d0
+        and.l   %d2,%d0
+        bne     .LwrA
+        moveq   #O3W_MAXB,%d0
+        cmp.l   %d0,%d3
+        bcc     .Lwr0
+        lea     lm_dsp+16,%a0
+        moveq   #O3W_LIMB,%d1
+        bra     .Lwr3
+.LwrA:
+        moveq   #O3W_MAXA,%d0
+        cmp.l   %d0,%d3
+        bcc     .Lwr0
+        lea     lm_dsp+8,%a0
+        moveq   #O3W_LIMA,%d1
+.Lwr3:
+        move.l  4(%a0),%d3              | the period
+        beq     .Lwr0
+        mulu.l  %d1,%d3                 | period * LIM
+        move.l  (%a0),%d0               | busy
+        moveq   #100,%d1
+        mulu.l  %d1,%d0                 | busy * 100
+        cmp.l   %d3,%d0
+        bcc     .Lwr0
+        moveq   #1,%d0
+        bra     .Lwrx
+.Lwr0:
+        moveq   #0,%d0
+.Lwrx:
+        movem.l (%sp),%d1/%d3/%a0
+        lea     12(%sp),%sp
+        rts
+| ---- O3_WIN, for DLPUMP (its dl_tab row's "used" routine): d3 = 1 when a track's voice is an OCTA-303 one
+| (latched: it stays so while it sleeps), else 0.  d4 and a0 clobbered, as dl_used.
+        .globl  o3_dl_used
+o3_dl_used:
+        lea     o3_state,%a0
+        moveq   #NTRACKS,%d4
+        moveq   #1,%d3
+.Lwu1:
+        tst.l   S_LATCHED(%a0)
+        bne     .Lwu2
+        lea     ST_SIZE(%a0),%a0
+        subq.l  #1,%d4
+        bne     .Lwu1
+        moveq   #0,%d3
+.Lwu2:
+        rts
+        .endif
         .endif
 .Ldone:
         moveq   #NTRACKS-1,%d0          | v10.1: a latched voice that ended its call closed (level 0, not
@@ -1802,6 +1968,19 @@ sy_render:
         tst.l   S_LATCHED(%a3)
         beq     .Ldsx
         .if     O3_SEAM
+        .if     O3_WIN
+        move.l  52(%sp),%d0             | O3_WIN: the frame's last call uses up the quiet start; a voice the
+        lsl.l   #8,%d0                  | ColdFire has sleeps by its own rule (P11, as without the seam)
+        lea     o3_hyb,%a0
+        add.l   %d0,%a0
+        moveq   #16,%d0
+        cmp.l   64(%sp),%d0
+        bne     .Ldw1
+        clr.l   H_WQ(%a0)
+.Ldw1:
+        tst.l   H_MODE(%a0)
+        beq     .Ldp11
+        .endif
         moveq   #16,%d0                 | v10.2: only at the frame's last call, which has just written the record
         cmp.l   64(%sp),%d0             | (a frame is split at the packer's held nibble even without a START:
         bne     .Ldsx                   | a sleep after its first call would leave that call's piece stale)
@@ -1809,6 +1988,13 @@ sy_render:
         cmp.l   #SEAM_SLEEP,%d1         | VCA): it sleeps after SEAM_SLEEP samples closed in a row.  Asleep, its
         blt     .Ldsx                   | calls write the silent pairs (.Ldm1, S_P11OUT 0) and the sleep record:
                                         | the DSP holds the chain's last word and its state for the next note
+        .if     O3_WIN
+        bra     .Ldcom
+.Ldp11:
+        tst.l   S_P11(%a3)
+        ble     .Ldsx
+.Ldcom:
+        .endif
         .else
         tst.l   S_P11(%a3)
         ble     .Ldsx

@@ -132,9 +132,12 @@ def dsp_model(dst, words):
 CHAIN = ('y1', 'y2', 'y3', 'y4', 'fb', 'dc', 'tone', 'ovca', 'mlo', 'vp1', 'vp2', 'flp')
 
 class Voice:
-    """octa303.s with O3_SEAM = 1, one track: st = its ColdFire state, hmode = H_MODE (1: the DSP has the chain)."""
-    def __init__(self):
+    """octa303.s with O3_SEAM = 1, one track: st = its ColdFire state, hmode = H_MODE (1: the DSP has the chain).
+    win = O3_WIN (the window form, docs IBRIDA_FINESTRA): the caller sets allowed (DLPUMP keeps the code and the DSP
+    confirms it) and room (that DSP has room) before each frame; hq = H_WQ (a quiet start this frame)."""
+    def __init__(self, win=False):
         self.st = R.Track(); self.st.seam = 1; self.hmode = 0; self.fr = None
+        self.win, self.allowed, self.room, self.hq = win, False, False, 0
     def call(self, w, start, code, n, df=None, setup=None, last=None, seq=None, frame_start=False, fstart=False):
         """one sy_render call; returns the longs it leaves in the header's L/R pairs (None: stock's stand).
         v10.2: fstart = the frame has a START for this track (ref303.render_call's).  A sleeping voice (S_DORM) renders
@@ -149,7 +152,9 @@ class Voice:
             R.set_df(st, df); R.set_setup(st, setup, df)
         if start:
             if code >= 0:
-                R.note_on(st, code, w); st.latched = 1
+                R.note_on(st, code, w)
+                if self.win: self.hq = 1 if (not st.latched or st.dorm) else 0   # octa303.s .Lwq: before latched
+                st.latched = 1
                 if st.dorm: st.stopd, st.kmax = 1, 0     # ref303.render_call's wake
             else: st.latched = 0
             st.dorm = 0
@@ -158,10 +163,20 @@ class Voice:
         if not st.latched or n == 0:
             fr.pos += n; return None
         if st.dorm:
+            if self.win and last and self.hmode and self.allowed: fr.sleep_rec = True   # .Ldm, O3_WIN
             fr.pos += n; return [st.p11out] * n
         R.set_df(st, df); R.set_setup(st, setup, df)
         st.ptgt = R.clamp(R.p_of_word(w[0]) + st.fine, T.P_LO, T.P_HI)
         st.cut, st.res, st.env, st.dec = R.raw(w[1]), R.raw(w[2]), R.raw(w[3]), R.raw(w[4])
+        if self.win:                         # octa303.s .LHnf, O3_WIN
+            if self.hmode:
+                hy = self.allowed
+                if not hy:                   # forced back: the ColdFire's chain from rest
+                    for a in CHAIN: setattr(st, a, 0)
+                    self.hmode = 0
+            else:
+                hy = self.allowed and self.hq and self.room
+            return self._win_call(w, n, hy, last, fstart)
         fr.last_hyb = hybrid_ok(st)
         if hybrid_ok(st):
             if fr.start is None: fr.start = fr.pos
@@ -187,9 +202,51 @@ class Voice:
             out.append((v << 16) & R.M32)
         fr.pos += n
         return out
+    def _win_call(self, w, n, hy, last, fstart):
+        """O3_WIN: one call on the side chosen.  On the DSP as v10.2 (seam = 1: its ColdFire half, the sleep after
+        SEAM_SLEEP closed samples); on the ColdFire as octa303.s without the seam (seam = 0: v11's lean chain, P11)."""
+        st, fr = self.st, self.fr
+        fr.last_hyb = hy
+        if hy:
+            st.seam = 1
+            if fr.start is None: fr.start = fr.pos
+            fr.open(st)
+            for _ in range(n):
+                st.cs -= 1
+                if st.cs == 0:
+                    fr.close(st); st.cs = T.CS; R.ctrl(st); st.fmd = 0; fr.open(st)
+                fr.u[fr.pos] = S.cf_front(st); fr.pos += 1; fr.cur[0] += 1
+            fr.close(st)
+            st.sclose = st.sclose + n if st.amp == 0 and st.ampstep <= 0 else 0
+            if st.sclose >= R.SEAM_SLEEP and not fstart and last: st.dorm = 1
+            return [0] * n
+        st.seam = 0
+        out = []
+        st.p11 = 0                           # .Lrender: clr S_P11 (the knobs may have moved)
+        for _ in range(n):
+            st.cs -= 1
+            if st.cs == 0:
+                st.cs = T.CS; R.ctrl(st); st.p11 = 0
+            if st.p11 > 0:
+                out.append(st.p11out); continue
+            y = R.sample(st)
+            if y is R.P11_HIT:
+                st.p11out = out[-1]; out.append(st.p11out); continue
+            v = R.clamp(y >> T.SHIFT_OUT, -32767, 32767)
+            out.append((v << 16) & R.M32)
+        fr.pos += n
+        if st.p11 > 0 and st.amp == 0 and st.ampstep <= 0 and not fstart: st.dorm = 1   # .Ldp11 (any call)
+        return out
     def frame_end(self):
         """after the frame's last call: the record (None: not written)"""
         fr = self.fr
+        if self.win:
+            words = fr.words() if fr and (getattr(fr, 'last_hyb', False) or getattr(fr, 'sleep_rec', False)) else None
+            if self.st.latched: self.hq = 0                   # .Ldone, the frame's last call (a latched voice)
+            if words is not None:
+                if not self.hmode: words[1] |= 1
+                self.hmode = 1
+            return words
         words = fr.words() if fr and (getattr(fr, 'last_hyb', False) or (fr.hold and self.st.latched)) else None
         if words is not None:
             if not self.hmode: words[1] |= 1

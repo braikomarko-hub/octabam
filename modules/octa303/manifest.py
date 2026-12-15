@@ -42,7 +42,21 @@ def remix_inc(modules, remix=None):
     from remix import hooks_flags
     return ("        .set    DEVIL_ID, 0x%x\n" % (DEVIL_ID if "DEVILISH" in modules else 0x100)
             + "        .set    O3_SEAM, %d\n" % (1 if "OCTA303 SEAM" in modules else 0)
+            + o3_win_inc(modules, remix)
             + hooks_flags.inc("OCTA303", modules))
+
+
+# The window form of the hybrid (docs IBRIDA_FINESTRA): OCTA303 SEAM loaded on demand into the shared window by
+# DLPUMP (Remix.window_demand).  octa303.s then chooses per frame: the DSP only while DLPUMP keeps the code loaded and
+# the DSP confirms it, a voice moving there only at a quiet start and when that DSP has room: at most O3W_MAX? other
+# hybrid voices on it and its busy share (LOAD METER) under O3W_LIM? percent.  A: core 0 (tracks 5-8), B: core 1 (1-4).
+O3W_LIMITS = (("O3W_MAXA", 1), ("O3W_MAXB", 1), ("O3W_LIMA", 50), ("O3W_LIMB", 60))
+
+
+def o3_win_inc(modules, remix=None):
+    win = int("OCTA303 SEAM" in modules and "OCTA303 SEAM" in tuple(getattr(remix, "window_demand", ()) or ()))
+    return ("        .set    O3_WIN, %d\n" % win
+            + "".join("        .set    %s, %d\n" % kv for kv in O3W_LIMITS))
 
 
 def _render_ref(sym):
