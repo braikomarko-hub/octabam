@@ -33,6 +33,11 @@ import ref303 as R
 #            DSP56720RM 1.4.13).
 CLASSIC = bool(globals().get('CLASSIC', os.environ.get('O3H_CLASSIC') == '1'))
 XREAD = bool(globals().get('XREAD', os.environ.get('O3H_XREAD') == '1'))
+#   TAILB:   (CLASSIC) the P address of a copy of the per-sample loop in payload B's own internal P (its tail, which the
+#            payload leaves free: no wait state there).  Core B's pieces run that copy, core A's the window's.  0: none.
+TAILB = int(globals().get('TAILB', int(os.environ.get('O3H_TAILB', '0'), 16)))
+TAIL_MARK = '$fab5e0'                  # the tail call's displacement literal (exactly one, in the window code)
+assert not TAILB or CLASSIC
 STATE = 0x7C00                         # four voice blocks of 64 words (x:$418 * 2): the state, then the control
 NSTATE, CB, NCTL = 32, 32, 30       # block at +CB (all of it by r7: the (r7+N) forms are stock's own)
 # state X:(r7+n): 24-bit words, the ladder's four 32-bit (low 24 bits here, the high byte at +8)
@@ -90,10 +95,19 @@ def st32a(st):
     e('move    a1,x:(r7+%d)' % st)
     e('move    b1,x:(r7+%d)' % HI[st])
 
+# CLASSIC (2b): the softclip's constants are read from three free words of the voice's block, one-word moves instead of
+# two-word immediates (each program word fetched from the window costs a wait state).  K_SC at the state block's two
+# free words (30, 31: the new-voice clear zeroes them, so they are written after it, once a frame) and the control
+# block's first free word (CB + NCTL = 62).
+K_SC, K_SCN, K_SC3 = 30, 31, CB + NCTL
+assert S_LAST < K_SC < K_SCN < NSTATE and K_SC3 <= 63
+SC_HI = ('x:(r7+%d)' % K_SC) if CLASSIC else '#>1482910'
+SC_LO = ('x:(r7+%d)' % K_SCN) if CLASSIC else '#>%d' % neg24(1482910)
+SC_3 = ('x:(r7+%d)' % K_SC3) if CLASSIC else '#>10923'
 def softclip_inline():
-    clamp_a('#>1482910', '#>%d' % neg24(1482910))
+    clamp_a(SC_HI, SC_LO)
     for s in ('move    a1,x1', 'move    x1,a', 'asr     #8,a,a', 'move    a1,x0', 'mpy     x0,x0,a', 'asl     #11,a,a',
-              'move    a1,y0', 'mpy     y0,x0,a', 'asl     #11,a,a', 'move    a1,y0', 'move    #>10923,x0',
+              'move    a1,y0', 'mpy     y0,x0,a', 'asl     #11,a,a', 'move    a1,y0', 'move    %s,x0' % SC_3,
               'mpy     y0,x0,a', 'asl     #15,a,a', 'move    a1,x0', 'move    x1,a', 'sub     x0,a'):
         e(s)
 def clamp_a(hi, lo_neg):
@@ -222,6 +236,8 @@ for slot, off in (((P_TBP, 258), (P_DRT, O_DRT), (P_DRC, O_DRC)) if CLASSIC else
     e('move    x0,b')
     e('add     #>%d,b' % off)
     e('move    b1,x:(r6+%d)' % slot)
+if CLASSIC:
+    lab('oh39q')                       # (2b) the constants block goes here (the post-pass below)
 e('move    #>%d,n4' % W_PC)
 e('move    (r4)+n4')
 e('do      a,oh09p')
@@ -292,7 +308,17 @@ e('move    #>1,b')
 e('cmp     x0,a')
 e('teq     y1,b')
 e('move    b1,x:(r6+%d)' % P_DRV)
-if CLASSIC:
+if CLASSIC and TAILB:
+    e('move    x:(r7+63),b')          # core B: the copy in its internal P (b is free here)
+    e('tst     b')
+    e('beq     oh41w')
+    e('bsr     >%s' % TAIL_MARK)          # long bsr to TAILB: the build writes the displacement (TAILB - this word's
+                                       # address) over the marker once the code's address is known, as for PTAB
+    e('bra     oh42j')
+    lab('oh41w')
+    e('bsr     oh10c')                 # core A: the window's
+    lab('oh42j')
+elif CLASSIC:
     e('bsr     oh10c')                 # (no KEEP: it comes only after an FM piece)
 else:
     e('move    x:(r6+%d),a' % P_FLG)  # MUFF or DIST: one test a sample skips both when neither is on
@@ -435,10 +461,14 @@ clamp_a('x:(r6+%d)' % P_CLL, 'x:(r6+%d)' % P_CLN)
 fm('a', 4, 'x:(r6+%d)' % P_CLG, 8)
 e('bsr     oh30s')
 fm('a', 4, 'x:(r6+%d)' % P_CLI, 8)
-e('move    a1,x1')
-e('move    x1,a')
+if CLASSIC:
+    e('move    a1,a')                  # (2b) a = a1, a0 = 0: x1 is not read before the VCA pair writes it
+else:
+    e('move    a1,x1')
+    e('move    x1,a')
 lab('oh14l')
-e('move    a1,x:(r7+%d)' % S_Y0V)
+if not CLASSIC:
+    e('move    a1,x:(r7+%d)' % S_Y0V)
 # ---- the ladder, 32-bit states
 def stage(coef, st):
     fm('a', 7, 'x:(r6+%d)' % coef, 8)
@@ -451,23 +481,60 @@ def stage2(coef, st):
     e('move    #0,a0')
     e('add     b,a')
     st32a(st)
-e('move    x:(r7+%d),a' % S_Y0V)
-ld32('b', S_Y2)
-e('add     b,a')
-ld32('b', S_Y1)
-e('sub     b,a')
-stage2(P_C1, S_Y1)
-for (st, nxt) in ((S_Y2, S_Y3), (S_Y3, S_Y4)):
-    ld32('b', nxt)
+if CLASSIC:
+    # (2b) The four states held scaled: in the accumulator the 32-bit state v is the integer v (a1 = its high byte
+    # sign-extended, a0 = its low 24 bits), exactly the two words it is stored as.  Load and store are two moves each
+    # (no asl #24, no asr #24 into b).  fm's pre-shift becomes asl #(24 - pre) (a1 = floor(d / 2^pre), as fm reads
+    # it) and its post-shift asr #(1 + post) instead of asl #(23 - post): the product's integer lands in a1:a0 with
+    # the fraction shifted out, the floor that `move #0,a0` did.  The sums of states are exact integers in a either way.
+    def ld32s(acc, st):
+        e('move    x:(r7+%d),%s' % (HI[st], acc))
+        e('move    x:(r7+%d),%s0' % (st, acc))
+    def stage_s(coef, st):
+        e('asl     #17,a,a')               # pre 7
+        e('move    x:(r6+%d),x0' % coef)
+        e('move    a1,y0')
+        e('mpy     y0,x0,a')
+        e('asr     #9,a,a')                # post 8: 1 + 8
+        e('add     b,a')                   # + the old state
+        e('move    a1,x:(r7+%d)' % HI[st])
+        e('move    a0,x:(r7+%d)' % st)
+    e('move    a1,a')                      # y0v: a1 clean, a0 = 0 (as the store and reload of S_Y0V gave it)
+    e('asr     #24,a,a')                   # scaled: the integer y0v
+    ld32s('b', S_Y2)
     e('add     b,a')
-    ld32('b', st)
+    ld32s('b', S_Y1)
+    e('sub     b,a')
+    stage_s(P_C1, S_Y1)
+    for (st, nxt) in ((S_Y2, S_Y3), (S_Y3, S_Y4)):
+        ld32s('b', nxt)
+        e('add     b,a')
+        ld32s('b', st)
+        e('sub     b,a')
+        e('sub     b,a')
+        stage_s(P_B, st)
+    ld32s('b', S_Y4)
     e('sub     b,a')
     e('sub     b,a')
-    stage2(P_B, st)
-ld32('b', S_Y4)
-e('sub     b,a')
-e('sub     b,a')
-stage2(P_B, S_Y4)
+    stage_s(P_B, S_Y4)
+else:
+    e('move    x:(r7+%d),a' % S_Y0V)
+    ld32('b', S_Y2)
+    e('add     b,a')
+    ld32('b', S_Y1)
+    e('sub     b,a')
+    stage2(P_C1, S_Y1)
+    for (st, nxt) in ((S_Y2, S_Y3), (S_Y3, S_Y4)):
+        ld32('b', nxt)
+        e('add     b,a')
+        ld32('b', st)
+        e('sub     b,a')
+        e('sub     b,a')
+        stage2(P_B, st)
+    ld32('b', S_Y4)
+    e('sub     b,a')
+    e('sub     b,a')
+    stage2(P_B, S_Y4)
 # ---- the VCA's input pair: vp += fm(fb - vp, HP, 4, 11)
 def hp(state, coef):
     e('move    x:(r7+%d),a' % S_FBV)
@@ -628,8 +695,7 @@ if CLASSIC:                            # DIST alone (no MUFF before it): the sam
     e('move    x:(r7+%d),x0' % S_TONE)
     e('add     x0,a')
     e('move    a1,x:(r7+%d)' % S_TONE)
-    e('move    a1,x1')
-    e('move    x1,a')
+    e('move    a1,a')                  # (2b) oh33o writes x1 next
     lab('oh33o')
 # ---- output coupling: dc += fm(o - dc, DCHP, 4, 11); v = clamp((o - dc) >> SHIFT_OUT, +-32767)
 e('move    a1,x1')
@@ -710,8 +776,11 @@ e('tst     b')
 e('tge     y1,a')                      # x >= 0: +a
 lab('oh25v')
 e('asr     #%d,a,a' % T.SHIFT_OUT)
-e('move    a1,x1')                     # the floor, a0 cleared (the shift below would carry a0 into the word)
-e('move    x1,a')
+if CLASSIC:
+    e('move    a1,a')                  # (2b) the floor, a0 cleared (x1 is not read before the next sample writes it)
+else:
+    e('move    a1,x1')                 # the floor, a0 cleared (the shift below would carry a0 into the word)
+    e('move    x1,a')
 clamp_a('#>32767', '#>%d' % neg24(32767))
 e('asl     #8,a,a')
 e('move    a,x:(r3)+')                 # L and R: v << 8
@@ -722,7 +791,7 @@ e('rts')
 # ================================================================== softclip: a -> a
 # clamp(s, +-1482910); s - ((((s >> 8)^2 >> 12) * (s >> 8) >> 12) * 10923 >> 8)
 lab('oh30s')
-clamp_a('#>1482910', '#>%d' % neg24(1482910))
+clamp_a(SC_HI, SC_LO)
 e('move    a1,x1')
 e('move    x1,a')
 e('asr     #8,a,a')
@@ -733,7 +802,7 @@ e('move    a1,y0')
 e('mpy     y0,x0,a')
 e('asl     #11,a,a')
 e('move    a1,y0')
-e('move    #>10923,x0')
+e('move    %s,x0' % SC_3)
 e('mpy     y0,x0,a')
 e('asl     #15,a,a')
 e('move    a1,x0')
@@ -746,13 +815,66 @@ import re
 L = [re.sub(r'x:\(r6\+(\d+)\)', lambda m: 'x:(r7+%d)' % (CB + int(m.group(1))), l) for l in L]
 L = [l.replace('x:(r6),', 'x:(r7+%d),' % CB) for l in L]
 assert not any(re.search(r'x:\(r6\+', l) for l in L) and CB + NCTL <= 63
+if CLASSIC:
+    # (2b) The loop's two-word immediates into data registers become one-word reads from free words of the voice's
+    # block: the state words FM, MUFF and KEEP used, the control words of FM and MUFF, S_Y0V and the two spare words.
+    # Each saves a program word, so a wait state, every time it runs.  They are written once: at the frame's pieces,
+    # a sentinel (the first constant's word) is compared, and on a mismatch (a new voice's clear zeroed it, or the block
+    # was never written) every constant is written.  Nothing else writes these words (the decode writes the control
+    # block's +0..+13 only).
+    FREE = [S_Y0V, S_FLP, S_MLO, S_OVC] + list(range(S_KC1, S_KC1 + 7)) + [K_SC, K_SCN] \
+         + [CB + q for q in (P_SCT, P_KM, P_UD, P_FMQ, P_FMF, P_MUF, P_ACI, P_FMT, P_CLT, P_ANY)] + [K_SC3] \
+         + ([] if TAILB else [63])
+    assert len(set(FREE)) == len(FREE) and all(0 <= f <= 63 for f in FREE)
+    used = {S_FB, S_Y1, S_Y2, S_Y3, S_Y4, S_VP1, S_VP2, S_DC, S_AMP, S_FBV, S_OV, S_Y1H, S_Y2H, S_Y3H, S_Y4H,
+            S_TONE, S_T1, S_T2, S_LAST} | {CB + q for q in range(P_OSIN + 1)} | {CB + q for q in (P_DIS, P_DRV, P_TB, P_DRT, P_DRC, P_TBP)}
+    assert not (used & set(FREE)), used & set(FREE)
+    i0 = L.index('        do      b,oh12x'); i1 = L.index('oh12x:')
+    i2 = L.index('oh30s:'); i3 = len(L)
+    # the softclip's three come first (they were already slots: K_SC, K_SCN, K_SC3)
+    consts = {1482910: K_SC, neg24(1482910): K_SCN, 10923: K_SC3}
+    pool = [f for f in FREE if f not in (K_SC, K_SCN, K_SC3)]
+    def slot_of(v):
+        if v not in consts:
+            if not pool: return None
+            consts[v] = pool.pop(0)
+        return consts[v]
+    for lo, hi in ((i0 + 1, i1), (i2 + 1, i3)):
+        for i in range(lo, hi):
+            m = re.match(r'^        move    #>(\$?[0-9a-f]+|\d+),(x0|x1|y0|y1)$', L[i])
+            if m:
+                tok = m.group(1); v = int(tok[1:], 16) if tok.startswith('$') else int(tok)
+                k = slot_of(v & 0xFFFFFF)
+                if k is not None:
+                    L[i] = '        move    x:(r7+%d),%s' % (k, m.group(2))
+    # the guarded write, at the frame's pieces (oh39q)
+    first = K_SC
+    # b, not a: a holds the pieces' count for the `do a` that follows (b and x0 are free here)
+    blk = ['        move    x:(r7+%d),b' % first, '        move    #>1482910,x0', '        cmp     x0,b',
+           '        beq     oh40c']
+    for v, k in sorted(consts.items(), key=lambda t: t[1]):
+        blk += ['        move    #>%d,x0' % v, '        move    x0,x:(r7+%d)' % k]
+    blk += ['oh40c:']
+    if TAILB:
+        # core B (the seam's return is P:0x1a4, not 0x39e): x:(r7+63) != 0.  The pop and the push leave the stack as
+        # it was (the same pair as the return's rewrite at oh08d).
+        assert 63 not in consts.values()
+        blk += ['        move    ssh,x0', '        move    x0,ssh', '        move    x0,b', '        move    #>$39e,x0',
+                '        sub     x0,b', '        move    b1,x:(r7+63)']
+    j = L.index('oh39q:'); L[j:j + 1] = blk
+    CONSTS = dict(consts)
 if XREAD:                              # the window form: the tables through X (no wait state; P has one)
     assert sum('p:(' in l for l in L) > 0
     L = [l.replace('p:(r1', 'x:(r1') for l in L]
     assert not any('p:(' in l for l in L)
+
+LT = L[L.index('oh10c:'):] if TAILB else []   # payload B's tail section: oh10c to the end (oh30s included)
 
 if __name__ == '__main__':
     out = sys.argv[1] if len(sys.argv) > 1 else 'o3h.asm'
     open(out, 'w').write('\n'.join(L) + '\n')
     if len(sys.argv) > 2:
         open(sys.argv[2], 'w').write(' '.join('%06x' % (w & 0xFFFFFF) for w in ptable) + '\n')
+    if len(sys.argv) > 3 and TAILB:
+        open(sys.argv[3], 'w').write('; o3h tail (payload B, P:$%x) -- generated by gen_o3h.py.  Do not edit.\n' % TAILB
+                                     + '\n'.join(LT) + '\n')
