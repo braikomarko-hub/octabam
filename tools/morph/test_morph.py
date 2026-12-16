@@ -843,7 +843,11 @@ cpu.hooks[0x400940b4] = back(20); cpu.hooks[0x40096c5c] = back(24)
 cpu.hooks[0x40093ea4] = back(16); cpu.hooks[0x40096ab8] = back(16)
 def scn(side, code, ev=1, held=None):  # [SCENE A/B] held + [TRIG code + 1]: the scene layer's record
     if held is not None: mem.w(SCENE_HELD, 'l', held)
-    mem.w(SP - 8, 'l', code); mem.w(SP - 4, 'l', ev); cpu.a[7] = SP - 8; cpu.call('mp_scn' + side)
+    def go(): mem.w(SP - 8, 'l', code); mem.w(SP - 4, 'l', ev); cpu.a[7] = SP - 8; cpu.call('mp_scn' + side)
+    kept('mp_scn' + side, go)
+def kkey(label, held=None): kept(label, lambda: key(label, held))
+def _call(label): cpu.a[7] = SP; cpu.call(label)
+def ktick(): kept('mw_tick', tick)
 def stub(name, arg=0):
     mem.w(SP - 8, 'l', arg); mem.w(SP - 4, 'l', 0); cpu.a[7] = SP - 8; cpu.call(name)
 def sides(t): return (mem.r(C['mp_sa'] + t, 'b'), mem.r(C['mp_sb'] + t, 'b'))
@@ -860,8 +864,18 @@ def sentinel():
 def untouched(t): return all(v == SENT for v in wc(t)) and wx(t) == (SENT, SENT)
 def own(): return mem.r(C['mp_own'], 'l')
 reset8(); mem.w(HELD, 'l', 0); mem.w(SCENE_HELD, 'l', 0)
+STASH1, STASH2 = 0x400d7c44, 0x400d7c48                     # stock's stash flags: -1 = nothing stashed
+mem.w(STASH1, 'l', 0xffffffff); mem.w(STASH2, 'l', 0xffffffff)
 for t in range(8): mem.w(TB_BANK + t, 'b', 0); mem.w(TB_PART + t, 'b', 0)
 part_pair(0, 0, 0, 8)                                       # the Part plays scenes 1 and 9
+# (review, 16 Dec) the registers a key handler or a timer callback must keep: d2-d7, a2-a6
+KEEP = [('d', i) for i in range(2, 8)] + [('a', i) for i in range(2, 7)]
+reg_bad = []
+def kept(label, fn):
+    for k, i in KEEP: (cpu.d if k == 'd' else cpu.a)[i] = 0x13570000 + (i << 4) + (k == 'a')
+    fn()
+    for k, i in KEEP:
+        if (cpu.d if k == 'd' else cpu.a)[i] != 0x13570000 + (i << 4) + (k == 'a'): reg_bad.append((label, k + str(i)))
 check('v13_defaults_every_side_part', all(sides(t) == (0xff, 0xff) for t in range(8)) and own() == 0)
 sentinel(); i0 = cpu.icount; frame(20)
 check('v13_no_own_scene_touches_nothing', all(untouched(t) for t in range(8)))
@@ -889,6 +903,9 @@ scn('b', 11, held=2); frame()
 check('v13_scene_b_trig_sets_side_b', sides(4) == (3, 11) and wc(4) == want_wc(0, 0, 3, 11, 4))
 part_pair(0, 0, 2, 9); frame()
 check('v13_fixed_sides_do_not_follow_the_part', sides(4) == (3, 11) and wc(4) == want_wc(0, 0, 3, 11, 4))
+part_pair(0, 0, 0x17, 0xff); mem.w(C['mp_sa'] + 6, 'b', 5); cpu.a[7] = SP; cpu.call('ms_own'); frame()
+check('v13_a_part_scene_byte_out_of_range_stays_in_the_16', wc(6) == want_wc(0, 0, 5, 15, 6))
+mem.w(C['mp_sa'] + 6, 'b', 0xff); cpu.a[7] = SP; cpu.call('ms_own'); frame()
 part_pair(0, 0, 0, 8)
 mem.w(blk(0, 0, 3, 4) + 5, 'b', 0x42); mem.w(xvol(0, 0, 11, 4), 'b', 0x33)
 seen = []
@@ -902,7 +919,7 @@ mem.w(0x80000002, 'b', 2); mem.w(PART, 'b', 1); frame()            # the current
 check('v13_no_bank_yet_is_the_current_one', wc(4) == want_wc(2, 1, 3, 11, 4) and wx(4) == want_wx(2, 1, 3, 11, 4))
 mem.w(0x80000002, 'b', 0); mem.w(PART, 'b', 0)
 mem.w(TB_BANK + 4, 'b', 0); mem.w(TB_PART + 4, 'b', 0); frame()
-mem.w(SCENE_HELD, 'l', 0); key('mw_nokey'); frame()
+mem.w(SCENE_HELD, 'l', 0); kkey('mw_nokey'); frame()
 check('v13_no_alone_closes_and_keeps_them', win() == 0 and sides(4) == (3, 11) and wc(4) == want_wc(0, 0, 3, 11, 4))
 check('v13_with_the_crossfader_too', state(4) == 0 and own() == 0b10000)
 # a morph on T5 runs between its own scenes: the weight is MORPH's, the pair the track's
@@ -912,22 +929,43 @@ key('morph_down', 0b10000)
 while state(4) == 2: frame()
 mem.w(XF, 'l', 127); frame()
 # the file browser's preview suspends the track (stash), its end resumes it (put back)
-sentinel(); stub('mrp_sv1', 4); frame(3)
+sentinel(); stub('mrp_sv1', 4); mem.w(STASH1, 'l', 0); frame(80)     # stashed (its flag >= 0), long
 check('v13_preview_1_suspends_the_track', untouched(4) and mem.r(C['mp_susp1'], 'l') == 0b10000)
-stub('mrp_rs1', 4); frame()
+stub('mrp_rs1', 4); frame(3)                                          # the put-back runs: no copy yet
+check('v13_put_back_waits_for_its_copy', untouched(4) and mem.r(C['mp_susp1'], 'l') == 0b10000)
+mem.w(STASH1, 'l', 0xffffffff); frame()                              # its copy done, its flag -1
 check('v13_put_back_1_resumes', wc(4) == want_wc(0, 0, 3, 11, 4) and mem.r(C['mp_susp1'], 'l') == 0)
-sentinel(); stub('mrp_sv2', 4); frame(3)
+sentinel(); stub('mrp_sv2', 4); mem.w(STASH2, 'l', 2); frame(3)
 check('v13_preview_2_suspends_the_track', untouched(4))
-stub('mrp_rs2', 4); frame()
+stub('mrp_rs2', 4); mem.w(STASH2, 'l', 0xffffffff); frame()
 check('v13_put_back_2_resumes', wc(4) == want_wc(0, 0, 3, 11, 4))
 stub('mrp_sv1', 9)
 check('v13_preview_of_no_track_suspends_none', mem.r(C['mp_susp1'], 'l') == 0)
-stub('mrp_rs1', 0)
-sp0 = SP - 8 - 4
-check('v13_stubs_keep_the_stack', True)            # (a wrong replay fails the call above: the return pops garbage)
+stub('mrp_rs1', 0); frame()
+# 0x40096c54 returning early (T8 with 0x80000034 set): nothing stashed, its flag stays -1
+mem.w(C['mp_sa'] + 7, 'b', 2); cpu.a[7] = SP; cpu.call('ms_own')
+sentinel(); stub('mrp_sv2', 7); frame(C['GRACE'] - 2)
+check('v13_a_stash_on_its_way_waits', untouched(7))
+frame(4)
+check('v13_nothing_stashed_releases_after_grace', wc(7) == want_wc(0, 0, 2, 8, 7) and mem.r(C['mp_susp2'], 'l') == 0)
+mem.w(C['mp_sa'] + 7, 'b', 0xff); cpu.a[7] = SP; cpu.call('ms_own'); frame()
+# the review's case: back to PART during the preview, the put-back copies the old own scenes late
+key('morph_up', 0b10000); mem.w(HELD, 'l', 0)
+stub('mrp_sv1', 4); mem.w(STASH1, 'l', 0)
+for i in range(64): mem.w(WCOPY + 0x100 + i, 'b', 0xff)              # stock blanks it
+mem.w(SCENE_HELD, 'l', 1); kkey('mw_nokey'); mem.w(SCENE_HELD, 'l', 0); frame(3)
+check('v13_part_during_the_preview_waits', sides(4) == (0xff, 0xff) and mem.r(C['mp_flush'], 'l') & 0x10
+      and all(v == 0xff for v in wc(4)))
+stub('mrp_rs1', 4); frame(2)
+own_vals = want_wc(0, 0, 3, 11, 4)
+for i, v in enumerate(own_vals): mem.w(WCOPY + 0x100 + i, 'b', v)     # stock copies the stash back (late)
+mem.w(STASH1, 'l', 0xffffffff); frame()
+check('v13_then_the_parts_pair_not_the_stash', wc(4) == want_wc(0, 0, 0, 8, 4) and mem.r(C['mp_flush'], 'l') == 0)
+key('mw_no')
+mem.w(C['mp_sa'] + 4, 'b', 3); mem.w(C['mp_sb'] + 4, 'b', 11); cpu.a[7] = SP; cpu.call('ms_own'); frame()
 # SCENE + NO: both sides back to PART, the window stays; the Part's pair written once, then nothing
 key('morph_up', 0b10000); mem.w(HELD, 'l', 0)
-mem.w(SCENE_HELD, 'l', 1); key('mw_nokey')
+mem.w(SCENE_HELD, 'l', 1); kkey('mw_nokey')
 check('v13_scene_no_back_to_part', sides(4) == (0xff, 0xff) and win() == WIN and own() == 0
       and mem.r(C['mp_flush'], 'l') == 0b10000 and rows().get(C['Y_SC']) == ('P',))
 sentinel(); frame()
@@ -948,6 +986,11 @@ check('v13_flush_waits_for_the_preview', untouched(1) and not untouched(3) and m
 stub('mrp_rs1', 1); frame()
 check('v13_then_flushes', wc(1) == want_wc(0, 0, 0, 8, 1) and mem.r(C['mp_flush'], 'l') == 0)
 mem.w(SCENE_HELD, 'l', 0); key('mw_nokey')
+kkey('morph_up', 0b1); mem.w(HELD, 'l', 0); ktick()
+def _draw(): cpu.a[7] = SP; cpu.call('mw_draw')
+kept('mw_draw', _draw); kept('mw_lk', lambda: (cpu.d.__setitem__(0, 0), _call('mw_lk')))
+kkey('mw_no')
+check('v13_handlers_keep_d2_d7_a2_a6', not reg_bad, str(reg_bad))
 # the cost (cfsim instructions a frame): none own, then all 8 (one rebuilt a frame)
 for t in range(8): mem.w(C['mp_state'] + t, 'b', 0)
 i0 = cpu.icount; frame(64); none_own = (cpu.icount - i0) / 64
