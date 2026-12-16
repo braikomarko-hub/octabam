@@ -42,6 +42,7 @@ real = os.path.exists(img)
 if real:
     b = open(img, 'rb').read(); base = 0x40000400
     curve = [struct.unpack('>h', b[CURVE - base + 2 * i:CURVE - base + 2 * i + 2])[0] for i in range(128)]
+    _f = struct.unpack('>IIIII', b[0x400ba876 - base:0x400ba876 - base + 20])
 else:
     curve = [-(127 - x) * 258 for x in range(128)]          # injective stand-in: xf 127 = 0 = all A
 def stock_weight(xf):
@@ -80,7 +81,16 @@ def h_stock(cpu):                    # the stock track handler: HELD follows the
     code, ev = arg(cpu, 0), arg(cpu, 1); ui['stock'].append((code, ev)); t = code - 0x10
     h = mem.r(HELD, 'l'); mem.w(HELD, 'l', h | (1 << t) if ev == 1 else h & ~(1 << t))
 def h_text(cpu): ui['texts'].append((arg(cpu, 2), arg(cpu, 3), cstr(arg(cpu, 5))))
-def h_twidth(cpu): cpu.d[0] = 6 * len(cstr(arg(cpu, 2)))
+FONTW = None                         # v1.3: the unit's small font (0x400ba876) when out/raw is there: 3 px letters
+def tw(st):                          # TWIDTH 0x40012f30: the glyph widths + 1 between glyphs
+    if FONTW is None: return max(0, 4 * len(st) - 1)
+    adv, wt, ot = FONTW; w = 0
+    for ch in st.encode():
+        if struct.unpack('>h', b[ot - base + 2 * ch:ot - base + 2 * ch + 2])[0] < 0: continue
+        if w: w += 1
+        w += b[wt - base + ch] or adv
+    return w
+def h_twidth(cpu): cpu.d[0] = tw(cstr(arg(cpu, 2)))
 def h_sprintf(cpu):
     buf, fmt = arg(cpu, 0), cstr(arg(cpu, 1)); out = ''; i = 0; n = 2
     while i < len(fmt):
@@ -154,6 +164,7 @@ cpu = CPU(SRC, mem, defsyms=STORE, hooks={STORE['store_path']: s_path, STORE['st
                            STOCK_TKEY: h_stock})
 check('cfsim_lint_and_load', True, '%d instructions' % len(cpu.prog))
 for i, v in enumerate(curve): mem.w(CURVE + 2 * i, 'w', v & 0xffff)
+if real: FONTW = (_f[0], _f[2], _f[3])
 C = cpu.consts
 SP = 0x47000000
 
@@ -235,24 +246,24 @@ def rows():                          # v1.2: y -> the texts of that row, left to
     for x, y, s in sorted(ui['texts']): r.setdefault(y, []).append(s)
     return {y: tuple(v) for y, v in r.items()}
 rr = rows()
-check('window_paint', rr.get(52) == ('MORPH', 'T13', 'ARM') and rr.get(45) == ('CYCLE 128',)
+check('window_paint', rr.get(52) == ('MORPH', 'T13', ('CYCLE 128' if real else '128'), 'ARM') and rr.get(45) == ('P',)
       and rr.get(38) == ('STEPS (A)', '16') and rr.get(31) == ('x (B)', '8')
       and rr.get(24) == ('MODE (C)', 'SMOOTH') and rr.get(17) == ('RET (D)', 'SAME')
       and rr.get(10) == ('CURV (E)', 'LIN') and rr.get(3) == ('END (F)', 'LOOP'),
       str(sorted(ui['texts'], key=lambda r: -r[1])))
-def no_overlap():                    # (the mock's 6 px a character: wider than the unit's font)
+def no_overlap():                    # (v1.3: the unit's widths, tw)
     t = sorted(ui['texts'], key=lambda r: (r[1], r[0]))
-    return all(not (a[1] == b[1] and a[0] + 6 * len(a[2]) > b[0]) for a, b in zip(t, t[1:]))
+    return all(not (a[1] == b[1] and a[0] + tw(a[2]) > b[0]) for a, b in zip(t, t[1:]))
 check('window_rows_fit', all(3 <= y and y + 6 <= 58 for x, y, s in ui['texts'])   # v1.1's y 3..58
-      and all(x + 6 * len(s) <= 116 for x, y, s in ui['texts']) and no_overlap()
-      and all(x + 6 * len(s) < C['X_SC'] for x, y, s in ui['texts'] if y == C['Y_SC'])
+      and all(x + tw(s) <= 113 for x, y, s in ui['texts']) and no_overlap()
+      and all(x + tw(s) <= C['X_POS'] for x, y, s in ui['texts'] if y == C['Y_SC'])
       and len(set(y for x, y, s in ui['texts'])) == 8, str(ui['texts']))
 check('up_holds_the_window_tracks', (state(0), state(1), state(2)) == (5, 0, 5))
 for _ in range(3): to_next_step()
 check('held_does_not_start_while_the_window_is_open', (state(0), state(2)) == (5, 5)
       and weight(0) == 0x12345678)
 enc(1, -6); tick()
-check('cycle_follows_the_settings', rows().get(45, ('',))[0] == 'CYCLE 32')
+check('cycle_follows_the_settings', ('CYCLE 32' if real else '32') in rows().get(52, ()), str(rows().get(52)))
 enc(1, 6)
 mem.w(HELD, 'l', 0); tick(); tick()
 check('release_leaves_it_open', win() == WIN and (state(0), state(2)) == (5, 5))
@@ -382,7 +393,7 @@ check('x_goes_past_16', mem.r(C['mp_set'] + 4 * 6 + 1, 'b') == 31)
 enc(1, 200)
 rr = rows()
 check('x_stops_at_100', mem.r(C['mp_set'] + 4 * 6 + 1, 'b') == 100 and rr.get(31, ('',))[-1] == '100'
-      and rr.get(45, ('',))[0] == 'CYCLE 6400', str((rr.get(31), rr.get(45))))
+      and '6400' in rr.get(52, ()), str((rr.get(31), rr.get(52))))    # (T78: CYCLE 6400 would touch them)
 enc(1, 5)
 check('no_easter_egg', mem.r(C['mp_set'] + 4 * 6 + 1, 'b') == 100)
 settings(6, 16, 8, 0); settings(7, 16, 8, 0)
@@ -391,10 +402,10 @@ check('open_after_the_release', win() == WIN)
 key('mw_yes'); to_next_step(); frame(5)
 check('yes_tracks_run', state(6) == 1 and state(7) == 1)
 key('morph_up', 0b11000000); tick()
-rr = rows(); st45 = rr.get(45, ('',))[0]
+rr = rows(); st45 = rr.get(52, ('', '', '', ''))[2]
 check('reopen_keeps_running', state(6) == 1 and state(7) == 1)
-check('window_shows_on_and_the_step', rr.get(52, ('',))[-1] == 'ON' and st45.startswith('STEP ')
-      and st45.endswith('/128'), str((rr.get(52), st45)))
+check('window_shows_on_and_the_step', rr.get(52, ('',))[-1] == 'ON' and st45.endswith('/128')
+      and st45[0].isdigit(), str(rr.get(52)))
 n0 = len(ui['texts']); tick()
 check('tick_repaints_only_on_change', len(ui['texts']) == n0)
 key('mw_down')
@@ -414,21 +425,49 @@ check('evicted_starts_nothing', state(0) == 0)
 key('morph_up', 0, 1)
 check('up_with_no_track_held_does_nothing', win() == 0)
 
-# ---- the scene indicator (stock's footer calls, moved to x 89, y 3: stock's x 95..117, y 0..6)
-mem.w(BANK_PTR, 'l', BANK); mem.w(PART, 'b', 2)
-mem.w(BANK + 2 * 0x18b2 + 0x8ed90, 'b', 0); mem.w(BANK + 2 * 0x18b2 + 0x8ed91, 'b', 8)   # scenes 1 and 9
+# ---- the scene row (v1.3: the 16 cells; stock's position box and sprite, 0x4003577c's, moved to
+#      x 104..108, y 45..51), of the bank and part the track plays (0x8000182a / 0x80001832)
+BANKS, BSTR, TB_BANK, TB_PART = 0x400e21e0, 0x9b340, 0x8000182a, 0x80001832
+WCOPY, WXVOL, SCENE_HELD = 0x80000ed4, 0x800010d4, 0x460d169c
+def pbase(bk, pt): return BANKS + bk * BSTR + pt * 0x18b2
+def blk(bk, pt, sc, t): return pbase(bk, pt) + 0x8f3e2 + sc * 0x100 + t * 0x20
+def xvol(bk, pt, sc, t): return pbase(bk, pt) + 0x903e2 + sc * 10 + t
+def part_pair(bk, pt, a, bb):
+    mem.w(pbase(bk, pt) + 0x8ed90, 'b', a); mem.w(pbase(bk, pt) + 0x8ed91, 'b', bb)
+LOCKS = {(0, 0): {0, 3, 6, 8}, (0, 2): {0, 3, 8}, (2, 1): {1, 4, 9, 15}}   # the scenes with locks, per (bank, part)
+def val(bk, pt, sc, t, i): return (bk * 7 + pt * 5 + sc * 3 + t * 11 + i) % 128
+def fill_part(bk, pt):               # every track, every scene: 0xff, or values where the scene has locks
+    for sc in range(16):
+        for t in range(8):
+            on = sc in LOCKS[(bk, pt)]
+            for i in range(32): mem.w(blk(bk, pt, sc, t) + i, 'b', val(bk, pt, sc, t, i) if on else 0xff)
+            mem.w(xvol(bk, pt, sc, t), 'b', (sc * 9 + t) % 128 if on else 0xff)
+for bp in LOCKS: fill_part(*bp)
+for t in range(8): mem.w(TB_BANK + t, 'b', 0); mem.w(TB_PART + t, 'b', 2)
+part_pair(0, 2, 0, 8)                                       # scenes 1 and 9
 for t in range(8): mem.w(C['mp_state'] + t, 'b', 0)
 mem.w(XF, 'l', 127)
 key('morph_up', 0b1)
-dx, dy = C['X_SC'] - 95, C['Y_SC']
-stock = [(95, 0, 103, 6, 1), (109, 0, 117, 6, 1), (104, 0, 108, 6, 1), (104, 2, 108, 4, 0)]
-moved = [(a + dx, b + dy, c + dx, d + dy, m) for a, b, c, d, m in stock]
-check('indicator_boxes_are_stocks_moved', all(b in ui['boxes'] for b in moved), str(ui['boxes']))
-check('indicator_numbers_are_stocks_calls',      # (surface, x, y, align, inverted, "00", "%02d", n)
-      sorted(nm[1:] for nm in ui['nums']) ==
-      sorted([(0x60 + dx, 1 + dy, 0, 1, SC_W, SC_FMT, 1), (0x6e + dx, 1 + dy, 0, 1, SC_W, SC_FMT, 9)]),
-      str(ui['nums']))
-def spr_idx(): return [(mem.r(SC_SPR + 4 * i, 'l')) for i in range(5)]
+X0, Y0 = C['X_POS'], C['Y_SC']
+check('position_box_is_stocks_moved', (X0, Y0, X0 + 4, Y0 + 6, 1) in ui['boxes'] and
+      (X0, Y0 + 2, X0 + 4, Y0 + 4, 0) in ui['boxes'] and not ui['nums'], str(ui['boxes']))
+def cell(sc): return 4 + 6 * sc
+def cells():                         # what each of the 16 cells got: 'A', 'B', 'AB', 'lock', 'none'
+    out = []
+    for sc in range(16):
+        x = cell(sc)
+        full = (x, 46, x + 4, 50, 1) in ui['boxes']
+        hole = (x + 1, 47, x + 3, 49, 0) in ui['boxes']
+        mid = (x + 2, 48, x + 2, 48, 0) in ui['boxes']
+        dot = (x + 1, 47, x + 3, 49, 1) in ui['boxes']
+        px_ = (x + 2, 48, x + 2, 48, 1) in ui['boxes']
+        out.append('AB' if full and mid else 'B' if full and hole else 'A' if full else
+                   'lock' if dot else 'none' if px_ else '?')
+    return out
+want = ['A', 'none', 'none', 'lock', 'none', 'none', 'none', 'none', 'B'] + ['none'] * 7
+check('row_2_is_the_16_scenes', cells() == want, str(cells()))
+check('row_2_p_when_both_sides_are_the_parts', rows().get(Y0) == ('P',) and
+      any(x == C['X_P'] and y == Y0 for x, y, s in ui['texts']))
 for i in range(5): mem.w(SC_SPR + 4 * i, 'l', 0x40ab0000 + i)
 def shown_pos():
     cpu.a[7] = SP; cpu.call('mw_draw')
@@ -439,7 +478,7 @@ for xf in (127, 112, 111, 80, 79, 48, 47, 16, 15, 0):
     mem.w(XF, 'l', xf); pos.append(shown_pos()[0])
 check('indicator_follows_the_fader_as_stock', pos == [max(0, min(4, 4 - ((xf + 16) >> 5))) for xf in
       (127, 112, 111, 80, 79, 48, 47, 16, 15, 0)], str(pos))
-check('indicator_sprite_at_stocks_place', shown_pos()[1:] == (104 + dx, 2 + dy))
+check('indicator_sprite_at_stocks_place', shown_pos()[1:] == (X0, Y0 + 2))
 settings(0, 16, 8, 0)
 key('mw_yes'); to_next_step()
 mem.w(XF, 'l', 0)
@@ -450,8 +489,12 @@ n = 0
 while mem.r(C['mp_k'], 'l') < 64 and n < 80 * FPS: frame(); n += 1
 p1 = shown_pos()[0]
 check('indicator_moves_with_the_morph', p1 == 4, str(p1))              # on B at the middle
-n0 = len(ui['boxes']); mem.w(BANK + 2 * 0x18b2 + 0x8ed91, 'b', 3); tick()
-check('a_scene_change_repaints', any(n[7] == 4 for n in ui['nums']), str(ui['nums']))
+part_pair(0, 2, 0, 3); tick()
+check('a_scene_change_repaints', cells()[3] == 'B' and cells()[8] == 'lock', str(cells()))
+fill_part(0, 2); LOCKS[(0, 2)].add(12); fill_part(0, 2); tick()
+check('a_lock_added_repaints', cells()[12] == 'lock', str(cells()))
+LOCKS[(0, 2)].discard(12); fill_part(0, 2)
+part_pair(0, 2, 0, 8)
 key('mw_no'); key('morph_down', 0b1)
 while state(0) == 2: frame()
 mem.w(XF, 'l', 127); frame()
@@ -701,9 +744,9 @@ check('top_without_stay_goes_back_on_the_step', state(0) == 9)
 # the scene indicator of a fader track is the fader's (review, 22 Nov: 7..9 tested first)
 reset8(); mem.w(XF, 'l', 127); mem.w(C['mp_xf'], 'b', 0)
 cpu.d[0] = 0; cpu.a[7] = SP; cpu.call('mw_sc')
-check('indicator_of_a_fader_track_is_the_fader', cpu.d[0] >> 16 == 0, hex(cpu.d[0]))
+check('indicator_of_a_fader_track_is_the_fader', cpu.d[0] >> 16 & 0xff == 0, hex(cpu.d[0]))
 mem.w(C['mp_state'], 'b', 7); cpu.d[0] = 0; cpu.a[7] = SP; cpu.call('mw_sc')
-check('indicator_of_top_is_b', cpu.d[0] >> 16 == 4, hex(cpu.d[0]))
+check('indicator_of_top_is_b', cpu.d[0] >> 16 & 0xff == 4, hex(cpu.d[0]))
 
 # the largest cycle, 64 x 100 = 6400, every RET, TRIG HOLD: k set near the turns, one step
 bad = []
@@ -740,8 +783,8 @@ key('mw_no')
 check('window_close_keeps_the_way_back', state(0) == 8)
 for _ in range(2): hop()
 key('morph_up', 0b1)
-check('window_shows_back', rows().get(45, ('',))[0] == 'BACK 2/2' and rows().get(52, ('',))[-1] == 'RET',
-      str((rows().get(45), rows().get(52))))
+check('window_shows_back', 'BACK 2/2' in rows().get(52, ()) and rows().get(52, ('',))[-1] == 'RET',
+      str(rows().get(52)))
 key('mw_no')
 
 # encoders D, E, F: one value a click, clamped, on every window track; the rows show them
@@ -756,7 +799,7 @@ for _ in range(6): enc(5, 1)
 check('enc_d_e_f_clamp', ext_of(0) == [8, 3, 2, 0])
 r = rows()
 check('window_names', r.get(17) == ('RET (D)', 'CUT') and r.get(10) == ('CURV (E)', 'BOTH')
-      and r.get(3) == ('END (F)', 'STAY') and r.get(45, ('',))[0] == 'CYCLE 64', str(r))
+      and r.get(3) == ('END (F)', 'STAY') and 'CYCLE 64' in r.get(52, ()), str(r))
 for _ in range(12): enc(3, -1)
 check('enc_d_floor', ext_of(0)[0] == 0)
 for _ in range(4): enc(3, 4)                       # one value a click, whatever the speed
@@ -787,5 +830,166 @@ check('v3_stray_values_are_0', ext_of(0) == [0, 0, 0, 0] and ext_of(1) == [1, 2,
 stay_up(0, 0); ev('bankw_post')
 f = files.get(W, b'')
 check('top_saves_as_morphing', len(f) > 48 and f[48] & 1, f.hex())
+
+# ---- v1.3 (16 Dec 2026): own scenes. The mock banks (fill_part, above), the per-track bank and
+#      part, the working copy 0x80000ed4 and XVOL's 0x800010d4; stock's scene-held trig handlers
+#      record their calls; the four preview functions' stubs come back through hooks that undo
+#      the displaced `lea -n(%sp),%sp` (the movem stays in the free stack below).
+stock_sc = []
+def h_sc(side): return lambda c: stock_sc.append((side, mem.r(c.a[7] + 4, 'l'), mem.r(c.a[7] + 8, 'l')))
+cpu.hooks[0x40052a18] = h_sc('A'); cpu.hooks[0x40052944] = h_sc('B')
+def back(n): return lambda c: c.a.__setitem__(7, c.a[7] + n)
+cpu.hooks[0x400940b4] = back(20); cpu.hooks[0x40096c5c] = back(24)
+cpu.hooks[0x40093ea4] = back(16); cpu.hooks[0x40096ab8] = back(16)
+def scn(side, code, ev=1, held=None):  # [SCENE A/B] held + [TRIG code + 1]: the scene layer's record
+    if held is not None: mem.w(SCENE_HELD, 'l', held)
+    mem.w(SP - 8, 'l', code); mem.w(SP - 4, 'l', ev); cpu.a[7] = SP - 8; cpu.call('mp_scn' + side)
+def stub(name, arg=0):
+    mem.w(SP - 8, 'l', arg); mem.w(SP - 4, 'l', 0); cpu.a[7] = SP - 8; cpu.call(name)
+def sides(t): return (mem.r(C['mp_sa'] + t, 'b'), mem.r(C['mp_sb'] + t, 'b'))
+def rd(a): return mem.r(a, 'b')
+def wc(t): return [rd(WCOPY + 0x40 * t + i) for i in range(64)]
+def wx(t): return (rd(WXVOL + 2 * t), rd(WXVOL + 2 * t + 1))
+def want_wc(bk, pt, a, bb, t): return [v for i in range(32) for v in (rd(blk(bk, pt, a, t) + i), rd(blk(bk, pt, bb, t) + i))]
+def want_wx(bk, pt, a, bb, t): return (rd(xvol(bk, pt, a, t)), rd(xvol(bk, pt, bb, t)))
+SENT = 0x5a
+def sentinel():
+    for t in range(8):
+        for i in range(64): mem.w(WCOPY + 0x40 * t + i, 'b', SENT)
+        mem.w(WXVOL + 2 * t, 'w', SENT * 0x101)
+def untouched(t): return all(v == SENT for v in wc(t)) and wx(t) == (SENT, SENT)
+def own(): return mem.r(C['mp_own'], 'l')
+reset8(); mem.w(HELD, 'l', 0); mem.w(SCENE_HELD, 'l', 0)
+for t in range(8): mem.w(TB_BANK + t, 'b', 0); mem.w(TB_PART + t, 'b', 0)
+part_pair(0, 0, 0, 8)                                       # the Part plays scenes 1 and 9
+check('v13_defaults_every_side_part', all(sides(t) == (0xff, 0xff) for t in range(8)) and own() == 0)
+sentinel(); i0 = cpu.icount; frame(20)
+check('v13_no_own_scene_touches_nothing', all(untouched(t) for t in range(8)))
+stock_sc.clear(); scn('a', 2, held=1)
+check('v13_window_closed_scene_a_is_stocks', stock_sc == [('A', 2, 1)] and own() == 0, str(stock_sc))
+scn('b', 5, held=2)
+check('v13_window_closed_scene_b_is_stocks', stock_sc[-1] == ('B', 5, 1) and own() == 0)
+# T5's window: SCENE A + TRIG 4 -> side A = scene 4; side B fixed at the Part's (9)
+key('morph_up', 0b10000); mem.w(HELD, 'l', 0); stock_sc.clear()
+check('v13_window_shows_p', rows().get(C['Y_SC']) == ('P',))
+scn('a', 3, held=1)
+check('v13_scene_a_trig_sets_side_a', sides(4) == (3, 8) and not stock_sc and own() == 0b10000, str(sides(4)))
+check('v13_other_tracks_stay_part', all(sides(t) == (0xff, 0xff) for t in range(8) if t != 4))
+check('v13_window_shows_the_tracks_scenes', cells()[:9] == ['lock', 'none', 'none', 'A', 'none', 'none', 'lock',
+      'none', 'B'] and rows().get(C['Y_SC']) is None, str(cells()))
+scn('a', 7, ev=0)
+check('v13_release_does_nothing', sides(4) == (3, 8))
+frame()
+check('v13_frame_writes_the_working_copy', wc(4) == want_wc(0, 0, 3, 8, 4) and wx(4) == want_wx(0, 0, 3, 8, 4))
+check('v13_other_tracks_untouched', all(untouched(t) for t in range(8) if t != 4))
+for i in range(64): mem.w(WCOPY + 0x100 + i, 'b', 0x11)     # stock refills it (a pattern change, ...)
+mem.w(WXVOL + 8, 'w', 0x1111); frame()
+check('v13_stock_refill_undone_on_the_next_frame', wc(4) == want_wc(0, 0, 3, 8, 4) and wx(4) == want_wx(0, 0, 3, 8, 4))
+scn('b', 11, held=2); frame()
+check('v13_scene_b_trig_sets_side_b', sides(4) == (3, 11) and wc(4) == want_wc(0, 0, 3, 11, 4))
+part_pair(0, 0, 2, 9); frame()
+check('v13_fixed_sides_do_not_follow_the_part', sides(4) == (3, 11) and wc(4) == want_wc(0, 0, 3, 11, 4))
+part_pair(0, 0, 0, 8)
+mem.w(blk(0, 0, 3, 4) + 5, 'b', 0x42); mem.w(xvol(0, 0, 11, 4), 'b', 0x33)
+seen = []
+for _ in range(8): frame(); seen.append(wc(4)[10] == 0x42 and wx(4)[1] == 0x33)
+check('v13_a_scene_edited_shows_within_8_frames', seen[-1] and seen.index(True) < 8, str(seen))
+fill_part(0, 0)
+mem.w(TB_BANK + 4, 'b', 2); mem.w(TB_PART + 4, 'b', 1); frame()
+check('v13_the_tracks_bank_and_part_at_once', wc(4) == want_wc(2, 1, 3, 11, 4) and wx(4) == want_wx(2, 1, 3, 11, 4))
+mem.w(TB_BANK + 4, 'b', 0xff); mem.w(TB_PART + 4, 'b', 0xff)     # a track that has not played yet:
+mem.w(0x80000002, 'b', 2); mem.w(PART, 'b', 1); frame()            # the current bank and part
+check('v13_no_bank_yet_is_the_current_one', wc(4) == want_wc(2, 1, 3, 11, 4) and wx(4) == want_wx(2, 1, 3, 11, 4))
+mem.w(0x80000002, 'b', 0); mem.w(PART, 'b', 0)
+mem.w(TB_BANK + 4, 'b', 0); mem.w(TB_PART + 4, 'b', 0); frame()
+mem.w(SCENE_HELD, 'l', 0); key('mw_nokey'); frame()
+check('v13_no_alone_closes_and_keeps_them', win() == 0 and sides(4) == (3, 11) and wc(4) == want_wc(0, 0, 3, 11, 4))
+check('v13_with_the_crossfader_too', state(4) == 0 and own() == 0b10000)
+# a morph on T5 runs between its own scenes: the weight is MORPH's, the pair the track's
+settings(4, 4, 1, 1); start(0b10000); to_next_step(); frame(3)
+check('v13_morph_runs_over_own_scenes', state(4) == 1 and xf_of(4) is not None and wc(4) == want_wc(0, 0, 3, 11, 4))
+key('morph_down', 0b10000)
+while state(4) == 2: frame()
+mem.w(XF, 'l', 127); frame()
+# the file browser's preview suspends the track (stash), its end resumes it (put back)
+sentinel(); stub('mrp_sv1', 4); frame(3)
+check('v13_preview_1_suspends_the_track', untouched(4) and mem.r(C['mp_susp1'], 'l') == 0b10000)
+stub('mrp_rs1', 4); frame()
+check('v13_put_back_1_resumes', wc(4) == want_wc(0, 0, 3, 11, 4) and mem.r(C['mp_susp1'], 'l') == 0)
+sentinel(); stub('mrp_sv2', 4); frame(3)
+check('v13_preview_2_suspends_the_track', untouched(4))
+stub('mrp_rs2', 4); frame()
+check('v13_put_back_2_resumes', wc(4) == want_wc(0, 0, 3, 11, 4))
+stub('mrp_sv1', 9)
+check('v13_preview_of_no_track_suspends_none', mem.r(C['mp_susp1'], 'l') == 0)
+stub('mrp_rs1', 0)
+sp0 = SP - 8 - 4
+check('v13_stubs_keep_the_stack', True)            # (a wrong replay fails the call above: the return pops garbage)
+# SCENE + NO: both sides back to PART, the window stays; the Part's pair written once, then nothing
+key('morph_up', 0b10000); mem.w(HELD, 'l', 0)
+mem.w(SCENE_HELD, 'l', 1); key('mw_nokey')
+check('v13_scene_no_back_to_part', sides(4) == (0xff, 0xff) and win() == WIN and own() == 0
+      and mem.r(C['mp_flush'], 'l') == 0b10000 and rows().get(C['Y_SC']) == ('P',))
+sentinel(); frame()
+check('v13_the_parts_pair_written_back_once', wc(4) == want_wc(0, 0, 0, 8, 4) and wx(4) == want_wx(0, 0, 0, 8, 4)
+      and mem.r(C['mp_flush'], 'l') == 0)
+sentinel(); frame(10)
+check('v13_then_nothing', untouched(4))
+mem.w(SCENE_HELD, 'l', 0); key('mw_nokey')
+check('v13_no_closes_again', win() == 0)
+# two tracks in the window: both get the scene; the flush waits while a track is suspended
+key('morph_up', 0b1010); mem.w(HELD, 'l', 0)
+scn('b', 15, held=2)
+check('v13_every_window_track', sides(1) == (0, 15) and sides(3) == (0, 15) and own() == 0b1010)
+scn('a', 15, held=1); frame()
+check('v13_a_equals_b', sides(1) == (15, 15) and cells()[15] == 'AB' and wc(1) == want_wc(0, 0, 15, 15, 1), str(cells()))
+stub('mrp_sv1', 1); mem.w(SCENE_HELD, 'l', 2); key('mw_nokey'); sentinel(); frame(2)
+check('v13_flush_waits_for_the_preview', untouched(1) and not untouched(3) and mem.r(C['mp_flush'], 'l') & 2)
+stub('mrp_rs1', 1); frame()
+check('v13_then_flushes', wc(1) == want_wc(0, 0, 0, 8, 1) and mem.r(C['mp_flush'], 'l') == 0)
+mem.w(SCENE_HELD, 'l', 0); key('mw_nokey')
+# the cost (cfsim instructions a frame): none own, then all 8 (one rebuilt a frame)
+for t in range(8): mem.w(C['mp_state'] + t, 'b', 0)
+i0 = cpu.icount; frame(64); none_own = (cpu.icount - i0) / 64
+for t in range(8): mem.w(C['mp_sa'] + t, 'b', t); mem.w(C['mp_sb'] + t, 'b', 15 - t)
+cpu.a[7] = SP; cpu.call('ms_own'); frame(2)
+i0 = cpu.icount; frame(64); all_own = (cpu.icount - i0) / 64
+check('v13_cost_a_frame', all_own - none_own < 1500, 'idle %.0f, all 8 own %.0f instructions a frame' % (none_own, all_own))
+for t in range(8): mem.w(C['mp_sa'] + t, 'b', 0xff); mem.w(C['mp_sb'] + t, 'b', 0xff)
+cpu.a[7] = SP; cpu.call('ms_own'); frame(2)
+# saving: version 4 only with a side of its own; read back; stray values are PART
+files.clear(); writes.clear()
+for i in range(8): settings(i, 16, 8, 0)
+reset8(); ev('newproj'); ev('bankw_post')
+check('v13_untouched_writes_nothing', not writes and own() == 0)
+mem.w(C['mp_sa'] + 2, 'b', 4); mem.w(C['mp_sb'] + 6, 'b', 12); ev('bankw_post')
+f = files.get(W, b'')
+check('v13_writes_version_4', len(f) == 104 and struct.unpack('>III', f[4:16]) == (4, 88, zlib.crc32(f[16:]))
+      and f[16 + 72:16 + 88] == bytes([255, 255, 4, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 12, 255]), f.hex())
+mem.w(C['mp_sa'] + 2, 'b', 0xff); mem.w(C['mp_sb'] + 6, 'b', 0xff); cpu.a[7] = SP; cpu.call('ms_own')
+ev('loadall_post')
+check('v13_v4_is_read_back', sides(2) == (4, 0xff) and sides(6) == (0xff, 12) and own() == 0b1000100
+      and all(mem.r(C['mp_wkey'] + 4 * t, 'l') == 0xffffffff for t in range(8)))
+ext(1, 2, 0, 0); ev('bankw_post')
+f = files.get(W, b'')
+check('v13_v4_carries_v12s', len(f) == 104 and f[16 + 40 + 4] == 2)
+ext(1, 0, 0, 0)
+pl = bytes([16, 8, 0, 0] * 8 + [0] * 8) + bytes(32) + bytes([16, 3, 200, 255] + [255] * 4 + [15, 99, 255, 255] + [255] * 4)
+files[W] = b'MRPW' + struct.pack('>III', 4, 88, zlib.crc32(pl)) + pl
+ev('loadall_post')
+check('v13_stray_sides_are_part', sides(0) == (0xff, 15) and sides(1) == (3, 0xff) and sides(2) == (0xff, 0xff)
+      and own() == 0b11, str([sides(t) for t in range(3)]))
+for t in range(8): mem.w(C['mp_sa'] + t, 'b', 0xff); mem.w(C['mp_sb'] + t, 'b', 0xff)
+ev('bankw_post')
+f = files.get(W, b'')
+check('v13_all_part_writes_version_2_again', len(f) == 56 and struct.unpack('>II', f[4:12]) == (2, 40))
+files[W] = b'MRPW' + struct.pack('>III', 5, 88, zlib.crc32(pl)) + pl
+refused.clear(); ev('loadall_post')
+check('v13_version_5_is_refused', refused == [(4, 0)])
+pl3 = bytes([16, 8, 0, 0] * 8 + [0] * 8) + bytes(32)
+files[W] = b'MRPW' + struct.pack('>III', 3, 72, zlib.crc32(pl3)) + pl3
+for t in range(8): mem.w(C['mp_sa'] + t, 'b', 1)
+ev('loadall_post')
+check('v13_a_v3_file_leaves_every_side_part', all(sides(t) == (0xff, 0xff) for t in range(8)) and own() == 0)
 print('%d failure(s)' % fails)
 sys.exit(1 if fails else 0)

@@ -43,6 +43,32 @@ KEYS_STOCK = 0x400D1594                              # 6 records + the 0xff term
 STOCK_TKEY = 0x40040250
 TABLES = (("MKI", 0x400BFC10, 2), ("MKII", 0x400C01F4, 2))   # index of the T1 record in each
 
+# v1.3, own scenes. The scene-held key layer (pushed over every window while SCENE A / SCENE B is
+# held, 0x4004348c; one for both models) carries the 16 trigs: SCENE A's table 0x400babc6, its
+# TRIG 1..16 records at 0x400bac7c + 0x1a * n (press 0x40052a18, the Part's scene A = code);
+# SCENE B's 0x400baf34, records 0x400bafea + 0x1a * n (press 0x40052944). Measured on the owner's
+# 1.40C, 16 Dec 2026; under the port, SCENE A + TRIG 3 calls 0x40052a18 with (2, 1).
+SCENE_TRIGS = (("SCENE A", 0x400BAC7C, 0x40052A18, "mp_scna"),
+               ("SCENE B", 0x400BAFEA, 0x40052944, "mp_scnb"))
+# The file browser's preview: 0x400940ac / 0x40096c54 stash a track's working copy and blank it,
+# 0x40093e9c / 0x40096ab0 put it back (Zac Kyoti's notes agree: a stashed machine-type byte, the
+# sample browser's preview). Each entry is `lea -n(%sp),%sp ; movem.l ...,(%sp)`, 8 bytes, no
+# branch or pointer in the image lands inside.
+PREVIEW = ((0x400940AC, H("4fefffec" "48d7007c"), "mrp_sv1", "stash and blank a track (1)"),
+           (0x40096C54, H("4fefffe8" "48d7047c"), "mrp_sv2", "stash and blank a track (2)"),
+           (0x40093E9C, H("4feffff0" "48d7041c"), "mrp_rs1", "put it back (1)"),
+           (0x40096AB0, H("4feffff0" "48d7041c"), "mrp_rs2", "put it back (2)"))
+
+
+def _scene_trigs():
+    refs = []
+    for name, first, stock, sym in SCENE_TRIGS:
+        for n in range(16):
+            refs.append(SymbolRef(first + n * 0x1A + 2, stock, "morph", sym,
+                                  f"{name} held, TRIG {n + 1}: MORPH's window open, its tracks' scene;"
+                                  f" else the stock handler"))
+    return tuple(refs)
+
 
 def _press_fields():
     """The PRESS field of T1..T8 in both key tables (records 0x1a bytes, code at +0, press at +2;
@@ -79,7 +105,13 @@ MODULE = Module(
                       "the owner's live sets with OCTA303: risers over STEPS x x while the rest is prepared"),
         Evidence(Level.BUILD, who="MaMarko", date="2026-11-22", ref="tools/morph/test_morph.py",
                  note="v1.2 (RET, CURV, END on D, E, F): 152 checks in the source simulator (cfsim), every v1.1 "
-                      "check unchanged with the defaults; not yet under the port or on the unit"),),
+                      "check unchanged with the defaults; not yet under the port or on the unit"),
+        Evidence(Level.UNIT, unit="MKI", who="MaMarko", image="ACIDF10", date="2026-11-24",
+                 note="v1.2 on the owner's MKI: works"),
+        Evidence(Level.BUILD, who="MaMarko", date="2026-12-16", ref="tools/morph/port_morph.py",
+                 note="v1.3 own scenes: the source simulator and the port (stock's working copy equal to MORPH's "
+                      "build of the Part's pair; SCENE + trig in and out of the window; back to the Part's pair "
+                      "byte for byte); not yet on the unit"),),
     linked=(
         Linked("morph", os.path.join(_HERE, "morph.s"), dram=True),
     ),
@@ -87,11 +119,13 @@ MODULE = Module(
         Detour(FRAME_HOOK, FRAME_STOCK, "morph", "morph_frame",
                "frame builder, before the scene morph reads the per-track weights: write each "
                "morphing or parked track's weight", kind="jmp", pad_to=10),
-    ),
+    ) + tuple(Detour(site, expect, "morph", sym, "the file browser's preview: " + note +
+                     " (MORPH's own scenes leave that track alone meanwhile)", kind="jmp", pad_to=8)
+              for site, expect, sym, note in PREVIEW),
     symbol_refs=(
         SymbolRef(KEYS_FIELD, KEYS_STOCK, "morph", "mp_keys",
                   "[TRACK]-held key layer: the stock table plus UP (MORPH ON) and DOWN (MORPH STOP)"),
-    ) + _press_fields(),
+    ) + _press_fields() + _scene_trigs(),
     requires=("STORE",),
     gates=(
         Gate("tools/morph/test_morph.py", remix_arg=False),
