@@ -9,6 +9,7 @@ A module is one contribution: an effect, a machine, a sequencer or MIDI feature,
 | [**DELAY SERVER**](busdelay/README.md) | [Sam Banks](https://github.com/sambanks) | Multi-mode delay: CLEAN / pitched GRAIN cloud / REVERSE, tape wow. |
 | [**REVERB SERVER**](busverb/README.md) | [Sam Banks](https://github.com/sambanks) | Eight-line FDN reverb: ROOM/PLATE/BIG, shimmer, gate, mid/side width. |
 | [**FX2 LOCK**](fx2-lock/README.md) | [Sam Banks](https://github.com/sambanks) | Locks each track's FX2 effect: the FX2 chooser cannot change it. |
+| [**MOCKTRON**](mocktron/README.md) | [Robbie](https://github.com/ClaidArremer) | A master stage on MAIN: LOW CUT, LOW and HIGH shelves, DRIVE, GAIN and SAFETY (a soft clipper with a light); [MIX] again from the MIXER for its page. |
 | [**MODE DEFAULTS**](mode-defaults/README.md) | [Sam Banks](https://github.com/sambanks) | Turning a MODE knob resets the knobs around it to that mode's defaults, on FX1 and FX2. |
 | [**RIG HOSTS**](rig-hosts/README.md) | [Sam Banks](https://github.com/sambanks) | A new Part starts wired for the bus: the bus delay on T1's FX2, the bus reverb on T5's, the stock DELAY on T8's and SEND on the rest. |
 | [**SEND**](send/README.md) | [Sam Banks](https://github.com/sambanks) | Bus client: DEL into the delay, REV into the reverb, from any track. The default effect. |
@@ -158,6 +159,7 @@ A module is one contribution: an effect, a machine, a sequencer or MIDI feature,
 | [**COPY PROJECT**](copy-project/README.md) | [ilia-murzinov](https://github.com/ilia-murzinov) | CHANGE project list > FUNC+BANK > COPY: duplicate the selected project folder on the card. |
 | [**LAZY CHOP**](lazy-chop/README.md) | [8thmyth](https://github.com/8thmyth) | Slice a sample by tapping TRIG 1..16 (four pages, 64 slices) while it plays, from the audio editor's slice menu. |
 | [**LOCK EDIT**](lock-edit/README.md) | [8thmyth](https://github.com/8thmyth) | [TRIG]+[BANK] in grid recording opens the audio editor on the step's sample, its slice selected and in view. |
+| [**MASHUP**](mashup/README.md) | [Robbie](https://github.com/ClaidArremer) | MASHUP: a trig mode (DELAY CONTROL's place) of performance repeats, scrambles, accel / decel, half time, rolls, backspin and flux on the main outputs, quantised to the 16ths. |
 | [**REMIX SWITCH**](remix-switch/README.md) | [sanderlegit](https://github.com/sanderlegit) | MAIN MENU > BRAIN lists the raw OS images (.RMX) in /BRAIN/REMIXES/ and boots the one picked without writing the flash; remembers the choice across reboots. |
 | [**RND NAME**](rnd-name/README.md) | [ilia-murzinov](https://github.com/ilia-murzinov) | FUNC + CUE in a project-name editor fills in the date and a random name. |
 | [**SCOPE**](scope/README.md) | [ilia-murzinov](https://github.com/ilia-murzinov) | Full-screen scope of the track's audio (DOWN + TEMPO): waveform, XY or both, with gain and time on A and B. |

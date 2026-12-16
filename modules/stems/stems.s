@@ -1512,7 +1512,21 @@ stems_switch_action:
 | and the tracks (the stage). A frame without a stage (the take's last)
 | counts what follows the mirror as buses.
         .global stems_frame_hook
+        .weak   shp_frame
+        .weak   mu_frame
 stems_frame_hook:
+        lea     -16(%sp),%sp            | SHAMPLE (when in the remix): its bar edges, every frame
+        movem.l %d0-%d1/%a0-%a1,(%sp)
+        move.l  #shp_frame,%d0
+        beq.s   1f
+        movea.l %d0,%a0
+        jsr     (%a0)
+1:      move.l  #mu_frame,%d0           | MASHUP (when in the remix): its ring, its block, and MAIN as
+        beq.s   2f                      | it sounds, before STEM REC, the recorders and USB read it
+        movea.l %d0,%a0
+        jsr     (%a0)
+2:      movem.l (%sp),%d0-%d1/%a0-%a1
+        lea     16(%sp),%sp
         tst.l   stems_state
         beq.w   .Lh_idle            | IDLE: the mirror only, and stock
         move.l  %d0,-(%sp)

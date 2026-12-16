@@ -222,11 +222,8 @@ in_state7_shim:
     bsr     in_frame
     moveml  %sp@,%d2-%d7/%a2-%a5
     lea     %sp@(40),%sp
-    tstb    in_running
-    bnes    .Ls7_send
-    mvzb    in_zero_sent,%d0
-    cmpil   #ZERO_BLOCKS,%d0
-    bccs    .Ls7_stock              | both DSP banks hold word 0 = 0
+    | MASHUP (OCTASEQ, patches/usb-mashup.patch): the block goes to core 0 every frame, IN or not;
+    | with IN off, MASHUP's mu_frame fills it (its share, then 16 x L, R)
 .Ls7_send:
     moveq   #1,%d0
     moveb   %d0,in_busy
@@ -301,9 +298,7 @@ in_frame:
     bsr     in_selfheal
     bra     in_build
 .Lf_idle:
-    moveal  #SRAM_TX,%a1
-    clrl    %a1@                    | words 0-1 clear, both pass flags: the jacks
-    rts
+    rts                             | MASHUP's block, built in STEM REC's frame hook (patches/usb-mashup.patch)
 
 | Bring EP3 OUT up. High speed only: the descriptors declare the IN
 | interface at high speed alone, so a full-speed host never asks. Retried

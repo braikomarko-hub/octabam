@@ -1,0 +1,23 @@
+"""acidmash -- MaMarko's acid rig with MASHUP: two hybrid OCTA-303 tracks with dEVILish and DISTORX, MORPH, ONEHANDFILL with FILLER, and Robbie's MASHUP and MOCKTRON on the main outs."""
+from remix.schema import Remix
+
+REMIX = Remix(
+    name="acidmash",
+    image_name="ACIDMASH",
+    family="mods",
+    doc="aCiDmAsH (MaMarko): the hybrid OCTA-303 (OCTA303 SEAM) + dEVILish + DISTORX (BOSS SD-1, Pro Co RAT, "
+        "Turbo RAT), MORPH, ONEHANDFILL ([PAGE] alone holds FILL) with FILLER (which tracks play FILL, per "
+        "pattern), Robbie's MASHUP (beat repeats, scrambles, half time, rolls, backspin and flux on the main "
+        "outs, in DELAY CONTROL's place) and MOCKTRON (a master stage on the main outs: [MIX] twice), "
+        "ATOMIZER, the stock DELAY, LOAD METER, USB audio out and FRAME GUARD.",
+    modules=('OCTA303', 'OCTA303 SEAM', 'ONEHANDFILL', 'FILLER', 'DEVILISH', 'MORPH', 'STORE',
+             'FRAME GUARD', 'USB', 'MEMORY', 'STEM REC', 'MOCKTRON', 'MASHUP',
+             'DELAY', 'ATOMIZER', 'DISTORX', 'LOAD METER', 'DELAY REST', 'PART SRAM'),
+    fx1=('DEVILISH', 'DISTORX'),
+    # the ids MaMarko's saved projects use (aCiDwAvE)
+    ids={"DISTORX": 0x06},
+    fallback='NONE',
+    settings={("octabam.usb", "TRACKS"): "OFF", ("octabam.usb", "MAIN"): 1,
+              ("octabam.usb", "CUE"): 0, ("octabam.usb", "MASTER"): 0,
+              ("octabam.usb", "IN"): "OFF", ("octabam.usb", "MIDI"): 1},
+)

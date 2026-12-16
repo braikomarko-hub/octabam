@@ -1138,6 +1138,9 @@ def main():
              # give up their words to the seam, dEVILish, DISTORX, VCA160, FET76, MODULATION and KEYBUS
              "acidtrack": ("FILTER", "SPATIALIZER", "EQUALIZER", "PHASER", "FLANGER", "CHORUS",
                            "PLATE REV", "SPRING REV", "DARK REV", "COMPRESSOR", "LO-FI", "DJ EQ", "COMB FILTER"),
+             "mashup": ("SPRING REV",),   # MOCKTRON takes SPRING REV's DSP room
+             "acidmash": ("FILTER", "SPATIALIZER", "EQUALIZER", "PHASER", "FLANGER", "CHORUS",   # MASHUP + MOCKTRON: DELAY the only stock effect
+                          "PLATE REV", "SPRING REV", "DARK REV", "COMPRESSOR", "LO-FI", "DJ EQ", "COMB FILTER"),
              "acidwave": ("FILTER", "SPATIALIZER", "EQUALIZER", "PHASER", "FLANGER", "CHORUS",   # acidtrack + WAVE CF
                           "PLATE REV", "SPRING REV", "DARK REV", "COMPRESSOR", "LO-FI", "DJ EQ", "COMB FILTER"),   # (ColdFire: no DSP words)
              "rig": _rig,
