@@ -1943,21 +1943,30 @@ o3w_room:
         movem.l (%sp),%d1/%d3/%a0
         lea     12(%sp),%sp
         rts
-| ---- O3_WIN, for DLPUMP (its dl_tab row's "used" routine): d3 = 1 when a track's voice is an OCTA-303 one
-| (latched: it stays so while it sleeps), else 0.  d4 and a0 clobbered, as dl_used.
+| ---- O3_WIN, for DLPUMP (its dl_tab row's "used" routine, called in the frame interrupt): d3 = 1 when a track of
+| the current Part is an OCTA-303 one (o3_sigcur_lim: signed, within the limit), else 0.  The code is then loaded
+| with the Part, before its first note: that note is a quiet start, and the voice plays on the DSP from it (a line
+| that never rests would otherwise stay on the ColdFire).  d4 and a0 clobbered, as dl_used; the rest kept.
         .globl  o3_dl_used
 o3_dl_used:
-        lea     o3_state,%a0
-        moveq   #NTRACKS,%d4
-        moveq   #1,%d3
+        lea     -12(%sp),%sp
+        movem.l %d0-%d1/%a1,(%sp)
+        moveq   #0,%d4                          | the track
 .Lwu1:
-        tst.l   S_LATCHED(%a0)
+        move.l  %d4,%d0
+        bsr     o3_sigcur_lim
         bne     .Lwu2
-        lea     ST_SIZE(%a0),%a0
-        subq.l  #1,%d4
-        bne     .Lwu1
+        addq.l  #1,%d4
+        moveq   #NTRACKS,%d3
+        cmp.l   %d3,%d4
+        bcs     .Lwu1
         moveq   #0,%d3
+        bra     .Lwu3
 .Lwu2:
+        moveq   #1,%d3
+.Lwu3:
+        movem.l (%sp),%d0-%d1/%a1
+        lea     12(%sp),%sp
         rts
         .endif
         .endif

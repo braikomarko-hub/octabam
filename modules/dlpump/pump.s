@@ -124,6 +124,9 @@ idle:
         bra.w   arm
 4:      lea     dl_dg,%a1
         addq.l  #1,%a1@(16)                     | [4]: idle passes on a delivering frame
+        .if     HAVE_O3
+        clr.l   dl_want                         | the blocks a waiting effect wants, gathered afresh each pass
+        .endif
         move.l  dl_loaded,%d0
         move.l  %d0,%a1@(40)                    | [10]: loaded bits
         move.l  dl_busy,%d1
@@ -138,7 +141,11 @@ idle:
 3:      cmp.l   #DL_N,%d6
         bcc.w   9b
         move.l  %a2@,%d2                        | its id
+        .if     HAVE_O3
+        bsr.w   dl_usedr                        | d3: used (an effect by a track's slot; the client: octa303.s)
+        .else
         bsr.w   dl_used                         | d3: used by a track
+        .endif
         move.l  dl_loaded,%d0
         btst    %d6,%d0
         sne     %d4                             | d4.b: loaded
@@ -150,8 +157,23 @@ idle:
         tst.l   %d1
         bpl.w   dl_tc
         moveq   #1,%d5
+        .if     HAVE_O3
+        bsr.w   dl_wantb                        | used and waiting: the client gives up a block it wants
+        .endif
         bra.w   dl_tc
 dl_ld:  bsr.w   dl_cur                          | a1 = the current home
+        .if     HAVE_O3
+        moveq   #2,%d1                          | the client (OCTA303 WIN) on a block a waiting effect wants: blocked,
+        cmp.l   %a2@(28),%d1                    | with nowhere to move (one home), so it gives the block up at once
+        bne.w   5f                              | (dl_lu / dg_now: the soft path) and the ColdFire renders the voice
+        move.l  %a1@(16),%d1
+        move.l  dl_want,%d2
+        btst    %d1,%d2
+        beq.w   5f
+        moveq   #1,%d5
+        bra.w   dl_tc
+5:
+        .endif
         bsr.w   dl_reach                        | does a reverb on its slot reach the code?
         beq.w   dl_tc
         moveq   #1,%d5
@@ -174,6 +196,9 @@ dl_tc:  move.l  dl_ta,%d2
         bset    %d6,%d2
         move.l  %d2,dl_ta
         move.l  %a2@(20),%d1
+        .if     HAVE_O3
+        beq.w   9f                              | none (the client): a pending toast stays
+        .endif
         move.l  %d1,dl_pend
         bra.w   9f
 8:      bclr    %d6,%d2
@@ -190,6 +215,9 @@ dl_tc:  move.l  dl_ta,%d2
         bset    %d6,%d2
         move.l  %d2,dl_tb
         move.l  %a2@(24),%d1
+        .if     HAVE_O3
+        beq.w   0f
+        .endif
         move.l  %d1,dl_pend
         bra.w   0f
 8:      bclr    %d6,%d2
@@ -327,6 +355,43 @@ dl_pick:
         lea     %sp@(24),%sp
         rts
 
+| a2 = a row: d3 = 1 when it is used. An effect: a track's FX1 or FX2 slot holds its id (d2, dl_used); the client
+| (flag 2, OCTA303 WIN): a track's voice is an OCTA-303 one (octa303.s o3_dl_used). d4 and a0 clobbered.
+        .if     HAVE_O3
+dl_usedr:
+        moveq   #2,%d3
+        cmp.l   %a2@(28),%d3
+        bne.w   dl_used
+        jmp     o3_dl_used
+
+| An effect (a2, d6) used, not loaded, with no home free: the blocks of its homes that no stock reverb reaches go into
+| dl_want; the client, later in the same pass, gives such a block up. Every register kept.
+dl_wantb:
+        tst.l   %d3
+        beq.w   9f
+        lea     %sp@(-20),%sp
+        movem.l %d1-%d2/%d4/%a0-%a1,%sp@
+        moveq   #2,%d1
+        cmp.l   %a2@(28),%d1
+        beq.w   8f                              | the client wants nothing of anyone
+        moveq   #0,%d4
+1:      cmp.l   %a2@(12),%d4
+        bcc.w   8f
+        move.l  %d4,%d1
+        bsr.w   dl_hrec                         | a1 = home d4's record
+        bsr.w   dl_reach
+        bne.w   2f                              | a reverb reaches the code there: not that block
+        move.l  %a1@(16),%d1
+        move.l  dl_want,%d2
+        bset    %d1,%d2
+        move.l  %d2,dl_want
+2:      addq.l  #1,%d4
+        bra.w   1b
+8:      movem.l %sp@,%d1-%d2/%d4/%a0-%a1
+        lea     %sp@(20),%sp
+9:      rts
+        .endif
+
 | d2 = an effect's id: d3 = 1 when the FX1 or FX2 slot of a track holds it, else 0. d4 and a0 clobbered.
 dl_used:
         moveq   #1,%d3
@@ -372,6 +437,13 @@ dl_ishome:
         rts
 
 arm:    move.l  %d0,dl_loaded
+        .if     HAVE_O3
+        moveq   #0,%d3                          | dl_o3_live: the client's bit as a long (octa303.s o3w_allowed): set
+        btst    #DL_O3,%d0                      | when its load is armed, cleared when its withdrawal is, before the
+        beq.w   1f                              | message goes, so the ColdFire stops sending its records first
+        moveq   #1,%d3
+1:      move.l  %d3,dl_o3_live
+        .endif
         move.l  %d1,dl_src
         move.l  %d2,dl_left
         move.l  #STAGE1,%d0
@@ -570,6 +642,11 @@ dl_dest:  .long 0
 dl_src:   .long 0
 dl_left:  .long 0
 dl_loaded: .long 0                      | bit k: effect k is loaded
+        .if     HAVE_O3
+        .globl  dl_o3_live
+dl_o3_live: .long 0                     | the client (OCTA303 WIN) is loaded: dl_loaded's bit DL_O3 as a long
+dl_want:  .long 0                       | bit b: an effect waiting with no home free could take block b (the client yields it)
+        .endif
 dl_seen:  .rept DL_N                    | per effect: idle calls it has been used, not loaded, on a free block
           .long 0
           .endr

@@ -1926,7 +1926,8 @@ class Module:
         if self.menu is not None and self.menu.dsp_of and self.dsp is not None:
             raise ValueError(f"{self.name}: dsp_of={self.menu.dsp_of!r} runs that module's code, so it "
                              f"declares no DspSection of its own")
-        if self.dsp is not None and self.menu is None and not self.dsp.hooks:
+        # (a tail section a module it requires calls into is reached from that module's code: OCTA303 WIN TAIL)
+        if self.dsp is not None and self.menu is None and not self.dsp.hooks and not (self.dsp.tail and self.requires):
             raise ValueError(f"{self.name}: DSP code with no menu entry and no "
                              f"DspHook is unreachable -- nothing dispatches it")
         if self.kind is Kind.STOCK and (self.dsp is not None or self.cf_patches):
@@ -2268,6 +2269,14 @@ class Remix:
     # Where the stub and then the two wrapper copies are laid out, one after the other (P address, in a
     # run of window words no stock effect writes: docs/contributing/DEMAND_LOADER.md).
     window_loader: int = 0
+    # A HOOKED DEMAND MODULE'S STUBS ELSEWHERE: (key, P address) pairs. The stubs of that module's hooks are placed from
+    # the address given, one after the other, instead of behind the loader (window_loader): for a layout whose loader run
+    # is full (remixes/octabam-ibrida: OCTA303 WIN's seam stub in the last words below 0x37f00).
+    window_stub_at: tuple[tuple[str, int], ...] = ()
+    # THE STUB'S TRAMPOLINES IN THE SHORT FORM: each loads its entry and branches to one shared store into x:$3f4c
+    # (the last falls into it), 3 words a trampoline instead of 5; for a layout that needs the words (octabam-ibrida:
+    # a sixth entry). False: the long form, so every remix built before keeps its bytes.
+    window_compact: bool = False
     # THE HOST PAGE DRAWS ITS FIRST SLOTS ONLY (26 Sep 2026, Sam: "want
     # all the tracks to look the same"): (key, n) pairs. The hidden
     # module's page draws slots 0..n-1 under their manifest names (the rig:

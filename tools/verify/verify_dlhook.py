@@ -117,6 +117,14 @@ def wrapper(track, calls):
     return out
 
 
+# the source seam carries a hook (OCTA303 WIN, OCTA303 SEAM): dsp_host's frame setup stops before it (as
+# verify_dirty_state); the payload's frame context is given instead
+SEAM = any(getattr(h.site, "get", lambda _t: None)("A") == 0x39C for _k in R.modules
+           for h in (getattr(getattr(registry.by_key(_k), "dsp", None), "hooks", None) or ()))
+SEAM_CTX = {"A": ["-ctx", "372,39b,53e"], "B": ["-ctx", "17a,1a1,333"]}
+CUR = {"payload": "A"}
+
+
 def run(base, extra, wrap, tag):
     m = TMP / f"{tag}.mem"
     write_records(m, base + extra + [(0, WRAP, wrap)])
@@ -126,7 +134,8 @@ def run(base, extra, wrap, tag):
         f = TMP / f"{tag}.{space}"
         r = subprocess.run([HOST, "-mem", str(m), "-init", f"{rts:x}", "-proc", f"{WRAP:x}", "-inst", "1", "-r7", "1",
                             "-alloc", "0", "-frames", "15", "-blocks", "1", "-params", "64,64,64,64,64,64,0,2,1,64,0,127",
-                            "-dumpy", f"{lo:x},{hi:x},{'@' if space == 'x' else ''}{f}"], capture_output=True, text=True)
+                            "-dumpy", f"{lo:x},{hi:x},{'@' if space == 'x' else ''}{f}"]
+                           + (SEAM_CTX[CUR["payload"]] if SEAM else []), capture_output=True, text=True)
         if r.returncode != 0:
             sys.exit(f"dsp_host failed ({tag}):\n{r.stdout[-800:]}\n{r.stderr[-800:]}")
         raw = f.read_bytes()
@@ -154,6 +163,7 @@ def main():
         bodies = None
         for tag in ("A", "B"):
             base = records(send_probe.dump_mem(str(IMAGE), TMP / f"{tag}.mem", tag))
+            CUR["payload"] = tag
             track = 4 if tag == "A" else 0
             for h in mod.dsp.hooks:
                 if not h.on(tag):
@@ -166,7 +176,14 @@ def main():
                 # the body's address, read back from the stub's own branch: a plain stub's beq is its third
                 # instruction (P:stub+4, the displacement at +5); a bridge's bsr its fourth (+6), its bra the fifth (+8)
                 bridged = len(sw) == 10
+                client = mod.menu is None          # a demand client's stub: the instruction first, then the test
                 body = (stub + 4 + sw[5]) & 0xFFFFFF
+                if client:
+                    # it replays the displaced instruction, tests BOUND (beq at +6, its displacement at +7) and enters the
+                    # body after the body's own copy of the instruction: the reference calls the body itself
+                    body = (stub + 6 + sw[7] - 2) & 0xFFFFFF
+                    check(f"{key} {h.label}, payload {tag}: the client stub starts with the displaced instruction",
+                          tuple(sw[0:2]) == tuple(h.stock_on(tag)))
                 if bridged:
                     body = (stub + 6 + sw[7]) & 0xFFFFFF
                     chain = (stub + 8 + sw[9]) & 0xFFFFFF

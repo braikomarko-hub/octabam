@@ -24,6 +24,8 @@ from remix import registry  # noqa: E402
 MAGIC = 0xB0A5ED
 IDX = (0x6100 >> 8) & 0x3F               # the instance dsp_host runs (-r7 1): r7 = X:0x6100, the guard's per-instance index
 HOST = "vendor/dsp56300/build/source/dsp_host/dsp_host"
+SEAM_CTX = {"A": ["-ctx", "372,39b,53e"], "B": ["-ctx", "17a,1a1,333"]}   # a hooked source seam: the frame context given
+CUR = {"payload": "A"}
 FRAMES, BLOCKS = 16, 120
 TMP = pathlib.Path("out/_dlwrap")
 TMP.mkdir(parents=True, exist_ok=True)
@@ -38,6 +40,8 @@ def check(label, ok, detail=""):
 
 REMIX = sys.argv[1] if len(sys.argv) > 1 else "test/dlspike"
 R = registry.remix(REMIX)
+SEAM = any(getattr(h.site, "get", lambda _t: None)("A") == 0x39C for _k in R.modules
+           for h in (getattr(getattr(registry.by_key(_k), "dsp", None), "hooks", None) or ()))
 if not R.window_guard:
     # A remix without stock reverbs (octabam-verbs: Remix.dry) builds no guard: nothing to check.
     print(f"  [N/A] {REMIX} has no Remix.window_guard: no reverb guard is built")
@@ -73,6 +77,8 @@ def run(memfile, init, proc, alloc, tag):
     cmd = [HOST, "-mem", str(memfile), "-init", f"{init:x}", "-proc", f"{proc:x}", "-inst", "1", "-alloc", str(alloc),
            "-r7", "1", "-inmask", "1", "-frames", str(FRAMES), "-blocks", str(BLOCKS), "-in", str(TMP / "in.raw"),
            "-out", str(out), "-params", "64,64,64,64,64,64", "-dumpy", f"4000,40000,{ydump}"]
+    if SEAM:
+        cmd += SEAM_CTX[CUR["payload"]]
     r = subprocess.run(cmd, capture_output=True, text=True)
     if r.returncode != 0:
         sys.exit(f"dsp_host failed ({tag}):\n{r.stdout[-600:]}\n{r.stderr[-600:]}")
@@ -91,6 +97,7 @@ for key, sid, tag, bases, (lo, hi) in [(k, i, t, b, w) for k, i in (("PLATE REV"
                                        for t, b, w in (("A", (0x4000, 0x8000, 0x30000, 0x34000), (0x35000, 0x35619)),
                                                        ("B", (0x4000, 0x8000, 0x38000, 0x3C000), (0x39000, 0x39619)))]:
     print(f"{key}, payload {tag}:")
+    CUR["payload"] = tag
     mem = send_probe.dump_mem(str(IMAGE), TMP / f"{tag}.mem", tag)
     g = g_all[f"{key}:{tag}"]
     init_p, proc_p = g["stock_init"], g["stock_proc"]             # the stock reverb

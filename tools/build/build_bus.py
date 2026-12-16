@@ -2586,6 +2586,12 @@ mkgo:""",
         # one stub body for every demand effect; INIT[id] is `init`, PROCESS[id] a trampoline that names the entry
         _tr = "".join(f"dls_p{k}:\n        move    #>${DL_ENTRY + DL_STRIDE * k:x},x0\n        move    x0,x:>$3f4c\n        bra     proc\n"
                       for _dk2, k in DEMAND.items() if not remix_modules()[_dk2].dsp.hooks)   # a hooked one has no id
+        if REMIX.window_compact:
+            # Remix.window_compact: each trampoline loads its entry and branches to one shared store, the last falls into it
+            _tk = [k for _dk2, k in DEMAND.items() if not remix_modules()[_dk2].dsp.hooks]
+            _tr = "".join(f"dls_p{k}:\n        move    #>${DL_ENTRY + DL_STRIDE * k:x},x0\n"
+                          + ("        bra     dls_pc\n" if _i < len(_tk) - 1 else "") for _i, k in enumerate(_tk)) \
+                + "dls_pc:\n        move    x0,x:>$3f4c\n"
         _sw, stub_syms = assemble_syms(pathlib.Path("modules/dlcopy/dlstub.asm").read_text().replace("; TRAMPOLINES\n", _tr),
                                        loader_next, label="demand stub")
         _loader_check("demand stub", loader_next, len(_sw))
@@ -2671,7 +2677,11 @@ mkgo:""",
     hook_stub_plan = []         # (record key, P address, words, module key, hook, payloads, bridged)
     hook_bodies = {}            # (module key, hook label) -> the body's P address (one copy, both payloads)
     hook_chain = {}             # (payload, site) -> the overridden hook's entry, the bridge's jump target
-    STUB_WORDS, BRIDGE_WORDS = 9, 10
+    STUB_WORDS, BRIDGE_WORDS, CLIENT_WORDS = 9, 10, 9
+    stub_at = dict(REMIX.window_stub_at)    # Remix.window_stub_at: a module's stubs from that address, not the loader's run
+    for _sk in stub_at:
+        if _sk not in DEMAND or not remix_modules()[_sk].dsp.hooks:
+            sys.exit(f"Remix.window_stub_at names {_sk!r}, which is not a hooked Remix.window_demand module")
     for _k in DEMAND:
         _m = remix_modules()[_k]
         if not _m.dsp.hooks:
@@ -2692,17 +2702,50 @@ mkgo:""",
                 _groups.setdefault(("bridge", _ovr if _one else _t) if _br
                                    else ("plain", tuple(_h.stock_on(_t))), []).append(_t)
             for (_kind, _), _ts in _groups.items():
-                _n = BRIDGE_WORDS if _kind == "bridge" else STUB_WORDS
+                _n = BRIDGE_WORDS if _kind == "bridge" else (CLIENT_WORDS if _m.menu is None else STUB_WORDS)
+                if _kind == "bridge" and _m.menu is None:
+                    sys.exit(f"{_k}: a demand client's hook at a bridged site has no stub form")
                 _rk = f"hook stub {_k} {_h.label} {''.join(_ts)}"
-                _loader_check(_rk, loader_next, _n)
-                window_records[_rk] = (loader_next, [0] * _n)
-                hook_stub_plan.append((_rk, loader_next, _n, _k, _h, tuple(_ts), _kind == "bridge"))
+                _sat = stub_at.get(_k, loader_next)
+                _loader_check(_rk, _sat, _n)
+                window_records[_rk] = (_sat, [0] * _n)
+                hook_stub_plan.append((_rk, _sat, _n, _k, _h, tuple(_ts), _kind == "bridge"))
                 for _t in _ts:
-                    hook_stub_at[(_k, _h.label, _t)] = loader_next
-                print(f"  hook stub     P:0x{loader_next:05x}..0x{loader_next + _n:05x} ({_n} words)  {_k} {_h.label}, "
-                      f"payload {'/'.join(_ts)}{', bridging ' + DSP_OVR[(_ts[0], _h.site_on(_ts[0]))] if _kind == 'bridge' else ''}")
-                loader_next += _n
+                    hook_stub_at[(_k, _h.label, _t)] = _sat
+                print(f"  hook stub     P:0x{_sat:05x}..0x{_sat + _n:05x} ({_n} words)  {_k} {_h.label}, "
+                      f"payload {'/'.join(_ts)}{', bridging ' + DSP_OVR[(_ts[0], _h.site_on(_ts[0]))] if _kind == 'bridge' else ''}"
+                      f"{' (Remix.window_stub_at)' if _k in stub_at else ''}")
+                if _k in stub_at:
+                    stub_at[_k] = _sat + _n
+                else:
+                    loader_next += _n
     pathlib.Path("out/dsp/demand_records.json").unlink(missing_ok=True)   # DLPUMP's table reads it after this stage
+
+    # THE TAIL CALL (OCTA303 WIN): window code that calls into payload B's tail writes `bsr >$fab5e0`, exactly once; the
+    # build writes the displacement to the tail's first word, P:(the first word past payload B's records in internal
+    # P), where _tail_plan's first module for payload B starts. Core A never takes that branch (the code tests its core).
+    TAIL_CALL_MARK = "$fab5e0"
+    tail_call_to = {}
+
+    def _tail_call(src_text, addr, label):
+        if src_text.count(TAIL_CALL_MARK) != 1:
+            sys.exit(f"{label}: {TAIL_CALL_MARK}, the tail call's displacement, must appear exactly once")
+        if not _tail.get("B"):
+            sys.exit(f"{label}: calls payload B's tail, but nothing is placed there (no DspSection.tail on B, or "
+                     f"the remix harvests words)")
+        if "B" not in tail_call_to:
+            for _tg, _tva, _tln in PAYLOADS:
+                if _tg == "B":
+                    _tm, _ = modules(bytes(img), _tva, _tln)
+                    tail_call_to["B"] = max(_a + _c for _sp_, _a, _c, _o in _tm if _sp_ == 0 and _a < TAIL_CEILING)
+        _w0, _ = assemble_syms(src_text.replace(TAIL_CALL_MARK, "$7ff000").replace(PTABLE_MARK, "$0")
+                               .replace(PTABLE2_MARK, "$0").replace("$facade", "$0"), addr, label=label)
+        _at = [i for i in range(len(_w0) - 1) if _w0[i + 1] == 0x7FF000]
+        if len(_at) != 1:
+            sys.exit(f"{label}: the tail call's displacement word is not found once in the assembled code")
+        _d = (tail_call_to["B"] - (addr + _at[0])) & 0xFFFFFF
+        print(f"  TAIL CALL     {label}: bsr at P:0x{addr + _at[0]:05x} -> payload B's tail P:0x{tail_call_to['B']:05x}")
+        return src_text.replace(TAIL_CALL_MARK, f"${_d:x}")
     for tag, va, ln in PAYLOADS:
         pp = PP[tag]
         mods, _ = modules(bytes(img), va, ln)
@@ -3437,6 +3480,20 @@ hostquit:
                 # addresses it replays into differ; a server: per-core code) has "KEY:B" for payload B's copy
                 _wk = name + ":B" if (tag == "B" and name + ":B" in WINDOW) else name
                 _wa = WINDOW[_wk]
+                _cl = [k for k in DEMAND if remix_modules()[k].menu is None]
+                if name == "LOAD METER" and _wk == "LOAD METER" and _cl:
+                    # A DEMAND CLIENT'S CONFIRMATION (OCTA303 WIN): core 0's record byte 15, which LOAD METER leaves zero,
+                    # carries the low byte of the client's BOUND word ($ed while its code is bound, 0 not), in the
+                    # record's sum; meter.s's lm_scrub already copies byte 15 to lm_dsp+44 for every good record.
+                    # Payload A's copy only (lm_pub is core 0's): +4 words, in the gap below LOAD METER:B.
+                    _old = "        lua     (r0+4),r0               ; bytes 14 and 15 stay zero (the pack's shift\n"
+                    _lab = "; a1's three bytes, high first\nlm_three:\n"
+                    if src.count(_old) != 1 or src.count(_lab) != 1:
+                        sys.exit("LOAD METER: the publish's byte 14/15 skip or lm_three is not where the build expects it")
+                    src = src.replace(_old, "        bsr     lm_o3b                  ; byte 14 zero, byte 15 the demand client's BOUND (low byte)\n")
+                    src = src.replace(_lab, "lm_o3b:\n        lua     (r0+2),r0               ; byte 14 stays zero\n"
+                                      f"        move    x:>${DL_ENTRY + DL_STRIDE * DEMAND[_cl[0]]:x},a\n"
+                                      "        bra     lm_low                  ; $ed bound, 0 not: published and summed\n" + _lab)
                 if _wd.tail or _wd.pins:
                     sys.exit(f"{name}: placed in the shared window, so it has no tail or pins")
                 _wt = list(_wd.ptable)
@@ -3454,6 +3511,8 @@ hostquit:
                     sys.exit(f"payload {tag}: {name} has multiple $facade LFOTAB literals -- expected exactly one")
                 def _asm_at(_addr, src=src, _wt=_wt, _wt2=_wt2, _wl=_wl, name=name):
                     """The module assembled at a window address: its code, then the LFO table, the ptable, the ptable2."""
+                    if TAIL_CALL_MARK in src:
+                        src = _tail_call(src, _addr, name)
                     _ws = src
                     if _wt or _wl:
                         _w0, _ = assemble_syms(src.replace(PTABLE_MARK, "$0").replace(PTABLE2_MARK, "$0")
@@ -3638,6 +3697,9 @@ hostquit:
                            if _sp_ == 0 and _a < TAIL_CEILING)
                 _rec = tail_records.setdefault(tag, [_top, []])
                 _at = _rec[0] + len(_rec[1])
+                if tag in tail_call_to and not _rec[1] and _at != tail_call_to[tag]:
+                    sys.exit(f"payload {tag}: the tail starts at P:0x{_at:05x}, not P:0x{tail_call_to[tag]:05x}, "
+                             f"where the window code's tail call was pointed")
                 _w, _syms = assemble_syms(src, _at, label=name)
                 if _at + len(_w) > TAIL_CEILING:
                     sys.exit(f"payload {tag}: {name} ({len(_w)} words at P:0x{_at:05x}) "
@@ -4250,6 +4312,22 @@ hostquit:
         as target - the branch's own address."""
         bound = DL_ENTRY + DL_STRIDE * DEMAND[key]
         body = hook_bodies[(key, hook.label)]
+        if remix_modules()[key].menu is None:
+            # A demand client (no chooser row: OCTA303 WIN). Its hook's displaced instruction may read `a` (the seam's
+            # `move a,x:>$20e`), so the stub replays it FIRST, then tests BOUND as every stub does, and enters the body
+            # after the body's own copy of it.
+            stock = tuple(hook.stock_on(tags[0]))
+            _bw = window_records[key][1]
+            if tuple(_bw[body - window_records[key][0]:body - window_records[key][0] + 2]) != stock:
+                sys.exit(f"hook stub {key} {hook.label}: the body does not begin with the displaced instruction "
+                         f"{stock[0]:06x} {stock[1]:06x}, so the stub cannot enter it after its copy")
+            src = (_displaced_text(stock) + f"        move    x:>${bound:x},a\n        cmp     #>${DL_BOUND:x},a\n"
+                   f"        beq     >${(body + 2 - (at + 6)) & 0xFFFFFF:x}\n        rts\n")
+            words, _ = assemble_syms(src, at, label=f"hook stub {key} {hook.label}")
+            if tuple(words[0:2]) != stock or len(words) != CLIENT_WORDS:
+                sys.exit(f"hook stub {key} {hook.label}: the client stub assembled to {len(words)} words "
+                         f"({' '.join('%06x' % w for w in words)})")
+            return list(words)
         head = (f"zqhs:\n        move    x:>${bound:x},a\n        cmp     #>${DL_BOUND:x},a\n")
         if bridged:
             t = tags[0]
@@ -4282,7 +4360,7 @@ hostquit:
     if demand_records:
         _df.parent.mkdir(parents=True, exist_ok=True)
         _df.write_text(json.dumps({k: {"addr": a, "words": list(w), "init": demand_syms[k][0],
-                                       "proc": demand_syms[k][1], "id": NEW_IDS[k],
+                                       "proc": demand_syms[k][1], "id": NEW_IDS.get(k),
                                        "homes": [{"addr": a, "words": list(w), "init": demand_syms[k][0], "proc": demand_syms[k][1]}]
                                                 + [{"addr": _ha, "words": list(demand_homes[(k, _ha)][0]),
                                                     "init": demand_homes[(k, _ha)][1][0], "proc": demand_homes[(k, _ha)][1][1]}

@@ -21,6 +21,14 @@ def _block(addr):
     return (addr - WIN) >> 14 & 3
 
 
+def _client(module):
+    """A demand client that is not an effect (no chooser row: OCTA303 WIN, the hybrid OCTA-303's DSP half): no id, used
+    while octa303.s says a track's voice is an OCTA-303 one (its o3_dl_used), never refused and never refusing (the
+    ColdFire renders the voice while its code is not loaded), and it gives its block up at once to a stock reverb that
+    reaches it or to a demand effect with no other home free.  Its row's flag (the eighth long) is 2."""
+    return module.menu is None
+
+
 def _soft(module):
     """A demand effect that keeps a stock effect's dispatch (MenuEntry.stock_dsp: SIDECHAIN_COMPRESSOR is
     COMPRESSOR): while its code is not loaded the track runs the stock effect, so DLPUMP never refuses it
@@ -55,8 +63,17 @@ def table_inc(modules, remix):
     # DLPUMP would refuse or evict for an id that never reaches the code.
     replaced = {modules[k].menu.replaces for k in remix.modules if k in modules and modules[k].menu is not None}
     live = [r for r in REVERBS if r not in replaced]
+    # a demand client (OCTA303 WIN): its index, for pump.s's dl_o3_live (the bit of dl_loaded, as a long octa303.s reads)
+    cl = [k for k, key in enumerate(keys) if _client(modules[key])]
+    if len(cl) > 1:
+        raise ValueError("DLPUMP: more than one demand client in window_demand")
+    rows.append(f"        .equ    HAVE_O3, {int(bool(cl))}")
+    rows.append(f"        .equ    DL_O3, {cl[0] if cl else 0}")
     rows.append("dl_tab:")
     for k, key in enumerate(keys):
+        if _client(modules[key]):           # no id (no live slot holds -1), no toasts (0: dl_key shows nothing), flag 2
+            rows.append(f"        .long   0xffffffff, {first_track[key]}, dl_hm{k}, {len(addrs[key])}, dl_off{k}, 0, 0, 2")
+            continue
         rows.append(f"        .long   0x{modules[key].menu.fx2_id:02x}, {first_track[key]}, dl_hm{k}, {len(addrs[key])}, dl_off{k}, "
                     f"dl_need{k}, dl_hold{k}, {int(_soft(modules[key]))}")
     for k, key in enumerate(keys):
@@ -89,6 +106,8 @@ def table_inc(modules, remix):
             rows.append(f"        .space  {2 * (2 * CAPACITY + 7) - 2 * used}")
             rows.append(f"dl_blk{k}_{h}_end:")
         rows.append(f"dl_off{k}:  .word   {k}, 0, 0, 0, 0")
+        if _client(modules[key]):
+            continue
         name = modules[key].menu.fullname.decode().upper()[:TOAST_NAME_MAX]      # as the chooser lists it, cut to fit
         if _soft(modules[key]):
             # nothing is refused: the track's effect runs as the stock one, so the toast says the key is off and why

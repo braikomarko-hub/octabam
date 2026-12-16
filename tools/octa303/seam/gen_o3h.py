@@ -211,13 +211,26 @@ e('beq     oh06f')
 # v10.2: w1 bit 1, HOLD: the silent samples repeat the voice's last output word (S_LAST) instead of 0.  The ColdFire
 # sets it on the records of a sleeping voice (start 16, no pieces) and on the frame that wakes it, so the chain's
 # last word stands while it sleeps (the chain after the VCA settles a few LSB off 0, and a jump to 0 would click)
-e('move    x:(r4+1),b')
-e('and     #>$2,b')
-e('move    b1,y1')
-e('move    y1,b')                      # (and leaves b2: the half's untrusted bits; reloaded clean)
-e('move    x:(r7+%d),y1' % S_LAST)
-e('tst     b')
-e('tne     y1,b')                      # HOLD: b = the last word; else b = 0
+if CLASSIC:
+    # the window form: the same selection in instruction forms with a stock site or a register row (`move
+    # x:(r4+N),b` and `tne y1,b` have neither, and OCTA303 WIN has no unit run of its own yet); x0 and y1 are dead
+    # after it (oh06f writes x0 before it reads it, and on both paths)
+    e('move    x:(r4+1),y1')
+    e('move    y1,b')
+    e('and     #>$2,b')
+    e('move    b1,y1')
+    e('move    y1,b')                  # (b2 reloaded clean, as below)
+    e('move    x:(r7+%d),x0' % S_LAST)
+    e('tst     b')
+    e('tne     x0,b')                  # HOLD: b = the last word; else b = 0
+else:
+    e('move    x:(r4+1),b')
+    e('and     #>$2,b')
+    e('move    b1,y1')
+    e('move    y1,b')                      # (and leaves b2: the half's untrusted bits; reloaded clean)
+    e('move    x:(r7+%d),y1' % S_LAST)
+    e('tst     b')
+    e('tne     y1,b')                      # HOLD: b = the last word; else b = 0
 e('do      a,oh07f')
 e('move    b,x:(r3)+')
 lab('oh07f')

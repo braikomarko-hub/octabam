@@ -109,7 +109,8 @@ def main():
     recs = list(json.loads((ROOT / "out/dsp/demand_records.json").read_text()).items())
     from remix import registry
     RX = registry.remix(a.remix)
-    order = list(RX.window_demand)
+    # a demand client (no chooser row: OCTA303 WIN) has no id to poke: its own port test is tools/octa303/seam/port_win.py
+    order = [k for k in RX.window_demand if registry.by_key(k).menu is not None]
     # A remix whose stock reverbs are gone (octabam-verbs: Remix.dry, or a row of ours on their ids) builds no reverb
     # guard and its loader blocks for no id: the guard's scenarios do not apply, and three of its own replace them.
     GUARDED = bool(RX.window_guard)
