@@ -1,4 +1,25 @@
-| MORPH v1.2 -- [TRACK]+[UP] / [TRACK]+[DOWN] / a track key held: a track's scene morph runs by itself.
+| MORPH v1.3 -- [TRACK]+[UP] / [TRACK]+[DOWN] / a track key held: a track's scene morph runs by itself.
+|
+| v1.3 (16 Dec 2026, the owner's ask: "a row of 16 squares on top of the window, one per scene, to
+| pick the scene for the track"): OWN SCENES. Each track has two sides, A and B, each PART (as
+| before: the Part's scene A / B) or a scene of its own, 1..16. A track with a side of its own uses
+| it always, with MORPH and with the crossfader; the others keep the Part's pair. In the window:
+|   * [SCENE A] held + [TRIG n]: side A of the window's tracks = scene n ([SCENE B]: side B); the
+|     other side, if PART, is fixed at the Part's scene of that moment (nothing jumps).
+|     [SCENE A] or [SCENE B] held + [NO]: both sides back to PART (NO alone still closes).
+|     The window closed: stock's (the Part's scene), untouched.
+|   * row 2 is the 16 scenes (A filled, B an outline, a scene where the track has a lock a dot),
+|     P when both sides are the Part's, and stock's position box; the step moved to the title.
+| How (measured, 16 Dec 2026, MORPH_SCENE_progetto.md 10): every frame, before the morph reads it,
+| this unit writes the track's 64 bytes of the working copy (0x80000ed4 + 0x40 * t, [A, B] x 32)
+| and its XVOL pair (0x800010d4 + 2 * t) from a cache built out of the two scenes' blocks; the
+| cache is rebuilt when (bank, part, A, B) changes and, one track a frame, anyway (a scene edited,
+| pasted, a Kit loaded: at most 8 frames late). Stock refills the working copy at its own events
+| (part load 0x4000943c, pattern 0x40002282, a scene picked 0x40002df4, the editor, the frame's
+| own 0x4000c24a): all outside 0x4000cc62..0x4000ce60, so the rewrite always wins. The file
+| browser's preview (0x400940ac / 0x40096c54 stash a track's working copy and blank it; 0x40093e9c
+| / 0x40096ab0 put it back) suspends that track (four entry detours). Nothing runs when no track has
+| a scene of its own. morph.work version 4 (88 bytes) only then.
 |
 | v1.2 (22 Nov 2026, the owner's ask: risers that come back "as if by hand"): three settings more
 | per track on the window's encoders D, E, F (mp_ext), all 0 = v1.1 exactly:
@@ -60,6 +81,7 @@
 
         .text
         .globl  morph_frame, morph_up, morph_down, mp_keys, lp_tpress
+        .globl  mp_scna, mp_scnb, mrp_sv1, mrp_sv2, mrp_rs1, mrp_rs2
 
 | a key record, 0x1a bytes: code, 0, press, release, 16 zero bytes (repeat 0: replaces the layer
 | below's, as stock's and SEQ's records do)
@@ -103,6 +125,24 @@
         .set    E_ONCE,   1
         .set    E_STAY,   2
         .set    NMAX,     6400           | N = STEPS x x at most 64 x 100
+| own scenes (v1.3)
+        .set    BANKS,    0x400e21e0     | bank 0's blob; bank b at + b * 0x9b340 (the frame's refill 0x4000c24a)
+        .set    BANK_STRIDE,0x9b340
+        .set    TB_BANK,  0x8000182a     | per track: the bank it plays (byte; SCENES P2's, 0x4000bf62)
+        .set    TB_PART,  0x80001832     | per track: the part it plays
+        .set    CUR_BANK, 0x80000002     | the current bank (byte; the scene editor compares TB_BANK with it)
+        .set    SC_SEL,   0x8ed90        | in the bank, + part * 0x18b2: the Part's scene A, B
+        .set    SC_BLK,   0x8f3e2        | then 16 scenes x 8 tracks x 32 bytes (scene * 0x100 + t * 0x20)
+        .set    SC_XVOL,  0x903e2        | then 16 scenes x 10 bytes of XVOL (8 tracks + 2)
+        .set    WCOPY,    0x80000ed4     | the working copy: 64 bytes a track, [A, B] x 32
+        .set    WXVOL,    0x800010d4     | XVOL's: [A, B] a track
+        .set    SCENE_HELD,0x460d169c    | 1 SCENE A held, 2 SCENE B, 0 none (0x4004348c, 0x40054ca4)
+        .set    STOCK_SCA,0x40052a18     | stock, the scene-held layer's trigs: the Part's scene A = code
+        .set    STOCK_SCB,0x40052944     | ... scene B
+        .set    SV1_BACK, 0x400940b4     | the four preview functions after their 8-byte entries
+        .set    SV2_BACK, 0x40096c5c
+        .set    RS1_BACK, 0x40093ea4
+        .set    RS2_BACK, 0x40096ab8
 
 | ---------------------------------------------------------------- the frame hook
 | Detour 0x4000cc62 (jmp + 4 bytes of nop): replays `move.l #96,%macsr ; lea 12(%sp),%sp`.
@@ -112,6 +152,7 @@ morph_frame:
 mf_body:                                | (the source simulator enters here: it has no MACSR)
         lea     -48(%sp),%sp
         movem.l %d0-%d6/%a0-%a4,(%sp)
+        bsr     ms_frame                | v1.3: the own scenes (two instructions when none)
 | ---- the sequencer's clock, every frame (cheap), so the step word is never stale:
 |      d5 = the steps since the last frame (0 or 1, a jump counts one), mp_fsince = the frames
 |      since the last step (frozen while stopped)
@@ -438,6 +479,322 @@ ml_5:   lea     mp_k,%a1                | a1 = this track's k (the caller's poin
         add.l   %d0,%a1
         rts
 
+| ---------------------------------------------------------------- own scenes (v1.3)
+| ms_frame -- from mf_body, every frame, before anything else: for every track with a scene of its
+| own (mp_own) or going back to its Part's (mp_flush), and not under the file browser's preview
+| (mp_susp1 / 2): the cache rebuilt when its key changed or when it is this frame's turn (mp_rr),
+| then copied over stock's working copy and XVOL pair. Clobbers d0-d6, a0-a3 (mf_body saved them).
+ms_frame:
+        move.l  mp_own,%d6
+        or.l    mp_flush,%d6
+        beq     msf_9                   | no track of its own: nothing
+        move.l  mp_susp1,%d0
+        or.l    mp_susp2,%d0
+        not.l   %d0
+        and.l   %d0,%d6                 | a track under the preview: stock's own (it blanked it)
+        beq     msf_9
+        move.l  mp_rr,%d5               | d5 = the track rebuilt this frame whatever its key
+        addq.l  #1,%d5
+        and.l   #7,%d5
+        move.l  %d5,mp_rr
+        moveq   #0,%d4                  | t
+msf_1:  btst    %d4,%d6
+        beq     msf_8
+        bsr     ms_key                  | d0 = the key, a2 = the Part, d2 = A, d3 = B
+        lea     mp_wkey,%a0
+        move.l  %d4,%d1
+        lsl.l   #2,%d1
+        add.l   %d1,%a0
+        cmp.l   (%a0),%d0
+        bne     msf_2
+        cmp.l   %d5,%d4
+        bne     msf_3
+msf_2:  move.l  %d0,(%a0)
+        bsr     ms_build
+msf_3:  move.l  %d4,%d0                 | the cache over the working copy: 16 longs
+        lsl.l   #6,%d0
+        lea     mp_wc,%a0
+        add.l   %d0,%a0
+        move.l  #WCOPY,%a1
+        add.l   %d0,%a1
+        moveq   #16,%d1
+msf_4:  move.l  (%a0)+,(%a1)+
+        subq.l  #1,%d1
+        bne     msf_4
+        move.l  %d4,%d0                 | and XVOL's pair
+        add.l   %d0,%d0
+        lea     mp_wx,%a0
+        move.w  (%a0,%d0.l),%d1
+        move.l  #WXVOL,%a1
+        move.w  %d1,(%a1,%d0.l)
+msf_8:  addq.l  #1,%d4
+        moveq   #8,%d0
+        cmp.l   %d0,%d4
+        bne     msf_1
+        move.l  %d6,%d0                 | the tracks back on their Part's pair: written, done
+        not.l   %d0
+        and.l   mp_flush,%d0
+        move.l  %d0,mp_flush
+msf_9:  rts
+
+| ms_key -- track d4: d0 = its key, bank << 24 | part << 16 | A << 8 | B; a2 = the Part it plays
+| (bank 0x8000182a[t], part 0x80001832[t]; a bank of 0xff: the current bank 0x80000002 and part
+| 0x80000003); d2 = scene A, d3 = scene B (from 0: its own, or the Part's on a PART side; a stray
+| value counts as PART). Clobbers d1, a0, a1.
+ms_key:
+        lea     TB_BANK,%a0
+        mvz.b   (%a0,%d4.l),%d0
+        cmp.l   #0xff,%d0
+        bne     msk_0
+        mvz.b   CUR_BANK,%d0            | none yet (0xff, SCENES P2's "none"; measured under the
+        mvz.b   PART,%d1                | port for a track that has not played): the current ones
+        bra     msk_00
+msk_0:  lea     TB_PART,%a0
+        mvz.b   (%a0,%d4.l),%d1
+msk_00: and.l   #15,%d0
+        and.l   #3,%d1
+        move.l  %d0,%d2
+        move.l  #BANK_STRIDE,%d3
+        muls.l  %d3,%d2
+        move.l  %d2,%a2
+        add.l   #BANKS,%a2
+        move.l  %d1,%d2
+        move.l  #PART_STRIDE,%d3
+        muls.l  %d3,%d2
+        add.l   %d2,%a2                 | the Part
+        swap    %d0                     | bank << 24 | part << 16
+        lsl.l   #8,%d0
+        swap    %d1
+        or.l    %d1,%d0
+        move.l  %a2,%a1
+        add.l   #SC_SEL,%a1             | the Part's A and B
+        lea     mp_sa,%a0
+        mvz.b   (%a0,%d4.l),%d2
+        moveq   #15,%d1
+        cmp.l   %d1,%d2
+        bls     msk_1
+        mvz.b   (%a1),%d2               | PART: the Part's
+msk_1:  and.l   #15,%d2
+        lea     mp_sb,%a0
+        mvz.b   (%a0,%d4.l),%d3
+        cmp.l   %d1,%d3
+        bls     msk_2
+        mvz.b   1(%a1),%d3
+msk_2:  and.l   #15,%d3
+        move.l  %d2,%d1
+        lsl.l   #8,%d1
+        or.l    %d1,%d0
+        or.l    %d3,%d0
+        rts
+
+| ms_build -- the cache of track d4 from the Part a2, scenes d2 (A) and d3 (B): 32 pairs [A, B] of
+| the scenes' blocks (+ SC_BLK + scene * 0x100 + t * 0x20), as stock's refill 0x4000c24a makes
+| them, and XVOL's pair (+ SC_XVOL + scene * 10 + t). Bytes only (a Part is 2-aligned). Clobbers
+| d0, d1, a0, a1, a3.
+ms_build:
+        move.l  %d4,%d0
+        lsl.l   #5,%d0
+        move.l  %a2,%a0
+        add.l   #SC_BLK,%a0
+        add.l   %d0,%a0
+        move.l  %a0,%a1
+        move.l  %d2,%d1
+        lsl.l   #8,%d1
+        add.l   %d1,%a0                 | scene A's 32 bytes for the track
+        move.l  %d3,%d1
+        lsl.l   #8,%d1
+        add.l   %d1,%a1                 | scene B's
+        lea     mp_wc,%a3
+        move.l  %d4,%d0
+        lsl.l   #6,%d0
+        add.l   %d0,%a3
+        moveq   #32,%d1
+msb_1:  move.b  (%a0)+,(%a3)+
+        move.b  (%a1)+,(%a3)+
+        subq.l  #1,%d1
+        bne     msb_1
+        move.l  %a2,%a0                 | XVOL
+        add.l   #SC_XVOL,%a0
+        add.l   %d4,%a0
+        move.l  %a0,%a1
+        move.l  %d2,%d1
+        mulu.w  #10,%d1
+        add.l   %d1,%a0
+        move.l  %d3,%d1
+        mulu.w  #10,%d1
+        add.l   %d1,%a1
+        lea     mp_wx,%a3
+        move.l  %d4,%d0
+        add.l   %d0,%d0
+        add.l   %d0,%a3
+        move.b  (%a0),(%a3)
+        move.b  (%a1),1(%a3)
+        rts
+
+| ms_own -- mp_own from mp_sa / mp_sb (a side 0..15 is a scene of its own); a track that had one
+| and has none now goes into mp_flush first, so the frame writes its Part's pair back once.
+| Clobbers d0, d1, a0.
+ms_own:
+        move.l  %d2,-(%sp)
+        moveq   #0,%d0
+        moveq   #7,%d1
+mso_1:  lea     mp_sa,%a0
+        mvz.b   (%a0,%d1.l),%d2
+        cmp.l   #15,%d2
+        bls     mso_on
+        lea     mp_sb,%a0
+        mvz.b   (%a0,%d1.l),%d2
+        cmp.l   #15,%d2
+        bhi     mso_2
+mso_on: moveq   #1,%d2                  | (no bset: the source simulator has none)
+        lsl.l   %d1,%d2
+        or.l    %d2,%d0
+mso_2:  subq.l  #1,%d1
+        bpl     mso_1
+        move.l  mp_own,%d1              | had one, has none: back to the Part's, once
+        move.l  %d0,%d2
+        not.l   %d2
+        and.l   %d2,%d1
+        move.l  mp_flush,%d2
+        or.l    %d1,%d2
+        move.l  %d2,mp_flush            | (before mp_own: the frame never loses the track meanwhile)
+        move.l  %d0,mp_own
+        move.l  (%sp)+,%d2
+        rts
+
+| ms_locks -- track d4, Part a2: d0 = bit s for every scene s where the track has a lock (a byte of
+| its 32 not 0xff, or its XVOL). Clobbers d1, a0, a1.
+ms_locks:
+        lea     -8(%sp),%sp
+        movem.l %d2/%d5,(%sp)
+        moveq   #0,%d0
+        moveq   #15,%d1                 | s
+msl_1:  move.l  %a2,%a0
+        add.l   #SC_BLK,%a0
+        move.l  %d1,%d2
+        lsl.l   #8,%d2
+        add.l   %d2,%a0
+        move.l  %d4,%d2
+        lsl.l   #5,%d2
+        add.l   %d2,%a0
+        moveq   #32,%d5
+msl_2:  mvz.b   (%a0)+,%d2
+        cmp.l   #0xff,%d2
+        bne     msl_on
+        subq.l  #1,%d5
+        bne     msl_2
+        move.l  %a2,%a0                 | XVOL
+        add.l   #SC_XVOL,%a0
+        add.l   %d4,%a0
+        move.l  %d1,%d2
+        mulu.w  #10,%d2
+        add.l   %d2,%a0
+        mvz.b   (%a0),%d2
+        cmp.l   #0xff,%d2
+        beq     msl_3
+msl_on: moveq   #1,%d2
+        lsl.l   %d1,%d2
+        or.l    %d2,%d0
+msl_3:  subq.l  #1,%d1
+        bpl     msl_1
+        movem.l (%sp),%d2/%d5
+        lea     8(%sp),%sp
+        rts
+
+| mp_scna / mp_scnb -- the scene-held layer's trig records (0x400bac7c / 0x400bafea + 0x1a * n:
+| [SCENE A] / [SCENE B] held + [TRIG n]), handler(code @4, event @8), code = the scene from 0.
+| MORPH's window closed: stock's (the Part's scene), the stack as it came. Open: on press, that side
+| of every window track = scene `code`.
+mp_scna:
+        tst.l   mw_win
+        bne     msa_1
+        jmp     STOCK_SCA
+msa_1:  moveq   #0,%d1
+        bra     ms_pick
+mp_scnb:
+        tst.l   mw_win
+        bne     msa_2
+        jmp     STOCK_SCB
+msa_2:  moveq   #1,%d1
+| ms_pick -- d1 = the side (0 A, 1 B). A key handler: d0/d1/a0/a1 free, the rest saved here.
+ms_pick:
+        moveq   #1,%d0
+        cmp.l   8(%sp),%d0
+        bne     msp_9                   | press only
+        lea     -24(%sp),%sp
+        movem.l %d2-%d5/%a2-%a3,(%sp)
+        move.l  %d1,%d5                 | the side
+        move.l  28(%sp),%d0             | the code: the scene
+        and.l   #15,%d0
+        move.l  %d0,%a3
+        moveq   #0,%d4                  | t
+msp_1:  move.l  mw_targets,%d0
+        btst    %d4,%d0
+        beq     msp_8
+        bsr     ms_key                  | d2, d3 = what A and B are now (a PART side: the Part's)
+        lea     mp_sa,%a0
+        lea     mp_sb,%a1
+        move.b  %d2,(%a0,%d4.l)         | both fixed at that (the other side stops following the
+        move.b  %d3,(%a1,%d4.l)         | Part: nothing jumps)
+        tst.l   %d5
+        beq     msp_2
+        move.l  %a1,%a0
+msp_2:  move.l  %a3,%d0
+        move.b  %d0,(%a0,%d4.l)         | this side: the scene
+        lea     mp_wkey,%a0             | rebuilt on the next frame
+        move.l  %d4,%d0
+        lsl.l   #2,%d0
+        moveq   #-1,%d1
+        move.l  %d1,(%a0,%d0.l)
+msp_8:  addq.l  #1,%d4
+        moveq   #8,%d0
+        cmp.l   %d0,%d4
+        bne     msp_1
+        bsr     ms_own
+        movem.l (%sp),%d2-%d5/%a2-%a3
+        lea     24(%sp),%sp
+        bra     mw_draw
+msp_9:  rts
+
+| mrp_sv1 / mrp_sv2 -- detours on the entries of 0x400940ac / 0x40096c54 (the file browser's
+| preview: the track @4 gets another machine type, its working copy is stashed and blanked): the
+| track suspended (one stash per function, so one track each). mrp_rs1 / mrp_rs2 -- on the entries
+| of 0x40093e9c / 0x40096ab0, which put it back (and run, as no-ops, when nothing is stashed): no
+| track suspended. Each replays its function's `lea -n(%sp),%sp ; movem.l ...,(%sp)` (8 bytes, no
+| branch lands inside) and goes on. At a function's entry d0 and d1 are free (C calls).
+mrp_sv1:
+        move.l  4(%sp),%d0
+        bsr     ms_bit
+        move.l  %d1,mp_susp1
+        lea     -20(%sp),%sp
+        movem.l %d2-%d6,(%sp)
+        jmp     SV1_BACK
+mrp_sv2:
+        move.l  4(%sp),%d0
+        bsr     ms_bit
+        move.l  %d1,mp_susp2
+        lea     -24(%sp),%sp
+        movem.l %d2-%d6/%a2,(%sp)
+        jmp     SV2_BACK
+mrp_rs1:
+        clr.l   mp_susp1
+        lea     -16(%sp),%sp
+        movem.l %d2-%d4/%a2,(%sp)
+        jmp     RS1_BACK
+mrp_rs2:
+        clr.l   mp_susp2
+        lea     -16(%sp),%sp
+        movem.l %d2-%d4/%a2,(%sp)
+        jmp     RS2_BACK
+| ms_bit -- d1 = 1 << d0 for a track 0..7, else 0. Clobbers d0.
+ms_bit:
+        moveq   #0,%d1
+        cmp.l   #7,%d0
+        bhi     msb_9
+        moveq   #1,%d1
+        lsl.l   %d0,%d1
+msb_9:  rts
+
 | ---------------------------------------------------------------- the keys
 | morph_up ([TRACK]+[UP], the [TRACK] layer): on press, opens the MORPH window for the held tracks
 | (or closes it, when it is open and [UP] reaches this layer).
@@ -607,8 +964,13 @@ ms_3:   subq.l  #S_TOP-S_ARMED,%d0
         .set    X_LAB,    6
         .set    X_VAL,    112
         .set    X_TRK,    40            | the window tracks, after the title
-        .set    X_SC,     89            | the scene indicator: x 89..111 (stock's 95..117)
-        .set    Y_SC,     45            | y 45..51, in the step row (v1.1: y 3..9)
+        .set    Y_SC,     45            | the position box: y 45..51, in row 2 (v1.1: y 3..9)
+        .set    X_POS,    104           | v1.3: the position box x 104..108 (stock's), after the cells
+        .set    X_CELL,   4             | v1.3: the 16 scene cells, x 4 + 6 s .. + 4
+        .set    Y_CELL,   46            | y 46..50
+        .set    X_P,      100           | "P": both sides the Part's
+        .set    X_STEPR,  92            | v1.3: the step, in the title, right-aligned here
+        .set    GAP,      4             | at least this far from the tracks' end
         .set    TICK,     2             | the soft timer's period: two ticks, ~17 ms
         .set    LONG,     58            | ~1 s of ticks for the long press
 
@@ -711,13 +1073,28 @@ mw_tick:
         bsr     mw_sig                  | d0 = state << 16 | k
         cmp.l   mw_last,%d0
         bne     mw_t8
-        move.l  (%sp)+,%d0
-        bsr     mw_sc                   | d0 = the indicator's position << 16 | scene A << 8 | B
+        move.l  (%sp),%d0
+        bsr     mw_sc                   | d0 = PART flags << 24 | position << 16 | scene A << 8 | B
         cmp.l   mw_last2,%d0
+        bne     mw_t8
+        move.l  (%sp)+,%d0
+        bsr     mw_lk                   | d0 = the scenes where the track has a lock (v1.3)
+        cmp.l   mw_last3,%d0
         bne     mw_draw
         rts
 mw_t8:  addq.l  #4,%sp
         bra     mw_draw
+
+| mw_lk -- d0 = track d0's lock mask (ms_locks). Clobbers d1, a0, a1 (a timer callback's).
+mw_lk:
+        lea     -16(%sp),%sp
+        movem.l %d2-%d4/%a2,(%sp)
+        move.l  %d0,%d4
+        bsr     ms_key
+        bsr     ms_locks
+        movem.l (%sp),%d2-%d4/%a2
+        lea     16(%sp),%sp
+        rts
 
 | mw_sig -- d0 = track d0's state << 16 | k (k < 6400). Clobbers d1, a0, a1.
 mw_sig:
@@ -731,9 +1108,13 @@ mw_sig:
         or.l    %d1,%d0
         rts
 
-| mw_sc -- d0 = track d0's scene indicator: its position (0..4, stock's formula) << 16 | scene A
-| << 8 | scene B (from 0; 0 0 without a bank). Clobbers d1, a0, a1.
+| mw_sc -- d0 = track d0's scenes for the window: bit 24 its side A follows the Part, bit 25 its
+| side B, its position (0..4, stock's formula) << 16, scene A << 8, scene B (from 0: its own, or the
+| Part's on a PART side, of the bank and part the track plays). Clobbers d1, a0, a1.
 mw_sc:
+        lea     -16(%sp),%sp
+        movem.l %d2-%d4/%a2,(%sp)
+        move.l  %d0,%d4
         lea     mp_state,%a0
         mvz.b   (%a0,%d0.l),%d1
         cmp.l   #S_HELDP,%d1
@@ -763,23 +1144,26 @@ msc_1:  moveq   #4,%d1
         cmp.l   %d1,%d0
         ble     msc_2
         move.l  %d1,%d0
-msc_2:  move.l  %d0,%a1                 | the position
-        moveq   #0,%d0
-        move.l  BANK_PTR,%d1
-        beq     msc_9
-        move.l  %d1,%a0
-        mvz.b   PART,%d0
-        and.l   #3,%d0
-        move.l  #PART_STRIDE,%d1
-        muls.l  %d1,%d0
-        add.l   %d0,%a0
-        add.l   #SCENES,%a0
-        mvz.w   (%a0),%d0               | scene A << 8 | scene B
-        and.l   #0x0f0f,%d0             | 16 scenes
-msc_9:  move.l  %a1,%d1
-        swap    %d1
-        clr.w   %d1
-        or.l    %d1,%d0
+msc_2:  move.l  %d0,-(%sp)              | the position
+        bsr     ms_key                  | d2 = scene A, d3 = scene B (v1.3: the track's)
+        move.l  (%sp)+,%d0
+        swap    %d0
+        clr.w   %d0
+        lsl.l   #8,%d2
+        or.l    %d2,%d0
+        or.l    %d3,%d0
+        lea     mp_sa,%a0
+        mvz.b   (%a0,%d4.l),%d1
+        cmp.l   #15,%d1
+        bls     msc_3
+        or.l    #0x01000000,%d0         | side A: the Part's
+msc_3:  lea     mp_sb,%a0
+        mvz.b   (%a0,%d4.l),%d1
+        cmp.l   #15,%d1
+        bls     msc_9
+        or.l    #0x02000000,%d0         | side B: the Part's
+msc_9:  movem.l (%sp),%d2-%d4/%a2
+        lea     16(%sp),%sp
         rts
 
 | mw_first -- d0 = the first window track, a0 = its state byte, a1 = its settings. Clobbers d1.
@@ -815,6 +1199,29 @@ mw_no:                                  | NO, UP: close; nothing starts
         cmp.l   8(%sp),%d0
         beq     mw_close
 mw_k9:  rts
+
+mw_nokey:                               | NO (v1.3): with [SCENE A] or [SCENE B] held, the window's
+        moveq   #1,%d0                  | tracks back to their Part's scenes, the window stays;
+        cmp.l   8(%sp),%d0              | else as mw_no
+        bne     mw_k9
+        tst.l   SCENE_HELD
+        beq     mw_close
+        move.l  %d2,-(%sp)
+        move.l  mw_targets,%d1
+        lea     mp_sa,%a0
+        lea     mp_sb,%a1
+        moveq   #-1,%d2                 | 0xff: PART
+        moveq   #0,%d0
+mnk_1:  btst    %d0,%d1
+        beq     mnk_2
+        move.b  %d2,(%a0,%d0.l)
+        move.b  %d2,(%a1,%d0.l)
+mnk_2:  addq.l  #1,%d0
+        cmp.l   #8,%d0                  | (cmpi: d2 keeps 0xff)
+        bne     mnk_1
+        move.l  (%sp)+,%d2
+        bsr     ms_own
+        bra     mw_draw
 
 mw_down:
         moveq   #1,%d0
@@ -915,10 +1322,11 @@ mw_e_n: addq.l  #4,%a0
 | ---- the paint
 | MORPH  T1                         (the window tracks)
 | ──────────────────────
-| MORPH  T1                 ON      (the window tracks; OFF / ARM / WAIT / ON / STOP / PARK /
-|                                    TOP / RET)
-|  STEP 12/128      [01]-[09]       (CYCLE 128 when not morphing, BACK 2/4 on the way back;
-|                                    the stock scene indicator)
+| MORPH  T1      12/128     ON      (the window tracks; the step (v1.3: here; CYCLE 128 when not
+|                                    morphing, BACK 2/4 on the way back); OFF / ARM / WAIT / ON /
+|                                    STOP / PARK / TOP / RET)
+| #.o..O..o.......  P [>]           (v1.3: the 16 scenes, A filled, B an outline, a dot where the
+|                                    track has a lock; P = the Part's; stock's position box)
 |  STEPS (A)            16          (TRK = the track's length)
 |  x (B)                 8
 |  MODE (C)         SMOOTH          (SMOOTH / HOLD)
@@ -944,6 +1352,13 @@ mw_draw:
         moveq   #Y_TITLE,%d1
         lea     mw_buf,%a0
         bsr     mw_text
+        pea     mw_buf                  | v1.3: where the tracks end, for the step
+        pea     -1
+        pea     FONT
+        jsr     TWIDTH
+        lea     12(%sp),%sp
+        add.l   #X_TRK+GAP,%d0
+        move.l  %d0,mw_trkend
         bsr     mw_first                | d0 = track, a0 = state, a1 = settings
         move.l  %d0,%d6
         move.l  %a1,%a3
@@ -1029,7 +1444,9 @@ mw_d2:  moveq   #X_VAL,%d0
         moveq   #X_VAL,%d0
         moveq   #Y_END,%d1
         bsr     mw_rtext
-| the step, while morphing: STEP k/C; on the way back after STAY: BACK k/R; else CYCLE C
+| the step, in the title (v1.3), right-aligned at X_STEPR: k/C while morphing, BACK k/R on the
+| way back after STAY (else k/R), CYCLE C when not morphing (else C); none if it would touch the
+| tracks (several tracks held and a long cycle)
         move.l  %d6,%d4                 | mp_cycle: d4 = the track, a3, a4 its settings
         bsr     mp_cycle                | d0 = C, d3 = N
         move.l  %d0,%d3                 | d3 = C
@@ -1042,11 +1459,9 @@ mw_d2:  moveq   #X_VAL,%d0
         moveq   #S_RET,%d0
         cmp.l   %d0,%d7
         beq     mw_d3r
-        move.l  %d3,-(%sp)              | not morphing: the cycle the settings make
-        pea     F_CYC
-        pea     mw_buf
-        jsr     SPRINTF
-        lea     12(%sp),%sp
+        moveq   #-1,%d5                 | not morphing: the cycle the settings make
+        lea     F_CYC,%a0
+        lea     F_NUM,%a1
         bra     mw_d5
 mw_d3r: bsr     mp_len                  | d3 = N again
         bsr     mp_tlen                 | d0 = T
@@ -1065,57 +1480,102 @@ mw_d3k: move.l  %d6,%d0
         cmp.l   %d3,%d5                 | C just shrank under k (an encoder): the frame puts
         bcs     mw_d3b                  | k back in range; until then 0
         moveq   #0,%d5
-mw_d3b: move.l  %d3,-(%sp)
-        addq.l  #1,%d5
-        move.l  %d5,-(%sp)              | the step, from 1
-        move.l  %a0,-(%sp)
-        pea     mw_buf
-        jsr     SPRINTF
-        lea     16(%sp),%sp
-mw_d5:  moveq   #X_LAB,%d0
-        moveq   #Y_MORPH,%d1
-        lea     mw_buf,%a0
-        bsr     mw_text
-| the scene indicator, stock's
+mw_d3b: addq.l  #1,%d5                  | the step, from 1
+        lea     F_POS,%a1
+mw_d5:  move.l  %a1,mw_fshort
+        bsr     mw_stepfmt
+        bsr     mw_stepfit
+        bne     mw_d6
+        move.l  mw_fshort,%a0
+        bsr     mw_stepfmt
+        bsr     mw_stepfit
+mw_d6:
+| the scenes (v1.3), row 2: 16 cells x 4 + 6 s, y 46..50: A filled, B an outline, A = B filled with
+| its middle cleared, a scene where the track has a lock a 3 x 3 dot, any other a pixel; P when both
+| sides are the Part's; stock's position box and sprite (0x4003577c's, moved) at x 104..108
         move.l  %d6,%d0
         bsr     mw_sc
         move.l  %d0,mw_last2
-        move.l  %d0,%d5                 | d5 = position << 16 | A << 8 | B
-        moveq   #X_SC,%d0               | scene A's box and number
+        move.l  %d0,%d5                 | d5 = PART flags << 24 | position << 16 | A << 8 | B
+        move.l  %d6,%d0
+        bsr     mw_lk
+        move.l  %d0,mw_last3
+        move.l  %d0,%d7                 | d7 = the lock mask (the state is drawn already)
+        suba.l  %a3,%a3                 | s
+msd_1:  move.l  %a3,%d0
+        mulu.w  #6,%d0
+        addq.l  #X_CELL,%d0
+        move.l  %d0,%a4                 | the cell's left
+        move.l  %d5,%d1
+        lsr.l   #8,%d1
+        and.l   #15,%d1
+        cmp.l   %a3,%d1
+        bne     msd_b
+        bsr     msd_fill                | A
+        move.l  %d5,%d1
+        and.l   #15,%d1
+        cmp.l   %a3,%d1
+        bne     msd_8
+        move.l  %a4,%d0                 | and B: the middle cleared
+        addq.l  #2,%d0
+        moveq   #Y_CELL+2,%d1
+        move.l  %d0,%d2
+        move.l  %d1,%d3
+        moveq   #0,%d4
+        bsr     mw_box
+        bra     msd_8
+msd_b:  move.l  %d5,%d1
+        and.l   #15,%d1
+        cmp.l   %a3,%d1
+        bne     msd_l
+        bsr     msd_fill                | B: an outline
+        moveq   #0,%d4
+        bra     msd_in
+msd_l:  move.l  %a3,%d0
+        btst    %d0,%d7
+        beq     msd_p
+        moveq   #1,%d4                  | a lock: the 3 x 3 dot
+msd_in: move.l  %a4,%d0
+        addq.l  #1,%d0
+        moveq   #Y_CELL+1,%d1
+        move.l  %a4,%d2
+        addq.l  #3,%d2
+        moveq   #Y_CELL+3,%d3
+        bsr     mw_box
+        bra     msd_8
+msd_p:  move.l  %a4,%d0                 | none: a pixel
+        addq.l  #2,%d0
+        moveq   #Y_CELL+2,%d1
+        move.l  %d0,%d2
+        move.l  %d1,%d3
+        moveq   #1,%d4
+        bsr     mw_box
+msd_8:  addq.l  #1,%a3
+        moveq   #16,%d0
+        cmp.l   %a3,%d0
+        bne     msd_1
+        move.l  %d5,%d0                 | P: both sides the Part's
+        and.l   #0x03000000,%d0
+        cmp.l   #0x03000000,%d0
+        bne     msd_9
+        moveq   #X_P,%d0
+        moveq   #Y_MORPH,%d1
+        lea     V_P,%a0
+        bsr     mw_text
+msd_9:  moveq   #X_POS,%d0              | the position
         moveq   #Y_SC,%d1
-        moveq   #X_SC+8,%d2
+        moveq   #X_POS+4,%d2
         moveq   #Y_SC+6,%d3
         moveq   #1,%d4
         bsr     mw_box
-        move.l  %d5,%d2
-        lsr.l   #8,%d2
-        and.l   #15,%d2
-        moveq   #X_SC+1,%d0
-        bsr     mw_scnum
-        moveq   #X_SC+14,%d0            | scene B's
-        moveq   #Y_SC,%d1
-        moveq   #X_SC+22,%d2
-        moveq   #Y_SC+6,%d3
-        moveq   #1,%d4
-        bsr     mw_box
-        move.l  %d5,%d2
-        and.l   #15,%d2
-        moveq   #X_SC+15,%d0
-        bsr     mw_scnum
-        moveq   #X_SC+9,%d0             | the position between them
-        moveq   #Y_SC,%d1
-        moveq   #X_SC+13,%d2
-        moveq   #Y_SC+6,%d3
-        moveq   #1,%d4
-        bsr     mw_box
-        moveq   #X_SC+9,%d0
+        moveq   #X_POS,%d0
         moveq   #Y_SC+2,%d1
-        moveq   #X_SC+13,%d2
+        moveq   #X_POS+4,%d2
         moveq   #Y_SC+4,%d3
         moveq   #0,%d4
         bsr     mw_box
         pea     Y_SC+2
-        pea     X_SC+9
+        pea     X_POS
         move.l  %a5,-(%sp)
         swap    %d5
         and.l   #7,%d5
@@ -1158,22 +1618,53 @@ mw_box:
         lea     24(%sp),%sp
         rts
 
-| mw_scnum -- scene d2 (from 0) as "%02d" from 1, at x = d0, y = Y_SC + 1, inverted: stock's
-| 0x40013904 call. Clobbers d0, d1, a0, a1.
-mw_scnum:
-        move.l  %d2,%d1
-        addq.l  #1,%d1
-        move.l  %d1,-(%sp)
-        pea     SC_FMT
-        pea     SC_W
-        pea     1
-        clr.l   -(%sp)
-        pea     Y_SC+1
-        move.l  %d0,-(%sp)
-        move.l  %a5,-(%sp)
+| msd_fill -- the whole cell at x = a4, y Y_CELL..Y_CELL+4, set. Clobbers d0-d4, a0, a1.
+msd_fill:
+        move.l  %a4,%d0
+        moveq   #Y_CELL,%d1
+        move.l  %a4,%d2
+        addq.l  #4,%d2
+        moveq   #Y_CELL+4,%d3
+        moveq   #1,%d4
+        bra     mw_box
+
+| mw_stepfmt -- the format a0 with d5, d3 (d5 < 0: d3 alone) into mw_buf. Clobbers d0, d1, a0, a1.
+mw_stepfmt:
+        tst.l   %d5
+        bmi     mws_1
+        move.l  %d3,-(%sp)
+        move.l  %d5,-(%sp)
+        move.l  %a0,-(%sp)
+        pea     mw_buf
+        jsr     SPRINTF
+        lea     16(%sp),%sp
+        rts
+mws_1:  move.l  %d3,-(%sp)
+        move.l  %a0,-(%sp)
+        pea     mw_buf
+        jsr     SPRINTF
+        lea     12(%sp),%sp
+        rts
+
+| mw_stepfit -- mw_buf right-aligned at X_STEPR in the title when it clears the tracks (its left
+| end at mw_trkend or more): d0 = 1 drawn, 0 not (and the Z flag). Clobbers d0, d1, a0, a1.
+mw_stepfit:
+        pea     mw_buf
+        pea     -1
         pea     FONT
-        jsr     NUMTEXT
-        lea     36(%sp),%sp
+        jsr     TWIDTH
+        lea     12(%sp),%sp
+        moveq   #X_STEPR,%d1
+        sub.l   %d0,%d1                 | the left end
+        cmp.l   mw_trkend,%d1
+        blt     mwsf_0
+        move.l  %d1,%d0
+        moveq   #Y_TITLE,%d1
+        lea     mw_buf,%a0
+        bsr     mw_text
+        moveq   #1,%d0
+        rts
+mwsf_0: moveq   #0,%d0
         rts
 
 | mw_num -- d0 -> "%d" in mw_buf, a0 = mw_buf. Clobbers d0, d1, a0, a1.
@@ -1468,7 +1959,8 @@ V_HOLD: .asciz  "HOLD"
 V_TON:  .asciz  "ON"
 V_TOFF: .asciz  "OFF"
 F_NUM:  .asciz  "%d"
-F_POS:  .asciz  "STEP %d/%d"
+F_POS:  .asciz  "%d/%d"
+V_P:    .asciz  "P"
 F_CYC:  .asciz  "CYCLE %d"
 F_BACK: .asciz  "BACK %d/%d"
 F_TOAST: .asciz "T%d MORPH %s"
@@ -1479,7 +1971,7 @@ MW_LAYER:
         .long   0, MW_KEYS, MW_ENCS, 0, 0, -1, -1
 MW_KEYS:
         KEYREC  0x31, mw_yes, 0                     | YES:  close, the held tracks start
-        KEYREC  0x32, mw_no, 0                      | NO:   close
+        KEYREC  0x32, mw_nokey, 0                   | NO:   close (SCENE held: the Part's scenes)
         KEYREC  0x33, mw_no, 0                      | UP:   close
         KEYREC  0x20, mw_down, 0                    | DOWN: stop
         .byte   0xff, 0
@@ -1510,6 +2002,9 @@ MW_ENCS:
 | v1.2: version 3, length 72: the same 40 bytes, then mp_ext (8 tracks x RET, CURV, END, pad);
 | written only when one of those is not 0, else version 2 as before (a v1.1 image still reads
 | what a v1.2 one wrote unless the new settings are used). Versions 1, 2 and 3 are read.
+| v1.3: version 4, length 88: version 3's 72 bytes, then side A and side B of the 8 tracks (0..15
+| a scene of its own, 0xff PART); written only when a side is not PART, else as before (a v1.2
+| image reads it unless own scenes are used; a version 4 it refuses, keeps and asks). Version 4 read.
 | STORE's handlers may clobber every register (modules/store/README.md).
         .globl  mrp_st_loadall_post, mrp_st_loadmask_post, mrp_st_newproj, mrp_st_bankw_post
         .globl  mrp_st_pstore_pre, mrp_st_pstore_post, mrp_st_preload_post, mrp_st_answer
@@ -1518,6 +2013,7 @@ MW_ENCS:
         .set    MP_MAGIC, 0x4d525057     | 'MRPW'
         .set    MP_LEN,   40             | versions 1 and 2 (v1, v1.1)
         .set    MP_LEN3,  72             | version 3 (v1.2): + RET, CURV, END, pad of the 8 tracks
+        .set    MP_LEN4,  88             | version 4 (v1.3): + side A, side B of the 8 tracks
         .set    MP_CLIENT,4              | STORE's CLIENT_IDS
         .set    F_COPY,   0x40016388     | (dst path, src path, 0) -> < 0 error (MIDI SCENES)
 
@@ -1558,6 +2054,11 @@ mb_3:   subq.l  #1,%d1
 mb_4:   move.l  (%a0)+,(%a1)+
         subq.l  #1,%d1
         bne     mb_4
+        lea     mp_sa,%a0               | v1.3: bytes 72..87, side A then side B of the 8 tracks
+        moveq   #16,%d1
+mb_5:   move.b  (%a0)+,(%a1)+
+        subq.l  #1,%d1
+        bne     mb_5
         rts
 
 | mp_save -- write morph.work when the payload differs from mp_saved. Clobbers everything.
@@ -1567,7 +2068,7 @@ mp_save:
         bsr     mp_build
         lea     mp_buf,%a0
         lea     mp_saved,%a1
-        moveq   #MP_LEN3/4,%d1
+        moveq   #MP_LEN4/4,%d1
 mps_1:  move.l  (%a0)+,%d0
         cmp.l   (%a1)+,%d0
         bne     mps_2
@@ -1590,7 +2091,16 @@ mps_2:  tst.l   mp_backup
         pea     mp_path
         jsr     F_COPY
         lea     12(%sp),%sp
-mps_3:  moveq   #2,%d0                  | version 2 (v1.1: x to 100, the ARMED byte), 40 bytes,
+mps_3:  moveq   #4,%d0                  | v1.3: a side of its own anywhere: version 4, 88 bytes
+        moveq   #MP_LEN4,%d1
+        lea     mp_buf+MP_LEN3,%a0
+        moveq   #4,%d2
+mps_3v: moveq   #-1,%d3
+        cmp.l   (%a0)+,%d3
+        bne     mps_3c
+        subq.l  #1,%d2
+        bne     mps_3v
+        moveq   #2,%d0                  | version 2 (v1.1: x to 100, the ARMED byte), 40 bytes,
         moveq   #MP_LEN,%d1             | unless a v1.2 setting is used: version 3, 72
         lea     mp_buf+MP_LEN,%a0
         moveq   #8,%d2
@@ -1640,7 +2150,7 @@ mps_3c: move.l  %d0,mp_wver
         bne     mps_8
         lea     mp_buf,%a0              | written: the payload on the card
         lea     mp_saved,%a1
-        moveq   #MP_LEN3/4,%d1
+        moveq   #MP_LEN4/4,%d1
 mps_4:  move.l  (%a0)+,(%a1)+
         subq.l  #1,%d1
         bne     mps_4
@@ -1672,8 +2182,8 @@ mp_load:
         move.l  (%a0),%d0
         cmp.l   #MP_MAGIC,%d0
         bne     mpl_bad
-        move.l  4(%a0),%d0              | version 1 (v1), 2 (v1.1): 40 bytes; 3 (v1.2): 72
-        move.l  %d0,mp_ver
+        move.l  4(%a0),%d0              | version 1 (v1), 2 (v1.1): 40 bytes; 3 (v1.2): 72;
+        move.l  %d0,mp_ver              | 4 (v1.3): 88
         moveq   #MP_LEN,%d1
         subq.l  #1,%d0
         moveq   #1,%d2
@@ -1681,6 +2191,9 @@ mp_load:
         bls     mpl_1
         moveq   #MP_LEN3,%d1
         subq.l  #2,%d0
+        beq     mpl_1
+        moveq   #MP_LEN4,%d1
+        subq.l  #1,%d0
         bne     mpl_bad
 mpl_1:  cmp.l   8(%a0),%d1
         bne     mpl_bad
@@ -1690,6 +2203,11 @@ mpl_1:  cmp.l   8(%a0),%d1
 mpl_2:  clr.l   (%a0)+
         subq.l  #1,%d1
         bne     mpl_2
+        moveq   #4,%d1                  | a payload without v1.3's: every side PART
+        moveq   #-1,%d2
+mpl_3:  move.l  %d2,(%a0)+
+        subq.l  #1,%d1
+        bne     mpl_3
         lea     mp_buf,%a0
         move.l  mp_wlen,%d0
         jsr     store_fread
@@ -1729,6 +2247,11 @@ mpd_1:  move.l  %d0,(%a0)+
 mpd_2:  clr.l   (%a0)+
         subq.l  #1,%d1
         bne     mpd_2
+        moveq   #4,%d1                  | v1.3: every side PART
+        moveq   #-1,%d0
+mpd_3:  move.l  %d0,(%a0)+
+        subq.l  #1,%d1
+        bne     mpd_3
 | mp_apply -- mp_buf (a payload) into mp_set and the states, each value clamped; mp_saved = it.
 | The tracks that morphed are armed: they start from A on the first step after PLAY. The others
 | go to the fader, a track that was not on the fader by way of PARK (held on A until the fader
@@ -1808,10 +2331,26 @@ mpa_13: move.b  %d0,(%a1)+
         clr.b   (%a1)+
         subq.l  #1,%d1
         bne     mpa_11
+        lea     mp_sa,%a1               | v1.3: the sides, a stray value (16..254): PART
+        moveq   #16,%d1
+mpa_14: mvz.b   (%a0)+,%d0
+        cmp.l   #15,%d0
+        bls     mpa_15
+        moveq   #-1,%d0
+mpa_15: move.b  %d0,(%a1)+
+        subq.l  #1,%d1
+        bne     mpa_14
+        lea     mp_wkey,%a0             | every cache rebuilt
+        moveq   #8,%d1
+        moveq   #-1,%d0
+mpa_16: move.l  %d0,(%a0)+
+        subq.l  #1,%d1
+        bne     mpa_16
+        bsr     ms_own                  | (a track that had its own and has none: its Part's back)
         bsr     mp_build                | what is on the card (clamped values: a rewrite if any was)
         lea     mp_buf,%a0
         lea     mp_saved,%a1
-        moveq   #MP_LEN3/4,%d1
+        moveq   #MP_LEN4/4,%d1
 mpa_10: move.l  (%a0)+,(%a1)+
         subq.l  #1,%d1
         bne     mpa_10
@@ -1924,6 +2463,17 @@ mp_set:    .byte 16, 8, 0, 0
 | 2 STAY), pad; all 0 = v1.1
         .balign 4
 mp_ext:    .long 0, 0, 0, 0, 0, 0, 0, 0
+| per track, v1.3: side A and side B, a scene of its own (0..15) or 0xff = the Part's (PART)
+mp_sa:     .byte 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff
+mp_sb:     .byte 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff
+mp_own:    .long 0                          | the tracks with a side of their own (ms_own)
+mp_flush:  .long 0                          | the tracks to write back with their Part's pair once
+mp_susp1:  .long 0                          | the track under the preview (0x400940ac), bit t
+mp_susp2:  .long 0                          | ... (0x40096c54)
+mp_rr:     .long 0                          | the track rebuilt this frame whatever its key
+mp_wkey:   .long -1, -1, -1, -1, -1, -1, -1, -1 | the key each cache was built for
+mp_wc:     .space 512                       | the caches: 64 bytes a track, [A, B] x 32
+mp_wx:     .space 16                        | XVOL's: [A, B] a track
 mp_cyc:    .long 0                          | the frame's scratch: C, L, T of the track at hand
 mp_lup:    .long 0
 mp_ldn:    .long 0
@@ -1933,6 +2483,9 @@ mw_pushed: .long 0                          | the layer is pushed
 mw_targets: .long 0                         | the window's tracks (bits)
 mw_last:   .long -1                         | state << 16 | k the last paint showed
 mw_last2:  .long -1                         | the scene indicator the last paint showed
+mw_last3:  .long -1                         | v1.3: the lock mask the last paint showed
+mw_trkend: .long 0                          | v1.3: the tracks' end in the title, + GAP
+mw_fshort: .long 0                          | v1.3: the step's short format
 mw_go:     .long 0                          | YES: the held tracks start when the window closes
 mp_prime:  .long 0                          | ARMED: the tracks the long press starts and stops
 lp_cand:   .long -1                         | the long press: the track key down, or -1
@@ -1959,7 +2512,8 @@ mp_saved:  .byte 16, 8, 0, 0, 16, 8, 0, 0, 16, 8, 0, 0, 16, 8, 0, 0     | the pa
            .byte 16, 8, 0, 0, 16, 8, 0, 0, 16, 8, 0, 0, 16, 8, 0, 0     | (no file: the defaults)
            .long 0, 0
            .long 0, 0, 0, 0, 0, 0, 0, 0     | (v1.2: SAME LIN LOOP)
-mp_buf:    .space 72
+           .long -1, -1, -1, -1             | (v1.3: every side PART)
+mp_buf:    .space 88
 mp_wver:   .long 2                          | the version and length mp_save writes (mp_load: read)
 mp_wlen:   .long 40
 mp_hdr:    .space 16

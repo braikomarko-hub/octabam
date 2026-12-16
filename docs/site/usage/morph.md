@@ -53,6 +53,14 @@ through STORE.
   the project (SAVE PROJECT stores a copy that RELOAD restores). After
   loading a project or powering on, tracks that were morphing start from
   scene A on the first step after PLAY.
+- Own scenes (added in v1.3): in the window, hold SCENE A and press a trig to
+  give the window's tracks that scene as their scene A, or SCENE B and a trig
+  for scene B. Those tracks then use their own pair all the time, with MORPH
+  and with the crossfader, while the other tracks keep the Part's scenes.
+  Hold SCENE A or SCENE B and press NO to follow the Part's scenes again.
+  With the window closed, SCENE + trig selects the Part's scenes as usual.
+  Own scenes cover the playback, AMP, LFO and FX page locks and XVOL, not STRT,
+  LEN and RATE.
 - MIDI tracks continue to follow the crossfader. Discrete (select) parameters
   switch at the midpoint of the morph, just as they do with the crossfader.
 
@@ -72,14 +80,16 @@ through STORE.
 | E | CURV: LIN, HAND, RISE, BOTH |
 | F | END: LOOP, ONCE, STAY |
 | DOWN (in the window) | stop, same as TRACK + DOWN |
+| SCENE A / SCENE B + trig (in the window) | that scene becomes the tracks' own scene A / B |
+| SCENE A or B + NO (in the window) | the tracks follow the Part's scenes again |
 
-The title row shows the selected tracks and, on the right, the current state:
-ARM (in the window), WAIT (starting on the next step), ON, STOP (finishing on
-A), PARK, TOP (held on B), or RET (returning to A). The row below shows the
-cycle length (`CYCLE 128`), the current step while running (`STEP 12/128`) or
-returning after STAY (`BACK 2/4`), and on the right the two scenes with the
-morph's position between them, matching the crossfader indicator in the main
-page footer.
+The title row shows the selected tracks, the cycle length (`CYCLE 128`), the
+current step while running (`12/128`) or returning after STAY (`BACK 2/4`),
+and on the right the current state: ARM (in the window), WAIT (starting on the
+next step), ON, STOP (finishing on A), PARK, TOP (held on B), or RET (returning
+to A). The row below shows the track's 16 scenes: scene A filled, scene B an
+outline, a dot where the track has locks; P when it follows the Part's scenes;
+then the morph's position, as in the main page footer.
 
 ![MORPH window](../../img/morph/window.png)
 

@@ -15,6 +15,10 @@ again stops it on A; the same with the MIXER open. PNGs of the window go to out/
 (MORPH_SHOTS=<dir> elsewhere).
 v1.2 (22 Nov 2026): T3 with END STAY, RET STEP, CURV HAND rises to B and stays there, the long
 press brings it back to A; PNGs of the eight-row window (9_window_v12, 10_window_top).
+v1.3 (16 Dec 2026): own scenes on T5: stock's working copy is checked to be the Part's pair as MORPH
+builds it, then SCENE A / SCENE B + a trig in the window give T5 scenes of its own (the Part's pair
+untouched), the window closed SCENE + a trig is stock's again, SCENE A + NO brings T5 back to its
+Part's pair byte for byte; PNGs 11..13.
 What it cannot see: the toast text, the unit's real frame rate (the port's frame is its model)."""
 import argparse, os, struct, sys
 from pathlib import Path
@@ -140,6 +144,59 @@ def main():
         p.run(int(step_s * 3000))
         check('v1.2 STAY: the long press brings T3 back to A', xf(2) == 127, 'xf %s' % xf(2))
         check('v1.2: T2 untouched meanwhile (parked on A)', xf(1) == 127, 'xf %s' % xf(1))
+        # ---- v1.3: own scenes on T5 ([SCENE A] / [SCENE B] held + a trig in the window)
+        WCOPY, WXVOL, BANKS, BSTR = 0x80000ed4, 0x800010d4, 0x400e21e0, 0x9b340
+        t = 4
+        bk, pt = p.peek(0x8000182a + t, 1)[0], p.peek(0x80001832 + t, 1)[0]
+        cb, cp = p.peek(0x80000002, 1)[0], p.peek(0x80000003, 1)[0]
+        print('  T5 plays bank %d part %d (0xff: none yet), current bank %d part %d' % (bk, pt, cb, cp), flush=True)
+        if bk == 0xff: bk, pt = cb, cp
+        pb_ = BANKS + bk * BSTR + pt * 0x18b2
+        check('v1.3: the bank blob is BANKS + current bank x 0x9b340', p.long(0x46c82456) == BANKS + cb * BSTR,
+              'blob %#x' % p.long(0x46c82456))
+        def pair(): return tuple(p.peek(pb_ + 0x8ed90, 2))
+        def want(a, b_, tr=t):
+            ba, bb = p.peek(pb_ + 0x8f3e2 + a * 0x100 + tr * 0x20, 32), p.peek(pb_ + 0x8f3e2 + b_ * 0x100 + tr * 0x20, 32)
+            return bytes(v for i in range(32) for v in (ba[i], bb[i]))
+        def want_x(a, b_, tr=t):
+            return bytes((p.peek(pb_ + 0x903e2 + a * 10 + tr, 1)[0], p.peek(pb_ + 0x903e2 + b_ * 10 + tr, 1)[0]))
+        def wc(tr=t): return bytes(p.peek(WCOPY + 0x40 * tr, 64))
+        def wx(tr=t): return bytes(p.peek(WXVOL + 2 * tr, 2))
+        pa, pb = pair()
+        stock_wc, stock_wx, t1_wc = wc(), wx(), wc(0)
+        check("v1.3: stock's working copy of T5 is its Part's pair as MORPH builds it",
+              stock_wc == want(pa, pb) and stock_wx == want_x(pa, pb), 'scenes %d %d' % (pa + 1, pb + 1))
+        p.key('t5', True); p.run(60); p.press('up', settle=120); p.key('t5', False); p.run(200)
+        shot('11_v13_window_part')
+        sa = (pa + 3) % 16
+        sb = (pb + 5) % 16 if (pb + 5) % 16 != sa else (pb + 6) % 16
+        p.key('scene_a', True); p.run(300); p.press('trig%d' % (sa + 1), settle=200)
+        p.key('scene_a', False); p.run(300)
+        check('v1.3: SCENE A + TRIG in the window leaves the Part alone', pair() == (pa, pb), str(pair()))
+        check("v1.3: T5's working copy is its scene %d and the Part's %d" % (sa + 1, pb + 1),
+              wc() == want(sa, pb) and wx() == want_x(sa, pb))
+        check("v1.3: T1's is its Part's still", wc(0) == t1_wc)
+        p.key('scene_b', True); p.run(300); p.press('trig%d' % (sb + 1), settle=200)
+        p.key('scene_b', False); p.run(300)
+        check("v1.3: SCENE B + TRIG: T5's B is scene %d" % (sb + 1), wc() == want(sa, sb) and wx() == want_x(sa, sb)
+              and pair() == (pa, pb))
+        shot('12_v13_window_own')
+        p.press('no', settle=200)
+        p.run(2000)
+        check('v1.3: closed, T5 keeps its scenes (the crossfader moves it between them)',
+              wc() == want(sa, sb) and xf(4) is not None, 'xf %s' % xf(4))
+        p.key('scene_a', True); p.run(300); p.press('trig%d' % (sa + 1), settle=200)
+        p.key('scene_a', False); p.run(300)
+        check('v1.3: the window closed, SCENE A + TRIG is the Part\'s again (stock)', pair() == (sa, pb), str(pair()))
+        p.key('scene_a', True); p.run(300); p.press('trig%d' % (pa + 1), settle=200)
+        p.key('scene_a', False); p.run(600)
+        check('v1.3: and T5 did not follow it', pair() == (pa, pb) and wc() == want(sa, sb))
+        p.key('t5', True); p.run(60); p.press('up', settle=120); p.key('t5', False); p.run(200)
+        p.key('scene_a', True); p.run(300); p.press('no', settle=200); p.key('scene_a', False); p.run(600)
+        shot('13_v13_back_to_part')
+        check("v1.3: SCENE A + NO: T5 back to its Part's pair, byte for byte as stock had it",
+              wc() == stock_wc and wx() == stock_wx)
+        p.press('no', settle=200); p.run(300)
         p.press('mixer', settle=300)
         p.key('t2', True); p.run(2000); shot('8_mixer_long_press'); p.key('t2', False)
         p.run(int(step_s * 1500))

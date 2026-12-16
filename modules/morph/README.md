@@ -20,6 +20,13 @@ the track key ~1 s, or press [TRACK] + [DOWN], then back to A over RET). Made fo
 rise, let it climb while you prepare the rest, then let it fall back as if by hand. All three at
 their first value (SAME, LIN, LOOP) are v1.1 exactly.
 
+**v1.3** adds **own scenes**: each track can use two scenes of its own instead of the Part's
+pair. In the window, hold **SCENE A** and press a trig: that scene is the window track's scene A;
+**SCENE B** and a trig: its scene B. The track then uses them always, with MORPH and with the
+crossfader, while the other tracks keep the Part's pair. **SCENE A** (or **B**) held and **NO**:
+the track follows the Part's scenes again. With the window closed, SCENE + a trig is the stock
+scene selection, as always. Row 2 of the window shows the 16 scenes of the track.
+
 Author: MaMarko (Marko Brajković, [braikomarko-hub](https://github.com/braikomarko-hub)): the idea,
 the listening and the tests on the unit. **The code was written by Claude (Anthropic)**: engine,
 window, saving, integration and gates.
@@ -52,10 +59,11 @@ step after its own start (not from the bar), each with its own settings.
 The window (hold several track keys and it is for all of them):
 
 ```
- MORPH  T1                 ARM      the window's tracks; ARM (in the window) / WAIT (next step) / ON
-                                    / STOP (finishing) / PARK / TOP (held on B) / RET (on the way back)
-  CYCLE 128           01▸09         STEP 12/128 while morphing, BACK 2/4 on the way back after STAY;
-                                    the scenes, as on the main page
+ MORPH  T1   CYCLE 128     ARM      the window's tracks; the step: CYCLE 128 (the cycle), 12/128 while
+                                    morphing, BACK 2/4 on the way back after STAY; the state: ARM (in
+                                    the window) / WAIT (next step) / ON / STOP (finishing) / PARK / TOP
+                                    (held on B) / RET (on the way back)
+ #..o.....O.......   P ▸            the 16 scenes (below); P: both sides follow the Part; the position
   STEPS (A)                 16      encoder A: TRK (the track's length), 1..64
   x (B)                      8      encoder B: 1..100
   MODE (C)              SMOOTH      encoder C: SMOOTH / HOLD (TRIG HOLD)
@@ -64,12 +72,13 @@ The window (hold several track keys and it is for all of them):
   END (F)                 LOOP      encoder F: LOOP ONCE STAY
 ```
 
-The right of the second row is the scene indicator of the main page's footer, drawn by the same
-firmware calls: scene A, the position between them, scene B (v1.1 drew it at the bottom; v1.2
-needs the rows: eight rows 7 pixels apart inside v1.1's y 3..58, no rule under the title, the state
-at the title's right, the indicator beside the step). Its position
-is the window track's own: where its morph is while it morphs, A while it is parked, else the
-crossfader's.
+The second row is the track's 16 scenes, one cell each: scene A filled, scene B an outline (both
+the same scene: filled with its middle cleared), a scene where the track has a lock a small dot,
+any other scene a pixel. **P** at its right: both sides follow the Part. Then the position box of
+the main page's footer, drawn by the same firmware calls: the window track's own position, where
+its morph is while it morphs, A while it is parked, else the crossfader's. The step sits in the
+title, right-aligned before the state; when several held tracks leave it no room it is shortened
+(`128` for `CYCLE 128`) or left out.
 
 | in the window | what happens |
 |---|---|
@@ -78,6 +87,9 @@ crossfader's.
 | YES | close; the tracks start on the next step |
 | NO, UP | close; nothing starts |
 | DOWN | stop, as [TRACK] + [DOWN] |
+| [SCENE A] held + [TRIG n] | scene n is side A of every window track; a side B that followed the Part keeps the Part's scene B of that moment |
+| [SCENE B] held + [TRIG n] | scene n is side B (side A likewise fixed) |
+| [SCENE A] or [SCENE B] held + NO | both sides follow the Part again; the window stays open |
 
 | setting (per track) | values | default |
 |---|---|---|
@@ -87,6 +99,7 @@ crossfader's.
 | RET | the way back B → A: SAME (as long as the way up, v1.1), 1/2, 1/4, 1/8, 1/16 of the way up, BAR (16 steps), BEAT (4), STEP (1), CUT (none) | SAME |
 | CURV | LIN; HAND: the way back fast at first, soft at the end; RISE: the way up slow at first, fast at the end; BOTH | LIN |
 | END | LOOP: again and again; ONCE: one cycle, then parked on A; STAY: up to B and held there (TOP), back over RET when asked | LOOP |
+| scene A, scene B | PART (the Part's scene A / B, whatever it is) or a scene 1..16 of the track's own | PART |
 
 The way up is always half of STEPS × x (64 steps at 16 × 8); RET sets only the way back, so a
 shorter RET makes the cycle shorter: 16 × 8 with RET 1/4 is 64 up + 16 back = 80 steps. When the
@@ -104,7 +117,7 @@ SCENES keeps `scenes.work`. MORPH is a client of STORE (`modules/store`), which 
   file is written until something changes.
 - At a project load (and at power-up) the tracks that were morphing are armed: they start from A
   on the first step after PLAY. A track that was stopping or parked is parked on A.
-- A `morph.work` that is not version 1, 2 or 3 or fails its CRC is never written over: STORE lists it
+- A `morph.work` that is not version 1, 2, 3 or 4 or fails its CRC is never written over: STORE lists it
   (MORPH SETTINGS NOT LOADED) and offers to keep it, start fresh, or back it up to `morph.bak`
   first.
 - File: `MRPW`, version 2 (v1.1; v1 wrote version 1), payload length 40, CRC-32 of the payload;
@@ -112,6 +125,9 @@ SCENES keeps `scenes.work`. MORPH is a client of STORE (`modules/store`), which 
   morph (bit t), one byte of the armed tracks (0 in version 1), six zero bytes. A version 1 file
   loads with nothing armed and its 41.625 (x byte 17) as x 42. v1 firmware refuses a version 2
   file (and never writes over it).
+- v1.3: version 4, payload length 88: version 3's 72 bytes, then side A and side B of the eight
+  tracks (0..15 a scene, 0xff PART). Written only when a side is not PART; otherwise the file is
+  version 3 or 2 as before (v1.2 refuses version 4, keeps the file and asks).
 - v1.2: version 3, payload length 72: the same 40 bytes, then the eight tracks' RET, CURV, END
   and a pad byte. It is written only when one of those is not at its first value; otherwise the
   file is version 2, as v1.1 writes it, so going back to a v1.1 image keeps the project unless
@@ -178,6 +194,28 @@ SCENES keeps `scenes.work`. MORPH is a client of STORE (`modules/store`), which 
   `"00"` `0x400b4382`, inverted); `0x4003577c` sets the box x 104..108, y 0..6, clears y 2..4 and
   draws the 5 × 3 sprite `0x400bcd7c[4 - ((xf + 16) >> 5)]` (0..4) at (104, 2). The window makes
   the same calls 6 to the left and 3 up; on the port its pixels equal the footer's.
+- **Own scenes.** The scene morph reads, per track, a working copy of the two scenes' values:
+  `0x80000ed4 + 0x40·t`, 32 pairs [A, B], and XVOL's pair at `0x800010d4 + 2·t`. Stock fills them
+  from the Part's pair when a Part loads (`0x4000943c`), a pattern changes (`0x40002282`), a scene is
+  picked (`0x40002df4`), a scene is edited, and in the frame's own per-track loop (`0x4000c24a`);
+  none of these runs between `0x4000cc62` and the morph's reads. For a track with a scene of its
+  own MORPH writes both every frame at `0x4000cc62`, from a cache: the two scenes' blocks
+  (bank `0x400e21e0 + 0x9b340·bank`, `+ 0x18b2·part`, `+ 0x8f3e2 + 0x100·scene + 0x20·t`, 32
+  bytes) interleaved as stock's refill makes them, and XVOL (`+ 0x903e2 + 10·scene + t`). The bank
+  and part are the track's own (`0x8000182a + t`, `0x80001832 + t`; `0xff`, a track that has not
+  played yet: the current bank `0x80000002` and part `0x80000003`). The cache is rebuilt when the
+  bank, part or scenes change, and one track a frame anyway, so an edit, a paste or a Kit load shows
+  within eight frames. With no track of its own this costs two instructions a frame; each track of
+  its own about a hundred. When a track goes back to the Part's pair MORPH writes that pair once.
+- **SCENE + TRIG.** While SCENE A or SCENE B is held, stock pushes a key layer over every window
+  (`0x4004348c`, `0x460d169c` = 1 or 2) with the 16 trigs: SCENE A's records `0x400bac7c + 0x1a·n`
+  (`0x40052a18`, the Part's scene A = the trig), SCENE B's `0x400bafea + 0x1a·n` (`0x40052944`).
+  Their press fields point at MORPH, which calls stock's handler unless its window is open. NO is
+  not in that layer, so it reaches the window.
+- **The file browser's preview** gives a track another machine type for a moment and blanks its
+  working copy (`0x400940ac` / `0x40096c54`, put back by `0x40093e9c` / `0x40096ab0`). Detours on
+  the four entries (`lea -n(%sp),%sp ; movem.l`, eight bytes, replayed) make MORPH leave that track
+  alone meanwhile.
 - (port,) **The long press** is TRACK MENU's (measured on the owner's MKI, 24 Oct):
   the PRESS field of T1..T8 in the MKI key table `0x400bfc10` and the MKII one `0x400c01f4`
   (stock `0x40040250`) points at `lp_tpress`, which calls stock first, then counts ~1 s with a soft
@@ -189,6 +227,12 @@ SCENES keeps `scenes.work`. MORPH is a client of STORE (`modules/store`), which 
 
 - **MIDI tracks follow the crossfader, not MORPH**: MIDI SCENES morphs them from the crossfader
   position. SCENES P2 reads the weights after the stock morph and follows MORPH.
+- **Own scenes** reach what the scene morph moves: the locks of the playback, AMP, LFO and FX
+  pages and XVOL. Not STRT, LEN and RATE, which stock sends separately when the crossfader moves,
+  from the Part's pair; not SCENES P2's page-2 locks, which it reads from the Part's pair; not MIDI
+  tracks. A scene muted with FUNCTION + SCENE is muted for every track.
+- While SCENE is held in the window, the encoders edit the held scene's locks on the page under
+  the window, as stock's scene layer does over any window.
 - Select parameters (MODE, WAVE…) jump at the middle of the morph, as with the crossfader.
 - [TRACK] + [UP]/[DOWN] replace what UP/DOWN did while a track key is held (stock: the layer below,
   e.g. a list's cursor).
