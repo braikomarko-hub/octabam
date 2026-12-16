@@ -170,6 +170,15 @@ def main():
         shot('11_v13_window_part')
         sa = (pa + 3) % 16
         sb = (pb + 5) % 16 if (pb + 5) % 16 != sa else (pb + 6) % 16
+        sl = next(x for x in range(16) if x not in (pa, pb, sa, sb))
+        # the project's scenes may hold no locks for T5: give its own scenes values (and scene sl a
+        # lock, for the window's dot), so every compare below can fail
+        for sc, v0 in ((sa, 0x10), (sb, 0x40), (sl, 0x70)):
+            p.poke(pb_ + 0x8f3e2 + sc * 0x100 + t * 0x20, bytes(((v0 + i) & 0x7f) if (i < 12 or sc != sl) else 0xff
+                                                                for i in range(32)))
+            p.poke(pb_ + 0x903e2 + sc * 10 + t, bytes([v0 + 5]))
+        check('v1.3: the own scenes differ from the Part pair (the compares can fail)',
+              want(sa, pb) != stock_wc and want(sa, sb) != want(sa, pb))
         p.key('scene_a', True); p.run(300); p.press('trig%d' % (sa + 1), settle=200)
         p.key('scene_a', False); p.run(300)
         check('v1.3: SCENE A + TRIG in the window leaves the Part alone', pair() == (pa, pb), str(pair()))
@@ -197,6 +206,24 @@ def main():
         check("v1.3: SCENE A + NO: T5 back to its Part's pair, byte for byte as stock had it",
               wc() == stock_wc and wx() == stock_wx)
         p.press('no', settle=200); p.run(300)
+        # a track's own bank and part bytes (0x8000182a / 0x80001832; 0xff on a stock unit unless a
+        # module such as TRACK PATTERNS sets them): T1 told it plays part 2 of the bank
+        p.poke(0x8000182a, bytes([cb])); p.poke(0x80001832, bytes([(cp + 1) & 3]))
+        pb1 = BANKS + cb * BSTR + ((cp + 1) & 3) * 0x18b2
+        pa1, pb1s = (lambda v: (v[0] & 15, v[1] & 15))(p.peek(pb1 + 0x8ed90, 2))
+        s1 = next(x for x in range(16) if x not in (pa1, pb1s))
+        p.poke(pb1 + 0x8f3e2 + s1 * 0x100, bytes((0x20 + i) & 0x7f for i in range(32)))
+        def want1(a, b_):
+            ba, bb = p.peek(pb1 + 0x8f3e2 + a * 0x100, 32), p.peek(pb1 + 0x8f3e2 + b_ * 0x100, 32)
+            return bytes(v for i in range(32) for v in (ba[i], bb[i]))
+        p.key('t1', True); p.run(60); p.press('up', settle=120); p.key('t1', False); p.run(200)
+        p.key('scene_a', True); p.run(300); p.press('trig%d' % (s1 + 1), settle=200)
+        p.key('scene_a', False); p.run(300)
+        check("v1.3: T1 on its own part: scene %d and that part's B" % (s1 + 1), wc(0) == want1(s1, pb1s))
+        p.key('scene_b', True); p.run(300); p.press('no', settle=200); p.key('scene_b', False); p.run(600)
+        check("v1.3: SCENE B + NO: T1 back to its part's pair", wc(0) == want1(pa1, pb1s))
+        p.press('no', settle=200); p.run(300)
+        p.poke(0x8000182a, b'\xff'); p.poke(0x80001832, b'\xff')
         p.press('mixer', settle=300)
         p.key('t2', True); p.run(2000); shot('8_mixer_long_press'); p.key('t2', False)
         p.run(int(step_s * 1500))

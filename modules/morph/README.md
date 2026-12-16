@@ -232,7 +232,10 @@ SCENES keeps `scenes.work`. MORPH is a client of STORE (`modules/store`), which 
   from the Part's pair; not SCENES P2's page-2 locks, which it reads from the Part's pair; not MIDI
   tracks. A scene muted with FUNCTION + SCENE is muted for every track.
 - While SCENE is held in the window, the encoders edit the held scene's locks on the page under
-  the window, as stock's scene layer does over any window.
+  the window, as stock's scene layer does over any window, and the trig LEDs still show the Part's
+  scenes; the window's row 2 shows the track's.
+- A track has one pair for all its Parts: its own scenes are scene numbers, read from whichever
+  Part it plays.
 - Select parameters (MODE, WAVE…) jump at the middle of the morph, as with the crossfader.
 - [TRACK] + [UP]/[DOWN] replace what UP/DOWN did while a track key is held (stock: the layer below,
   e.g. a list's cursor).

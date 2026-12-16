@@ -18,8 +18,10 @@
 | (part load 0x4000943c, pattern 0x40002282, a scene picked 0x40002df4, the editor, the frame's
 | own 0x4000c24a): all outside 0x4000cc62..0x4000ce60, so the rewrite always wins. The file
 | browser's preview (0x400940ac / 0x40096c54 stash a track's working copy and blank it; 0x40093e9c
-| / 0x40096ab0 put it back) suspends that track (four entry detours). Nothing runs when no track has
-| a scene of its own. morph.work version 4 (88 bytes) only then.
+| / 0x40096ab0 put it back) suspends that track (four entry detours) until stock's stash flag
+| (0x400d7c44 / 0x400d7c48) says the stash is copied back. Nothing runs when no track has a scene
+| of its own. morph.work version 4 (88 bytes) only then. Measured under the port: the per-track
+| bank and part bytes are 0xff on a stock unit (the current bank and part are used then).
 |
 | v1.2 (22 Nov 2026, the owner's ask: risers that come back "as if by hand"): three settings more
 | per track on the window's encoders D, E, F (mp_ext), all 0 = v1.1 exactly:
@@ -143,6 +145,9 @@
         .set    SV2_BACK, 0x40096c5c
         .set    RS1_BACK, 0x40093ea4
         .set    RS2_BACK, 0x40096ab8
+        .set    STASH1,   0x400d7c44     | stock's stash flags: >= 0 while a track is stashed, -1 when put back
+        .set    STASH2,   0x400d7c48
+        .set    GRACE,    64             | frames (~23 ms) a suspension waits for its stash flag
 
 | ---------------------------------------------------------------- the frame hook
 | Detour 0x4000cc62 (jmp + 4 bytes of nop): replays `move.l #96,%macsr ; lea 12(%sp),%sp`.
@@ -152,7 +157,7 @@ morph_frame:
 mf_body:                                | (the source simulator enters here: it has no MACSR)
         lea     -48(%sp),%sp
         movem.l %d0-%d6/%a0-%a4,(%sp)
-        bsr     ms_frame                | v1.3: the own scenes (two instructions when none)
+        bsr     ms_frame                | v1.3: the own scenes (a handful of instructions when none)
 | ---- the sequencer's clock, every frame (cheap), so the step word is never stale:
 |      d5 = the steps since the last frame (0 or 1, a jump counts one), mp_fsince = the frames
 |      since the last step (frozen while stopped)
@@ -488,6 +493,12 @@ ms_frame:
         move.l  mp_own,%d6
         or.l    mp_flush,%d6
         beq     msf_9                   | no track of its own: nothing
+        lea     mp_susp1,%a0            | the preview: released only once stock's stash flag says
+        move.l  #STASH1,%a1             | the track is back (review, 16 Dec: the put-back copies
+        bsr     ms_wake                 | the stash late in its body)
+        lea     mp_susp2,%a0
+        move.l  #STASH2,%a1
+        bsr     ms_wake
         move.l  mp_susp1,%d0
         or.l    mp_susp2,%d0
         not.l   %d0
@@ -536,6 +547,30 @@ msf_8:  addq.l  #1,%d4
         and.l   mp_flush,%d0
         move.l  %d0,mp_flush
 msf_9:  rts
+
+| ms_wake -- one preview function's suspension: a0 = its block {mask, put back asked, frames},
+| a1 = stock's stash flag (0x400d7c44 / 0x400d7c48: >= 0 while a stash is held, -1 after the
+| put-back has copied it back). Held stash: suspended. No stash and the put-back asked: released.
+| No stash and nothing asked: the stash function is still on its way (the flag is its last write),
+| or it stashed nothing (0x40096c54 returns early for T8 with 0x80000034 set): released after
+| GRACE frames. Clobbers d0.
+ms_wake:
+        tst.l   (%a0)
+        beq     msw_9
+        tst.l   (%a1)
+        bmi     msw_1
+        clr.l   8(%a0)                  | a stash is held: suspended, however long
+        rts
+msw_1:  tst.l   4(%a0)
+        bne     msw_r
+        addq.l  #1,8(%a0)
+        moveq   #GRACE,%d0
+        cmp.l   8(%a0),%d0
+        bcc     msw_9
+msw_r:  clr.l   (%a0)
+        clr.l   4(%a0)
+        clr.l   8(%a0)
+msw_9:  rts
 
 | ms_key -- track d4: d0 = its key, bank << 24 | part << 16 | A << 8 | B; a2 = the Part it plays
 | (bank 0x8000182a[t], part 0x80001832[t]; a bank of 0xff: the current bank 0x80000002 and part
@@ -759,12 +794,14 @@ msp_9:  rts
 | mrp_sv1 / mrp_sv2 -- detours on the entries of 0x400940ac / 0x40096c54 (the file browser's
 | preview: the track @4 gets another machine type, its working copy is stashed and blanked): the
 | track suspended (one stash per function, so one track each). mrp_rs1 / mrp_rs2 -- on the entries
-| of 0x40093e9c / 0x40096ab0, which put it back (and run, as no-ops, when nothing is stashed): no
-| track suspended. Each replays its function's `lea -n(%sp),%sp ; movem.l ...,(%sp)` (8 bytes, no
+| of 0x40093e9c / 0x40096ab0, which put it back (and run, as no-ops, when nothing is stashed): the
+| put-back asked; ms_wake releases the track once stock's flag says the copy is done. Each replays its function's `lea -n(%sp),%sp ; movem.l ...,(%sp)` (8 bytes, no
 | branch lands inside) and goes on. At a function's entry d0 and d1 are free (C calls).
 mrp_sv1:
         move.l  4(%sp),%d0
         bsr     ms_bit
+        clr.l   mp_susp1+4              | (no put-back asked, no frames yet)
+        clr.l   mp_susp1+8
         move.l  %d1,mp_susp1
         lea     -20(%sp),%sp
         movem.l %d2-%d6,(%sp)
@@ -772,17 +809,21 @@ mrp_sv1:
 mrp_sv2:
         move.l  4(%sp),%d0
         bsr     ms_bit
+        clr.l   mp_susp2+4
+        clr.l   mp_susp2+8
         move.l  %d1,mp_susp2
         lea     -24(%sp),%sp
         movem.l %d2-%d6/%a2,(%sp)
         jmp     SV2_BACK
 mrp_rs1:
-        clr.l   mp_susp1
+        moveq   #1,%d0                  | the put-back asked: released when its copy is done (ms_wake)
+        move.l  %d0,mp_susp1+4
         lea     -16(%sp),%sp
         movem.l %d2-%d4/%a2,(%sp)
         jmp     RS1_BACK
 mrp_rs2:
-        clr.l   mp_susp2
+        moveq   #1,%d0
+        move.l  %d0,mp_susp2+4
         lea     -16(%sp),%sp
         movem.l %d2-%d4/%a2,(%sp)
         jmp     RS2_BACK
@@ -2468,8 +2509,8 @@ mp_sa:     .byte 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff
 mp_sb:     .byte 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff
 mp_own:    .long 0                          | the tracks with a side of their own (ms_own)
 mp_flush:  .long 0                          | the tracks to write back with their Part's pair once
-mp_susp1:  .long 0                          | the track under the preview (0x400940ac), bit t
-mp_susp2:  .long 0                          | ... (0x40096c54)
+mp_susp1:  .long 0, 0, 0                    | the preview (0x400940ac): the track (bit t), the put-back asked, frames
+mp_susp2:  .long 0, 0, 0                    | ... (0x40096c54)
 mp_rr:     .long 0                          | the track rebuilt this frame whatever its key
 mp_wkey:   .long -1, -1, -1, -1, -1, -1, -1, -1 | the key each cache was built for
 mp_wc:     .space 512                       | the caches: 64 bytes a track, [A, B] x 32
