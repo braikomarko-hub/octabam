@@ -1237,8 +1237,8 @@ producer_usb:
 3:  movel   %a3,%d0
     addl    %d3,%d0
     movel   %d0,prod_px             | MASTER: the current frame, never lagged
-    lea     mu_out,%a0              | MASHUP (OCTASEQ, patches/usb-mashup-out.patch): MAIN as the outputs
-    movel   %a0,prod_src            | have it, CUE as is; its copy of the block's MAIN/CUE pairs, 8 B a frame
+    lea     MAIN_CUE_BASE,%a0
+    movel   %a0,prod_src            | this block's MAIN/CUE pairs, 8 B a frame
     movel   %d7,%d0
     lsll    #4,%d0
     addl    %a3,%d0

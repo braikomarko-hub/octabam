@@ -1139,7 +1139,8 @@ def main():
              "acidtrack": ("FILTER", "SPATIALIZER", "EQUALIZER", "PHASER", "FLANGER", "CHORUS",
                            "PLATE REV", "SPRING REV", "DARK REV", "COMPRESSOR", "LO-FI", "DJ EQ", "COMB FILTER"),
              "mashup": ("SPRING REV",),   # MOCKTRON takes SPRING REV's DSP room
-             "acidmash": ("FILTER", "SPATIALIZER", "EQUALIZER", "PHASER", "FLANGER", "CHORUS",   # MASHUP + MOCKTRON: DELAY the only stock effect
+             "mashbus": ("SPRING REV", "DARK REV"),   # MASHBUS takes SPRING REV's and DARK REV's DSP room
+             "acidmash": ("FILTER", "SPATIALIZER", "EQUALIZER", "PHASER", "FLANGER", "CHORUS",   # MASHBUS: DELAY the only stock effect
                           "PLATE REV", "SPRING REV", "DARK REV", "COMPRESSOR", "LO-FI", "DJ EQ", "COMB FILTER"),
              "acidwave": ("FILTER", "SPATIALIZER", "EQUALIZER", "PHASER", "FLANGER", "CHORUS",   # acidtrack + WAVE CF
                           "PLATE REV", "SPRING REV", "DARK REV", "COMPRESSOR", "LO-FI", "DJ EQ", "COMB FILTER"),   # (ColdFire: no DSP words)

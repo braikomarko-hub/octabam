@@ -1,12 +1,11 @@
 # `acidmash` -- aCiDmAsH
 
-MaMarko's acid rig with Robbie's MASHUP and MOCKTRON on the main outs.
+MaMarko's acid rig with MASHBUS, the master bus: MASHUP on the tracks you choose, then FET76 and VCA160 on MAIN.
 
 - **OCTA303** with **OCTA303 SEAM** (the hybrid voice: filter, FM, VCA and output on the DSP), **DEVILISH** and **DISTORX** (FX1).
 - **MORPH**, **ONEHANDFILL** ([PAGE] alone holds FILL) with **FILLER** (which tracks play FILL, per pattern).
-- **MASHUP** (Robbie): a trig mode in DELAY CONTROL's place (FUNC + UP / DOWN): beat repeats, scrambles, half time, rolls, backspin and flux on the main outs, quantised to the 16ths. Needs **MOCKTRON**.
-- **MOCKTRON** (Robbie): a master stage on the main outs ([MIX] twice): LO CUT, LOW, HIGH, DRIVE, GAIN, SAFETY.
+- **MASHBUS**: Robbie's MASHUP (a trig mode in DELAY CONTROL's place, FUNC + DOWN: beat repeats, scrambles, half time, rolls, backspin and flux, quantised to the 16ths) on the tracks you choose, the others playing on; then FET76 and VCA160 on MAIN, so track 8 plays again. [MIX] twice: the page (YES the other effect, TRACK 1-8 in or out of MASHUP).
 - **ATOMIZER** (FX2, one per group of tracks) and the stock **DELAY**: the only stock effect.
-- **LOAD METER**, **USB** (MAIN out, MIDI), **STEM REC** (MASHUP's frame hook), **FRAME GUARD**, **DELAY REST**, **PART SRAM**.
+- **LOAD METER**, **USB** (MAIN out, MIDI), **STEM REC** (MASHUP's frame hook and gain mirror), **FRAME GUARD**, **DELAY REST**, **PART SRAM**.
 
-MASHUP and MOCKTRON come from github.com/ClaidArremer (octatrack-mashup, octatrack-mocktron, build 38), installed with their own scripts: they patch `modules/usb` and `modules/stems`.
+MASHUP comes from github.com/ClaidArremer (octatrack-mashup, build 38): its patches to USB's transfer to core 0 (`modules/usb/usbaudio_in.s`) and to STEM REC's frame hook (`modules/stems`) stay, so USB audio IN stays OFF. MASHBUS is `modules/mashbus`. MAIN is a frame (0.36 ms) late.

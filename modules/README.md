@@ -9,6 +9,7 @@ A module is one contribution: an effect, a machine, a sequencer or MIDI feature,
 | [**DELAY SERVER**](busdelay/README.md) | [Sam Banks](https://github.com/sambanks) | Multi-mode delay: CLEAN / pitched GRAIN cloud / REVERSE, tape wow. |
 | [**REVERB SERVER**](busverb/README.md) | [Sam Banks](https://github.com/sambanks) | Eight-line FDN reverb: ROOM/PLATE/BIG, shimmer, gate, mid/side width. |
 | [**FX2 LOCK**](fx2-lock/README.md) | [Sam Banks](https://github.com/sambanks) | Locks each track's FX2 effect: the FX2 chooser cannot change it. |
+| [**MASHBUS**](mashbus/README.md) | [MaMarko](https://github.com/braikomarko-hub) | The master bus: MASHUP on the tracks you choose, then FET76 and VCA160 on MAIN; [MIX] twice for its page. |
 | [**MOCKTRON**](mocktron/README.md) | [Robbie](https://github.com/ClaidArremer) | A master stage on MAIN: LOW CUT, LOW and HIGH shelves, DRIVE, GAIN and SAFETY (a soft clipper with a light); [MIX] again from the MIXER for its page. |
 | [**MODE DEFAULTS**](mode-defaults/README.md) | [Sam Banks](https://github.com/sambanks) | Turning a MODE knob resets the knobs around it to that mode's defaults, on FX1 and FX2. |
 | [**RIG HOSTS**](rig-hosts/README.md) | [Sam Banks](https://github.com/sambanks) | A new Part starts wired for the bus: the bus delay on T1's FX2, the bus reverb on T5's, the stock DELAY on T8's and SEND on the rest. |
