@@ -199,6 +199,7 @@ moment it costs real work, and add its line here.
 - [Payload B's frame routine writes `x:$3f7f..$3fbf` every frame](docs/contributing/TRAPS.md#trap-stock-x-scratch) — the guard's base cells were there; read what the stock writes before putting state in X, and read the cells back on a unit.
 - [A published mute marker can coexist with audible DSP noise](docs/contributing/TRAPS.md#trap-void-mute-publisher) — E3's CF marker looked right while VOID leaked; measure MAIN and use the stock post-FX cut for VOID.
 - [A frame hook that holds core B at its frame head can stop the core](docs/contributing/TRAPS.md#trap-frame-head) — DLCOPY's copy between core B's two handshakes with core A; long work on core B goes at the frame's end (`P:$342`); read a stalled DSP with `tools/hw/dlprobe.patch` and `dl_probe.py`.
+- [The port's ESAI records are framed differently on another host](docs/contributing/TRAPS.md#trap-esai-record-framing) — words after MAIN L can belong to the next sample; realign each word by its measured offset before comparing (`verify_mashbus`'s `framing`).
 
 **ColdFire / DRAM side**
 

@@ -2042,3 +2042,20 @@ field (`0x460d5a28 + 16*slot + 8`); the dispatcher then unlinks the slot and doe
 not re-arm it. Call `UNTIMER` from key handlers and other non-callback code only.
 **Gate:** `tools/morph/test_morph.py` (`no_untimer_in_callback`).
 
+
+<a id="trap-esai-record-framing"></a>
+
+### The port's ESAI records are framed differently on another host
+
+**ON SOME HOSTS THE PORT PUTS THE WORDS AFTER MAIN L IN THE NEXT SAMPLE'S RECORD.**
+The same MASHBUS image and fixture passed every check in the cloud. On a Mac,
+the checks that compare MAIN R or the cue with MAIN L or the stems failed by
+thousands, and the stock image showed the same offset there (the cue one sample
+after MAIN). The port builds each `audio start` record from ring words by the
+-9 rule (`tools/emu/ot_emu/dsp.cpp`). Its phase against the DMA depends on
+host timing, so words 3-5 can come from the next sample; the stems stay paired
+with MAIN L. The output audio is the same. Fix: measure each word's
+whole-sample offset against MAIN L on an idle capture and realign before
+comparing. A cue or MAIN late at only some places of the frame still fails. Do
+not compare words of one record across the MAIN L boundary without that.
+**Gate:** `tools/verify/verify_mashbus.py` (`framing`, the stage walk's R offset).

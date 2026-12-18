@@ -170,6 +170,38 @@ def worst(fr, ref):
     return d
 
 
+def framing(fr):
+    """the port builds each sample's ESAI record from ring words by a rule whose phase can differ by host
+    (the -9 rule, tools/emu/ot_emu/dsp.cpp): on some hosts the words after MAIN L come from the next
+    sample, without this module too. Measured on an idle capture: the sample offset, in -1..1, of MAIN R
+    (word 3, against the stems' R) and of the cue (words 4/5, against MAIN) relative to MAIN L (word 2,
+    which the stems are paired with). A whole-sample offset, the same for the whole capture, is all it
+    absorbs: a cue or MAIN late at some places of the frame still fails."""
+    def resid(w, o, ref):
+        idx = range(LAG + 2, len(fr) - 2)
+        r = [ref(i) for i in idx]
+        v = [fr[i + o][w] for i in idx]
+        den = sum(a * a for a in r) or 1
+        k = sum(a * b for a, b in zip(r, v)) / den
+        return max(abs(b - k * a) for a, b in zip(r, v)), k
+    offs = {}
+    offs[3] = min((-1, 0, 1), key=lambda o: resid(3, o, lambda i: sum(stems(fr[i - LAG])[1]))[0])
+    offs[4] = min((-1, 0, 1), key=lambda o: resid(4, o, lambda i: fr[i][2])[0])
+    offs[5] = min((-1, 0, 1), key=lambda o: resid(5, o, lambda i: fr[i + offs[3]][3])[0])
+    return offs
+
+
+def align(fr, offs):
+    """each record with words 3-5 taken from the record their offset names (framing)"""
+    out = []
+    for i in range(1, len(fr) - 1):
+        f = list(fr[i])
+        for w, o in offs.items():
+            f[w] = fr[i + o][w]
+        out.append(tuple(f))
+    return out
+
+
 def part_live(p, sym, fx_sounding):
     T, S = sym["msb_test"], sym["msb_s"]
 
@@ -186,7 +218,7 @@ def part_live(p, sym, fx_sounding):
             fr = p.frames(24)
             peaks = [max(abs(f[8 + 2 * k]) for f in fr) for k in range(8)] if fr else [0]
             if all(peaks) and max(peaks) > 1000:
-                return fr
+                return align(fr, offs) if offs else fr
         check("live: a capture with every stem sounding", False)
         return fr
 
@@ -199,7 +231,12 @@ def part_live(p, sym, fx_sounding):
     gains = [struct.unpack(">i", gs[12 * k + 8:12 * k + 12])[0] for k in range(8)]
     check(f"idle: the tracks' MAIN gains differ ({[hex(g) for g in gains]})",
           gains[1] < gains[0] and gains[3] < gains[0] and gains[1] != gains[3])
+    offs = {}
     fr = scen(0, 0, 0, 0, -1, 0xFF)
+    offs.update(framing(fr))
+    print(f"  [info] the port's ESAI records: MAIN R, cue L, cue R at {offs[3]:+d}, {offs[4]:+d}, {offs[5]:+d} "
+          f"samples against MAIN L (0 on most hosts)")
+    fr = align(fr, offs)
     peaks = [max(abs(f[8 + 2 * k]) for f in fr) for k in range(8)]
     check(f"idle: every stem sounds (peaks {peaks})", all(peaks) and fx_sounding)
     d = worst(fr, lambda sl, sr, f: (sum(sl), sum(sr)))
@@ -361,20 +398,33 @@ def part_stages(fx, sym, tag, fset, vset):
             return L[0] >> 8, R[0] >> 8
 
     bus = lambda c: ((0x7FFFFF * (c[0] << 8)) >> 23, (0x7FFFFF * (c[1] << 8)) >> 23)   # g M on MAIN 0
-    ch, lev, cur, bounds, good, bad, i = Chain(), 0, (0, 0), [], 0, 0, LAG
-    while i < len(out) and bad <= 20:
-        t = copy.deepcopy(ch)
-        if t.step(bus(cur)) == out[i]:
-            ch, i, good = t, i + 1, good + 1
-            continue
-        if lev < len(LEVELS):                                # the block's next level arrived here
-            cur, lev = LEVELS[lev], lev + 1
-            bounds.append(i)
+
+    def walk(out):
+        ch, lev, cur, bounds, good, bad, i = Chain(), 0, (0, 0), [], 0, 0, LAG
+        while i < len(out) and bad <= 20:
             t = copy.deepcopy(ch)
             if t.step(bus(cur)) == out[i]:
                 ch, i, good = t, i + 1, good + 1
                 continue
-        ch, i, bad = t, i + 1, bad + 1
+            if lev < len(LEVELS):                            # the block's next level arrived here
+                cur, lev = LEVELS[lev], lev + 1
+                bounds.append(i)
+                t = copy.deepcopy(ch)
+                if t.step(bus(cur)) == out[i]:
+                    ch, i, good = t, i + 1, good + 1
+                    continue
+            ch, i, bad = t, i + 1, bad + 1
+        return good, bad, lev, bounds
+
+    # MAIN R may sit a sample off MAIN L in the port's records on some hosts (framing): the walk is
+    # taken with R at -1, 0 and +1 and the one that holds is reported
+    tries = []
+    for o in (0, 1, -1):
+        sh = [(out[i][0], out[i + o][1]) for i in range(1, len(out) - 1)]
+        tries.append((walk(sh), o))
+    (good, bad, lev, bounds), o = max(tries, key=lambda t: (t[0][0] - 1000 * t[0][1]))
+    if o:
+        print(f"  [info] stages {tag}: MAIN R at {o:+d} samples against MAIN L in the port's records")
     gaps = [b - a for a, b in zip(bounds, bounds[1:])]
     check(f"stages {tag}: {good} samples equal the models, {bad} not; the levels {gaps} samples apart",
           bad == 0 and lev == len(LEVELS) and good > 40000 and all(g % 16 == 0 for g in gaps))
