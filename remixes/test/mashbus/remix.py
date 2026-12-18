@@ -1,4 +1,4 @@
-"""mashbus: MASHBUS (the master bus: MASHUP on chosen tracks, FET76, VCA160) with USB and STEM REC, for its gate."""
+"""mashbus: MASHBUS (the master bus: MASHUP on chosen tracks, then MOCKTRON) with USB and STEM REC, for its gate."""
 
 from remix.schema import Evidence, Level, Remix, Pin
 from remix import stock
@@ -6,7 +6,7 @@ from remix import stock
 REMIX = Remix(
     name="mashbus",
     family="test", evidence=(Evidence(Level.EMULATOR),),
-    doc="MASHBUS, the master bus on payload A: MASHUP on the tracks you choose, FET76 and VCA160 on MAIN, "
+    doc="MASHBUS, the master bus on payload A: MASHUP on the tracks you choose, then MOCKTRON on MAIN, "
         "SPRING REV and DARK REV off the effect lists to make room.",
     modules=("FRAME GUARD", "USB", "MEMORY", "STEM REC", "MASHBUS",
              *(e for e in stock.EFFECTS if e not in ("SPRING REV", "DARK REV"))),

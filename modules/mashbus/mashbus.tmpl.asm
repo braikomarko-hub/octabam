@@ -1,37 +1,39 @@
 ; ---------------------------------------------------------------------------
 ; MASHBUS -- the master bus of payload A (core 0): MASHUP on the tracks you
-; choose, then FET76, then VCA160, on MAIN. Derived from Robbie's MASHUP and
-; MOCKTRON (GPL-2.0-or-later), with MaMarko's FET76 and VCA160.
+; choose, then MOCKTRON, on MAIN. Derived from Robbie's MASHUP and MOCKTRON
+; (GPL-2.0-or-later).
 ;
-; GENERATED from mashbus.tmpl.asm by gen.py, which appends FET76's and
-; VCA160's own generated code with their labels renamed. Edit the template.
+; GENERATED from mashbus.tmpl.asm by gen.py, which appends MOCKTRON's own
+; generated code (modules/mocktron/mocktron.asm) from its message on: its
+; frame loop (the ring, MASHUP's blend) is replaced by msb_heavy's, its
+; P:$2d5 replay dropped, its light's MASHUP repack dropped. Edit the template.
 ;
-; THE BUS RUNS ONE FRAME LATE (16 samples, 0.36 ms), always, in two parts:
+; THE BUS RUNS ONE FRAME LATE (16 samples, 0.36 ms), always, in three parts:
 ;   msb_main, P:$2d5 (`move x:>$206,r0`, replayed): core 0 has just mixed the
 ;     frame's 16 samples into the ring half at x:$203 (8 words a sample: cue
 ;     L, cue R, MAIN L, MAIN R, ...). Each MAIN pair is taken out and the
 ;     previous frame's result put in its place; while MASHUP plays, the
-;     frame's MAIN gains are copied too (the cue mix reuses Y:$40..$5f). At
-;     most about 700 cycles, so the recorders' pack and the cue mix that
-;     follow are where stock has them, within the time ESAI's DMA leaves.
+;     frame's MAIN gains are copied too (the cue mix reuses Y:$40..$5f). Short,
+;     so the recorders' pack and the cue mix that follow are where stock has
+;     them, within the time ESAI's DMA leaves.
 ;   msb_heavy, P:$35d (`move x:>$207,r0`, replayed): after the cue mix, the
-;     frame taken out goes through MASHUP, FET76 and VCA160 into the result
-;     the next frame's msb_main puts in. FET76 and VCA160 run as their procs
-;     run on a track, 16 frames a call.
+;     frame taken out goes through MASHUP, then each sample through MOCKTRON's
+;     chain (mk_chQ, L with Y:$c00, R with Y:$c40), into the result the next
+;     frame's msb_main puts in; then MOCKTRON's message (mk_msgQ).
+;   mk_pubQ, P:$2ee (`move x:>$203,r1`, replayed): SAFETY's light into MAIN's
+;     read-back, as MOCKTRON sends it.
 ; MAIN, its read-back (the recorders, USB) and the cue's MAIN share are one
-; frame behind the mixdown, the same with the bus idle. With MASHUP and both
-; stages off a frame goes out as it came in, a frame late.
+; frame behind the mixdown, with MASHUP idle too.
 ;
 ; The ColdFire's block, at this frame's bank + $320 (x:$207 + $320), one
 ; halfword a word (the host port's high byte is stale):
 ;   hw 0       g, MASHUP's share at the frame's end, 0..$7fff ($7fff = 1)
 ;   hw 1..32   MASHUP's 16 x (L, R), each a sample's top 16 bits
 ;   hw 33      the tracks MASHUP replaces, bit k = track k + 1
-;   hw 34      bit 0 FET76 on, bit 1 VCA160 on
-;   hw 35..41  FET76's seven knobs, 0..127 (its slots 0..6)
-;   hw 42..48  VCA160's seven knobs, 0..127 (its slots 0..6; KEY forced OFF)
-;   hw 49      $4d42 ('MB'): the block is the ColdFire's; anything else, the
-;              bus is idle (SRAM as the boot left it)
+;   hw 49      $4d42 ('MB'): the block is the ColdFire's; anything else,
+;              MASHUP is idle (SRAM as the boot left it)
+; MOCKTRON's settings come as MOCKTRON's do: halfwords $37..$3f of the level
+; page (x:$205), from the frame builder (mk_fw).
 ;
 ; MASHUP: out = live + g (M - B), B the chosen tracks' share of MAIN,
 ; formed as the mixdown forms MAIN (each track's mac with its MAIN gain,
@@ -40,30 +42,27 @@
 ; no MASHUP; B would be MAIN itself, and is.
 ;
 ; Registers. Free at P:$2d5: r0 n0 r1 n1 and the data ALU; m0 is $ffffff
-; (P:$2d3). Used at either hook and not kept: r2 r3 r4 r5 r7 n3 n4 n5 n7;
+; (P:$2d3). Used at P:$2d5 or P:$35d and not kept: r2 r3 r4 r5 r7 n3 n4 n7;
 ; at P:$35d also r0 r1 n0 (the replay loads r0, P:$35f r1). Stock writes each
 ; before it reads it again, on both paths (r2 P:$385; r3 P:$3a5 or $421; r4
 ; P:$2f2 and $36c; r5 P:$3b1 or $5ce; r7 P:$3ae or $426; n3 P:$48a; n4 P:$3b7
-; or $490; n7 P:$42a; n0 and n5 where their users set them); OCTA303 SEAM's
-; hook at P:$39c writes its own. m5: the effects set it to $ffffff, the
-; value the mixdown's linear r5 already has. r6, m0 and m6 are not touched:
-; the effects' knob reads x:(r6+k) are rewritten to x:(r7+$30+k) (slot 6,
-; page 2's, is x:(r6+$c)). Every instruction form here has a stock site or a
-; register row (tools/build/dsp_forms.py); FET76's and VCA160's are theirs,
-; as shipped.
+; or $490; n7 P:$42a; n0 where its users set it); OCTA303 SEAM's hook at
+; P:$39c writes its own. r6, m0 and m6 are not touched. At P:$2ee, MOCKTRON's
+; own: the data ALU, r1, n1, r0 (reloaded as stock left it); r7 kept in n1.
+; Every instruction form here has a stock site or a register row
+; (tools/build/dsp_forms.py); MOCKTRON's are its own.
 ;
 ; X:$7d00..$7dff (stock's unreferenced X:$7a92..$7fff, no DMA in its 8K
 ; block; OCTA303 SEAM's X:$7c00..$7cff below):
 ;   $7d00..$7d1f  the frame taken out (L, R)  $7d20..$7d3f  the result to put in
 ;   $7d40 magic   $7d41 g   $7d42 g's step   $7d43 the tracks' sample pointer
 ;   $7d44 the gains' pointer   $7d45 the MASHUP sample pointer
-;   $7d46 1 when msb_main copied this frame's gains   $7d48 the stages   $7d49 the mask   $7d4b g at the end
-;   $7d4e FET76 on last frame   $7d4f VCA160 on last frame
+;   $7d46 1 when msb_main copied this frame's gains   $7d49 the mask   $7d4b g at the end
 ;   $7d50..$7d57  the mask a track a word (0: not chosen)   $7d5f a scratch word
-;   $7d80..$7dbf  FET76's r7 block (its slots $00..$25, knobs 0-5 at $30..$35, 6 at $3c)
-;   $7dc0..$7dff  VCA160's r7 block (its slots $00..$0b, knobs 0-5 at $30..$35, 6 at $3c)
-; Y:$c00..$c7f   the frame's MAIN gains, 16 x 8 (copied while MASHUP plays)
-; Y:$c80..$c87   a sample's chosen tracks' gains, the others 0
+;   $7d60..$7ddf  the frame's MAIN gains, 16 x 8 (copied while MASHUP plays)
+; Y:$c00..$c7f   MOCKTRON's two channel blocks (L $c00, R $c40), as MOCKTRON
+; Y:$c22..$c29   a sample's chosen tracks' gains, the others 0: words of L's
+;                block MOCKTRON never reads or writes (its init clears them)
 ; ---------------------------------------------------------------------------
 
 msb_main:
@@ -80,8 +79,6 @@ msb_main:
         move    a,x:(r1)+
 msb_z:
         move    a,x:>$7d41
-        move    a,x:>$7d4e
-        move    a,x:>$7d4f
         move    #>$4d4253,x0
         move    x0,x:>$7d40
 msb_go:
@@ -134,13 +131,13 @@ msb_cg:
         move    #>$000001,x0
         move    x0,x:>$7d46
         move    #>$4a,r4
-        move    #>$c00,r5
+        move    #>$7d60,r5
         move    #$c,n4
         nop
         do      #<$10,>msb_gc
         do      #<$8,>msb_gr
-        move    y:(r4)+,y0
-        move    y0,y:(r5)+
+        move    y:(r4)+,x0
+        move    x0,x:(r5)+
 msb_gr:
         move    (r4)+n4                 ; the next sample's: 20 words on
 msb_gc:
@@ -154,8 +151,7 @@ msb_out:
 msb_heavy:
 ; ---- the block (r7 = this frame's bank, the block at +$320); hw 49 'MB' or idle ----
         clr     a
-        move    a,x:>$7d4b              ; g's end and the stages: 0 unless the block says
-        move    a,x:>$7d48
+        move    a,x:>$7d4b              ; g's end: 0 unless the block says
         move    x:>$207,r7
         nop
         nop
@@ -179,9 +175,6 @@ msb_heavy:
         move    x:(r7+$341),a           ; hw 33, the mask
         and     #>$0000ff,a
         move    a1,x:>$7d49
-        move    x:(r7+$342),a           ; hw 34, the stages
-        and     #>$000003,a
-        move    a1,x:>$7d48
         move    x:>$7d46,a              ; the gains not copied (the block came after msb_main read
         tst     a                       ; it): MASHUP waits a frame, g stays 0
         bne     msb_dec
@@ -204,7 +197,7 @@ msb_dec:
         move    x:(r0)+,x0
         move    x0,x:(r1)+
 msb_cz:
-        bra     msb_stg
+        bra     msb_mtrn
 ; ---- MASHUP on each sample of the frame taken out -----------------------------------------
 msb_mash:
         move    x:>$7d4b,a              ; g's step a sample: (end - start) / 16
@@ -238,7 +231,7 @@ msb_mash:
         move    a1,x:>$7d57
         move    x:>$204,a               ; the forwarded blocks: track 1 L of sample 0
         move    a1,x:>$7d43
-        move    #>$000c00,a             ; the copied gains of sample 0
+        move    #>$007d60,a             ; the copied gains of sample 0
         move    a1,x:>$7d44
         move    x:>$207,a
         add     #>$000321,a             ; hw 1, MASHUP's first sample
@@ -252,57 +245,33 @@ msb_mash:
 msb_smp:
         move    x:>$7d4b,a              ; g at the frame's end, exactly
         move    a1,x:>$7d41
-; ---- the stages on the result ---------------------------------------------------------
-msb_stg:
-        bsr     msb_knobs
-        move    x:>$7d48,a
-        and     #>$000001,a
-        tst     a
-        beq     msb_f0
-        move    x:>$7d4e,a              ; turned on: its state from the start, as on a track
-        tst     a
-        bne     msb_f1
-        move    #>$7d80,r7
+; ---- MOCKTRON on the result, each sample, then its message ----------------------------------
+msb_mtrn:
+        move    #>$c40,r7               ; its blocks as the boot left Y: cleared, flat (mk_initQ)
         nop
         nop
-        bsr     msbf_init
-        move    #>$000001,x0
-        move    x0,x:>$7d4e
-msb_f1:
+        move    y:(r7+$3d),a
+        move    #>$4d4b55,x0
+        cmp     x0,a
+        beq     msb_tgo
+        bsr     mk_initQ
+msb_tgo:
         move    #>$7d20,r0
-        move    #>$7d80,r7
-        move    #$10,n7
         nop
-        bsr     msbf_proc
-        bra     msb_vs
-msb_f0:
-        clr     a
-        move    a,x:>$7d4e
-msb_vs:
-        move    x:>$7d48,a
-        and     #>$000002,a
-        tst     a
-        beq     msb_v0
-        move    x:>$7d4f,a
-        tst     a
-        bne     msb_v1
-        move    #>$7dc0,r7
+        do      #<$10,>msb_tlp
+        move    #>$c00,r7
+        move    x:(r0),a
         nop
+        bsr     mk_chQ
+        move    a,x:(r0)+
+        move    #>$c40,r7
+        move    x:(r0),a
         nop
-        bsr     msbv_init
-        move    #>$000001,x0
-        move    x0,x:>$7d4f
-msb_v1:
-        move    #>$7d20,r0
-        move    #>$7dc0,r7
-        move    #$10,n7
+        bsr     mk_chQ
+        move    a,x:(r0)+
+msb_tlp:
         nop
-        bsr     msbv_proc
-        bra     msb_hx
-msb_v0:
-        clr     a
-        move    a,x:>$7d4f
-msb_hx:
+        bsr     mk_msgQ
         move    x:>$207,r0              ; --- displaced ---
         rts
 
@@ -312,14 +281,14 @@ msb_one:
         move    x:>$7d42,x0
         add     x0,a
         move    a1,x:>$7d41
-; this sample's chosen gains, 8 words at Y:$c80 (a track not chosen: 0)
+; this sample's chosen gains, 8 words at Y:$c22 (a track not chosen: 0)
         move    x:>$7d44,r4
-        move    #>$c80,r5
+        move    #>$c22,r5
         move    #>$7d50,r0
         move    #$0,x0
         nop
         do      #<$8,>msb_row
-        move    y:(r4)+,y0
+        move    x:(r4)+,y0
         move    x:(r0)+,a
         tst     a
         move    y0,a
@@ -331,7 +300,7 @@ msb_row:
 ; L
         move    x:>$7d43,r0
         move    #>$20,n0
-        move    #>$c80,r5
+        move    #>$c22,r5
         clr     a
         do      #<$8,>msb_bl
         move    x:(r0)+n0,x0
@@ -357,7 +326,7 @@ msb_bl:
         move    x:>$7d43,a
         add     #>$000001,a
         move    a,r0
-        move    #>$c80,r5
+        move    #>$c22,r5
         nop
         clr     a
         do      #<$8,>msb_br
@@ -386,50 +355,7 @@ msb_br:
         move    a1,x:>$7d43
         rts
 
-; ---- the knobs: hw 35..48, (hw & $7f) << 16, into each effect's block ---------------------------
-msb_knobs:
-        move    x:>$207,a
-        add     #>$000343,a             ; hw 35
-        move    a,r1
-        move    #>$7db0,r0
-        nop
-        nop
-        do      #<$6,>msb_kf
-        move    x:(r1)+,a
-        and     #>$00007f,a
-        asl     #$10,a,a
-        move    a1,x0
-        move    x0,x:(r0)+
-msb_kf:
-        move    x:(r1)+,a               ; slot 6 is page 2's: x:(r6+$c), here $3c
-        and     #>$00007f,a
-        asl     #$10,a,a
-        move    a1,x0
-        move    x0,x:>$7dbc
-        move    #>$7df0,r0
-        nop
-        nop
-        do      #<$6,>msb_kv
-        move    x:(r1)+,a
-        and     #>$00007f,a
-        asl     #$10,a,a
-        move    a1,x0
-        move    x0,x:(r0)+
-msb_kv:
-        move    x:(r1)+,a
-        and     #>$00007f,a
-        asl     #$10,a,a
-        move    a1,x0
-        move    x0,x:>$7dfc
-        clr     a
-        move    a,x:>$7df3              ; VCA160's KEY: OFF, its own signal
-        rts
-
 ; ===========================================================================
-; FET76 (modules/fet76), its generated code, labels msbf_*
+; MOCKTRON (modules/mocktron, by Robbie), its generated code from its message on
 ; ===========================================================================
-@FET76@
-; ===========================================================================
-; VCA160 (modules/vca160), its generated code, labels msbv_*, its table the second one
-; ===========================================================================
-@VCA160@
+@MOCKTRON@

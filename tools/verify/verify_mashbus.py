@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""MASHBUS under the port: the master bus on core 0 (P:$2d5) and its ColdFire half.
+"""MASHBUS under the port: the master bus on core 0 and its ColdFire half.
 
     OT_PROJECT=<dir> python3 tools/verify/verify_mashbus.py REMIX
 
@@ -8,26 +8,24 @@ The fixture is stems_fixture.build8 on OT_PROJECT: eight FLEX tracks, each its o
 the cue pair) and the eight stems tapped at P:$2d5 (before it). The bus runs one frame late, so MAIN at
 sample i is the bus of sample i - 16.
 
-  generated  modules/mashbus/gen.py --check: mashbus.asm is what the template, FET76 and VCA160 make
+  generated  modules/mashbus/gen.py --check: mashbus.asm is what the template and MOCKTRON's code make
   idle       MAIN against the sum of the stems (each stem truncated on its own: within 8); the tracks'
              MAIN gains differ (STEM REC's mirror)
   cue        the cue pair is the MAIN pair times one factor at every place of the frame, the bus idle and
-             both stages on: the cue mix after msb_main is never late
+             MOCKTRON's GAIN down: the cue mix after msb_main is never late
   mash       MASHUP's block held through the gate's seam (msb_test): the chosen tracks replaced by M,
              the others exact; no tracks; half a share
   keys       FUNC + DOWN to MASHUP, track 1 chosen, 1/8 held just after its kick: the kick again every
              11,024 samples (1/8 at 120 BPM, as Robbie's), the first a frame after the stem's
-  page       [MIX] twice: the window; TRACK 2 and 5 out; knob A +3, F +20; YES: VCA160, knob A -10,
-             D +40; NO: closed; the battery RAM holds them
-  stages     transport stopped, the block's M stepped through five levels: FET76 and VCA160 on the bus,
-             each sample against modules/fet76/fet76_ref.fixed and modules/vca160/vca160_ref.fixed, a frame
-             late
+  mocktron   [MIX] twice, GAIN (knob E) 33 clicks down: MAIN a frame late is the stems' sum at -6.2 dB
+             (MOCKTRON's chain on the bus, its message from the frame builder); GAIN back to 0 dB
+  page       NO in the MIXER closes it and opens nothing; [MIX] twice: MOCKTRON's window; YES: the tracks
+             window; TRACK 2 and 5 out; YES: MOCKTRON's again; NO: closed; [MIX] closes MOCKTRON; the
+             battery RAM holds the tracks
 SKIPs without the port, the module or OT_PROJECT.
 """
 from __future__ import annotations
 
-import copy
-import importlib.util
 import os
 import pathlib
 import shutil
@@ -44,14 +42,14 @@ IMAGE = ROOT / "out/mainos_bus.bin"
 ELF = ROOT / "out/platform/runtime/runtime.elf"
 OUT = ROOT / "out/mashbus_verify"
 TMODE = 0x460D16F0                      # the trig mode: 5 = DELAY CONTROL, MASHUP's
-NV = 0x100F85F0
+NV_TRK = 0x100F8600                     # the tracks ('T', mask, sum)
 KEYS = {"no": (0x26, 2), "yes": (0x26, 1), "mixer": (0x26, 0), "play": (0x25, 0), "func": (0x25, 5),
         "down": (0x24, 0), **{f"t{k + 1}": (0x22, k) for k in range(8)},
         **{f"trig{k + 1}": (0x20 + k // 8, k % 8) for k in range(16)}}
-# msb_s (mashbus.c, 2-byte aligned): f[7] @0, v[7] @7, mask @14, ready @18, win @22, layer @26, page @30
-S_F, S_V, S_MASK, S_WIN, S_PAGE = 0, 7, 14, 22, 30
+# msb_s (mashbus.c): mask @0, ready @4, win @8; mk_s (mocktron_page.c): v[6] @0, win @108
+S_MASK, S_WIN = 0, 8
+MK_V, MK_WIN = 0, 108
 LAG = 16                                # the bus: one frame late
-LEVELS = [(14000, -9000), (-26000, 20000), (3000, -2500), (30000, -31000), (0, 0)]
 FAILS = []
 
 
@@ -59,13 +57,6 @@ def check(label, ok, detail=""):
     print(f"  [{'PASS' if ok else 'FAIL'}] {label}" + (f"  {detail}" if detail else ""))
     if not ok:
         FAILS.append(label)
-
-
-def load(name, path):
-    sp = importlib.util.spec_from_file_location(name, path)
-    m = importlib.util.module_from_spec(sp)
-    sp.loader.exec_module(m)
-    return m
 
 
 def symbols():
@@ -257,13 +248,37 @@ def part_live(p, sym, fx_sounding):
     fr = scen(1, 0x4000, 0, 0, -1, 0xFE)
     d = worst(fr, lambda sl, sr, f: (sl[0] + (sum(sl) - sl[0]) // 2, sr[0] + (sum(sr) - sr[0]) // 2))
     check(f"mash: tracks 2-8 chosen, g 1/2 -> track 1 and half the rest (worst {d})", d <= 8)
-    p.poke(S + S_F + 5, bytes([127]))                      # both stages on
-    p.poke(S + S_V + 4, bytes([127]))
-    fr = scen(0, 0, 0, 0, -1, 0xFF)
-    cue(fr, "FET76 and VCA160 on")
-    p.poke(S + S_F + 5, bytes([0]))
-    p.poke(S + S_V + 4, bytes([0]))
     p.poke(T, struct.pack(">iiiii", 0, 0, 0, 0, -1))
+    return scen
+
+
+def part_mocktron(p, sym, scen):
+    """MOCKTRON's GAIN 33 clicks down from 0 dB (three are the detent's): -6.2 dB on the whole bus"""
+    M = sym["mk_s"]
+    gain = lambda: struct.unpack(">i", p.peek(M + MK_V + 16, 4))[0]
+    p.tap("mixer", 500)
+    p.tap("mixer", 800)
+    p.knob(4, -33, 400)
+    g = gain()
+    p.tap("no", 400)
+    fr = scen(0, 0, 0, 0, -1, 0xFF)
+    want = 10 ** ((33 - 64) * 0.2 / 20)
+    for w, side in ((2, "L"), (3, "R")):                    # each channel's block ($c00, $c40)
+        num = den = 0
+        for i in range(LAG, len(fr)):
+            ref = sum(stems(fr[i - LAG])[w - 2])
+            num, den = num + fr[i][w] * ref, den + ref * ref
+        k = num / max(1, den)
+        d = max(abs(fr[i][w] - k * sum(stems(fr[i - LAG])[w - 2])) for i in range(LAG, len(fr)))
+        check(f"mocktron: GAIN at {g} (-6.2 dB): MAIN {side} a frame late = {k:.4f} x the stems' sum (worst {round(d)})",
+              g == 33 and abs(k - want) < 0.01 and d <= 40)
+    cue(fr, "MOCKTRON's GAIN -6.2 dB")
+    p.tap("mixer", 500)
+    p.tap("mixer", 800)
+    p.knob(4, 31, 400)
+    g = gain()
+    p.tap("no", 400)
+    check(f"mocktron: GAIN back at {g} (0 dB)", g == 64)
 
 
 def cue(fr, tag):
@@ -319,115 +334,50 @@ def part_keys(p, sym):
 
 
 def part_page(p, sym, lcd):
-    S = sym["msb_s"]
+    S, M = sym["msb_s"], sym["mk_s"]
     import lcd_view
-    st = lambda: p.peek(S, 34)
+    win = lambda: struct.unpack(">I", p.peek(S + S_WIN, 4))[0]
+    mkwin = lambda: struct.unpack(">I", p.peek(M + MK_WIN, 4))[0]
+    mixer = lambda: struct.unpack(">I", p.peek(0x460E7424, 4))[0]
+
+    def shot(name):
+        if not lcd.is_file():
+            return
+        rows = lcd_view.screen(lcd.read_bytes())
+        lcd_view.png(rows, OUT / f"page_{name}.png")
+        (OUT / f"page_{name}.txt").write_text(lcd_view.term(rows) + "\n")
+        lit = sum(1 for r in rows for v in r if v)
+        check(f"page: {name}'s window drawn ({lit} pixels lit)", lit > 400)
+
+    p.tap("mixer", 500)
+    m1 = mixer()
+    p.tap("no", 500)
+    check(f"page: NO in the MIXER ({m1:#x}) closes it ({mixer():#x}) and opens nothing "
+          f"(MOCKTRON {mkwin():#x}, tracks {win():#x})", m1 != 0 and mixer() == 0 and mkwin() == 0 and win() == 0)
     p.tap("mixer", 500)
     p.tap("mixer", 800)
-    s = st()
-    win = struct.unpack(">I", s[S_WIN:S_WIN + 4])[0]
-    check(f"page: [MIX] twice -> the window ({win:#x})", win != 0)
+    check(f"page: [MIX] twice -> MOCKTRON ({mkwin():#x})", mkwin() != 0 and win() == 0)
+    shot("mocktron")
+    p.tap("yes", 800)
+    check(f"page: YES -> the tracks ({win():#x}), MOCKTRON closed ({mkwin():#x})", win() != 0 and mkwin() == 0)
     p.poke(S + S_MASK, struct.pack(">i", 0xFF))
     p.tap("t2")
     p.tap("t5")
-    p.knob(0, 3)
-    p.knob(5, 20)
     p.run(300)
-    s = st()
-    mask = struct.unpack(">i", s[S_MASK:S_MASK + 4])[0]
-    check(f"page: TRACK 2 and 5 out -> mask {mask:#04x}; FET76 INPT 64+3, MIX 0+20 -> {list(s[S_F:S_F + 7])}",
-          mask == 0xED and s[S_F] == 67 and s[S_F + 5] == 20)
-    if lcd.is_file():
-        rows = lcd_view.screen(lcd.read_bytes())
-        lcd_view.png(rows, OUT / "page_fet76.png")
-        (OUT / "page_fet76.txt").write_text(lcd_view.term(rows) + "\n")
-        lit = sum(1 for r in rows for v in r if v)
-        check(f"page: the window drawn ({lit} pixels lit)", lit > 400)
-    p.tap("yes", 400)
-    p.knob(0, -10)
-    p.knob(3, 40)
-    s = st()
-    page = struct.unpack(">i", s[S_PAGE:S_PAGE + 4])[0]
-    check(f"page: YES -> VCA160 (page {page}); THRS 96-10, MIX 0+40 -> {list(s[S_V:S_V + 7])}",
-          page == 1 and s[S_V] == 86 and s[S_V + 4] == 40)
-    if lcd.is_file():
-        rows = lcd_view.screen(lcd.read_bytes())
-        lcd_view.png(rows, OUT / "page_vca160.png")
-    p.tap("no", 400)
-    s = st()
-    nv = p.peek(NV, 13)
-    want = bytes([0x42, 67, 64, 100, 64, 20, 86, 50, 64, 40, 3, 0xED])
-    check(f"page: NO -> closed ({struct.unpack('>I', s[S_WIN:S_WIN + 4])[0]:#x}); battery RAM {nv.hex()}",
-          struct.unpack(">I", s[S_WIN:S_WIN + 4])[0] == 0 and nv[:12] == want and nv[12] == sum(want) & 0xFF)
-
-
-def part_stages(fx, sym, tag, fset, vset):
-    """transport stopped (MAIN 0): M stepped through LEVELS, the bus input g M exactly, the output each
-    sample against the models one sample late"""
-    F = load("fet76_ref", ROOT / "modules/fet76/fet76_ref.py")
-    V = load("vca160_ref", ROOT / "modules/vca160/vca160_ref.py")
-    T, S = sym["msb_test"], sym["msb_s"]
-    p = boot(fx, f"stages_{tag}")
-    try:
-        p.poke(S + S_F, bytes(fset))
-        p.poke(S + S_V, bytes(vset))
-        p.poke(S + S_MASK, struct.pack(">i", 0xFF))
-        p.poke(T, struct.pack(">iiiii", 1, 0x7FFF, 0, 0, -1))
-        p.run(300)
-        p.cmd("audio start main")
-        for l, r in LEVELS:
-            p.poke(T + 8, struct.pack(">ii", l, r))
-            p.run(250)
-        out = p.frames(2)
-    finally:
-        p.quit()
-    fw = fset[5] and F.page_words(INPT=fset[0], OUTP=fset[1], ATK=fset[2], REL=fset[3], RATI=fset[4],
-                                  MIX=fset[5], REV=fset[6])
-    vw = vset[4] and V.page_words(THRS=vset[0], RATI=vset[1], OUT=vset[2], KEY=0, MIX=vset[4], KNEE=vset[6])
-
-    class Chain:
-        def __init__(self):
-            self.sf, self.sv = (F.init_state() if fw else None), None
-
-        def step(self, x):
-            L, R = [x[0]], [x[1]]
-            if fw:
-                L, R, self.sf = F.fixed(L, R, fw, state=self.sf)
-            if vw:
-                L, R, self.sv = V.fixed(L, R, vw, state=self.sv)
-            return L[0] >> 8, R[0] >> 8
-
-    bus = lambda c: ((0x7FFFFF * (c[0] << 8)) >> 23, (0x7FFFFF * (c[1] << 8)) >> 23)   # g M on MAIN 0
-
-    def walk(out):
-        ch, lev, cur, bounds, good, bad, i = Chain(), 0, (0, 0), [], 0, 0, LAG
-        while i < len(out) and bad <= 20:
-            t = copy.deepcopy(ch)
-            if t.step(bus(cur)) == out[i]:
-                ch, i, good = t, i + 1, good + 1
-                continue
-            if lev < len(LEVELS):                            # the block's next level arrived here
-                cur, lev = LEVELS[lev], lev + 1
-                bounds.append(i)
-                t = copy.deepcopy(ch)
-                if t.step(bus(cur)) == out[i]:
-                    ch, i, good = t, i + 1, good + 1
-                    continue
-            ch, i, bad = t, i + 1, bad + 1
-        return good, bad, lev, bounds
-
-    # MAIN R may sit a sample off MAIN L in the port's records on some hosts (framing): the walk is
-    # taken with R at -1, 0 and +1 and the one that holds is reported
-    tries = []
-    for o in (0, 1, -1):
-        sh = [(out[i][0], out[i + o][1]) for i in range(1, len(out) - 1)]
-        tries.append((walk(sh), o))
-    (good, bad, lev, bounds), o = max(tries, key=lambda t: (t[0][0] - 1000 * t[0][1]))
-    if o:
-        print(f"  [info] stages {tag}: MAIN R at {o:+d} samples against MAIN L in the port's records")
-    gaps = [b - a for a, b in zip(bounds, bounds[1:])]
-    check(f"stages {tag}: {good} samples equal the models, {bad} not; the levels {gaps} samples apart",
-          bad == 0 and lev == len(LEVELS) and good > 40000 and all(g % 16 == 0 for g in gaps))
+    mask = struct.unpack(">i", p.peek(S + S_MASK, 4))[0]
+    check(f"page: TRACK 2 and 5 out -> mask {mask:#04x}", mask == 0xED)
+    shot("tracks")
+    p.tap("yes", 800)
+    check(f"page: YES -> MOCKTRON again ({mkwin():#x}), the tracks closed ({win():#x})", mkwin() != 0 and win() == 0)
+    p.tap("no", 500)
+    check(f"page: NO -> closed (MOCKTRON {mkwin():#x}, tracks {win():#x})", mkwin() == 0 and win() == 0)
+    p.tap("mixer", 500)
+    p.tap("mixer", 800)
+    o = mkwin()
+    p.tap("mixer", 500)
+    nv = p.peek(NV_TRK, 3)
+    check(f"page: [MIX] closes MOCKTRON ({o:#x} -> {mkwin():#x}); battery RAM {nv.hex()}",
+          o != 0 and mkwin() == 0 and mixer() == 0 and nv == bytes([0x54, 0xED, (0x54 + 0xED) & 0xFF]))
 
 
 def main():
@@ -454,13 +404,12 @@ def main():
     try:
         p.tap("play")
         p.run(500)
-        part_live(p, sym, True)
+        scen = part_live(p, sym, True)
+        part_mocktron(p, sym, scen)
         part_keys(p, sym)
         part_page(p, sym, lcd)
     finally:
         p.quit()
-    part_stages(fx, sym, "FET76 ALL BLUE, VCA160 inf:1 OVER", [100, 70, 127, 20, 4, 127, 1], [40, 100, 70, 0, 127, 0, 1])
-    part_stages(fx, sym, "FET76 alone, defaults", [64, 64, 100, 64, 3, 127, 0], [96, 50, 64, 0, 0, 0, 0])
     print(f"verify_mashbus: {len(FAILS)} failure(s)")
     return 1 if FAILS else 0
 

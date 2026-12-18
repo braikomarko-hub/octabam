@@ -18,7 +18,7 @@ mu_want:
 	subq.l #5,%d0
 	tst.l %d0
 	jne .L16
-	tst.b msb_s+17.l
+	tst.b msb_s+3.l
 	jeq .L16
 	move.b -2147483596,%d0
 	jne .L16
@@ -245,428 +245,619 @@ pass_begin:
 	rts
 	.size	pass_begin, .-pass_begin
 	.align	2
-	.type	nv_save, @function
-nv_save:
-	lea (-32,%sp),%sp
-	move.b msb_s+6,%d0
-	movem.l #16444,(%sp)
-	move.b msb_s+13,%d2
-	moveq #8,%d5
-	mov3q.l #7,%d3
-	move.b msb_s+4,%d4
-	lea msb_s+5,%a0
-	moveq #66,%d1
-	lea (32,%sp),%a6
-	lsl.l #3,%d0
-	move.b (%a0),25(%sp)
-	lsl.l #4,%d2
-	lea msb_s+7,%a0
-	and.l %d3,%d4
-	move.w (%a0),26(%sp)
-	lea msb_s+9,%a0
-	move.b (%a0),28(%sp)
-	lea msb_s+11,%a0
-	move.b (%a0),29(%sp)
-	and.l %d5,%d0
-	moveq #16,%d5
-	and.l %d5,%d2
-	lea msb_s+17,%a0
-	move.b (%a0),31(%sp)
-	lea msb_s,%a0
-	move.b %d1,20(%sp)
-	move.l (%a0),21(%sp)
-	move.l #269452796,%d3
-	clr.l %d1
-	sub.l %a6,%d3
-	lea (20,%sp),%a0
-	or.l %d2,%d0
-	or.l %d4,%d0
-	move.b %d0,30(%sp)
+	.type	mk_commit, @function
+mk_commit:
+	lea (-60,%sp),%sp
+	mov3q.l #1,%d0
+	movem.l #23804,(%sp)
+	move.l mk_s+96,%d3
+	moveq #36,%d4
+	move.l mk_s,%a1
+	move.l #118670,%d7
+	lea mk_klc,%a0
+	eor.l %d0,%d3
+	move.l (%a0,%a1.l*4),%d5
+	move.l mk_s+4,%d0
+	lea mk_glo,%a0
+	lea (60,%sp),%a6
+	move.l (%a0,%d0.l*4),%d1
+	move.l mk_s+8,%d0
+	lea mk_ghi,%a0
+	muls.l %d3,%d4
+	move.l (%a0,%d0.l*4),%d6
+	move.l #5705253,%d0
+	move.l %d5,40(%sp)
+	move.l %d7,44(%sp)
+	move.l %d1,48(%sp)
+	move.l %d4,%a4
+	add.l #mk_s+24,%a4
+	lea (2,%a4),%a0
+	move.l %d0,52(%sp)
+	move.l %d6,56(%sp)
+	lea (40,%sp),%a2
+	move.l %a0,%a3
 .L50:
-	lea (%a0,%d3.l),%a1
-	move.b (%a0)+,%d0
-	mvz.b %d0,%d2
-	move.b %d0,(%a1)
-	add.l %d2,%d1
-	cmp.l %a0,%a6
+	move.l (%a2)+,%d0
+	lsr.l #8,%d0
+	move.w %d0,(%a3)+
+	cmp.l %a2,%a6
 	jne .L50
-	move.b %d1,269452796
-	movem.l (%sp),#16444
-	lea (32,%sp),%sp
-	rts
-	.size	nv_save, .-nv_save
-	.align	2
-	.type	msb_close, @function
-msb_close:
-	move.l msb_s+34,%d0
-	tst.l %d0
-	jlt .L55
-	move.l %d0,-(%sp)
-	jsr 1073945276
-	addq.l #4,%sp
-.L55:
-	mov3q.l #-1,msb_s+34
-	tst.l msb_s+22
+	move.l %d1,%d0
+	moveq #37,%d7
+	lsl.l #8,%d5
+	lsl.l #8,%d0
+	lsl.l #8,%d6
+	move.l %a4,%d2
+	clr.l %d1
+	add.l #18,%d2
+	or.l #142,%d5
+	or.l %d7,%d0
+	move.w %d5,12(%a4)
+	move.w %d0,14(%a4)
+	move.w %d6,16(%a4)
+.L51:
+	move.w (%a0)+,%d0
+	mvz.w %d0,%d0
+	add.l %d0,%d1
+	cmp.l %d2,%a0
+	jne .L51
+	move.w #16384,%d5
+	tst.l %a1
+	jeq .L52
+	move.w #16640,%d5
+.L52:
+	move.l mk_s+16,%d0
+	move.l %d4,%a1
+	mvz.b %d1,%d1
+	move.l mk_s+12,%d2
+	moveq #10,%d7
+	move.l mk_s+20,%d4
+	add.l #mk_s+42,%a1
+	lea mk_og4,%a0
+	move.w (%a0,%d0.l*2),%d6
+	mov3q.l #6,%d0
+	muls.l %d2,%d7
+	muls.l %d4,%d0
+	or.l %d5,%d1
+	move.l %d7,%a3
+	add.l #mk_dr,%a3
+	move.l %d0,%a0
+	add.l #mk_sf,%a0
+	move.w 4(%a3),%d0
+	move.w 6(%a3),%d7
+	move.w %d1,(%a4)
+	move.w (%a3),2(%a1)
+	move.w %d0,4(%a1)
+	move.w 8(%a3),%d0
+	move.w %d7,6(%a1)
+	move.w %d0,8(%a1)
+	move.w %d6,10(%a1)
+	tst.l %d4
 	jeq .L56
-	pea msb_s+22
-	jsr 1074093492
-	addq.l #4,%sp
-.L56:
-	clr.l msb_s+22
-	tst.l msb_s+26
-	jeq .L54
-	pea msb_layer
-	clr.l msb_s+26
-	jsr 1073943660
-	addq.l #4,%sp
+	move.w (%a0),%d1
+	move.w 2(%a0),%d4
+	move.w 4(%a0),%d0
+	lea (2,%a1),%a0
+	lea (18,%a1),%a2
+	move.w %d1,12(%a1)
+	move.w %d4,14(%a1)
+	move.w %d0,16(%a1)
+	clr.l %d1
 .L54:
+	move.w (%a0)+,%d0
+	mvz.w %d0,%d0
+	add.l %d0,%d1
+	cmp.l %a2,%a0
+	jne .L54
+	tst.l %d2
+	sne %d2
+	move.w 2(%a3),%d4
+	moveq #9,%d7
+	mvz.b %d1,%d1
+	ext.w %d2
+	lsl.l %d7,%d4
+	move.l %d2,%d0
+	neg.l %d0
+	lsl.l #8,%d0
+	and.l #3584,%d4
+	or.l %d1,%d0
+	or.l %d4,%d0
+	or.l #20480,%d0
+	move.w %d0,(%a1)
+	move.l %d3,mk_s+96
+	movem.l (%sp),#23804
+	lea (60,%sp),%sp
 	rts
-	.size	msb_close, .-msb_close
+.L56:
+	clr.w %d1
+	move.w 2(%a0),%d4
+	move.w 4(%a0),%d0
+	lea (2,%a1),%a0
+	lea (18,%a1),%a2
+	move.w %d1,12(%a1)
+	move.w %d4,14(%a1)
+	move.w %d0,16(%a1)
+	clr.l %d1
+	jra .L54
+	.size	mk_commit, .-mk_commit
+	.align	2
+	.type	s_itoa, @function
+s_itoa:
+	lea (-28,%sp),%sp
+	movem.l #1052,(%sp)
+	move.l 32(%sp),%a0
+	move.l 36(%sp),%d4
+	tst.b (%a0)
+	jeq .L64
+.L65:
+	addq.l #1,%a0
+	tst.b (%a0)
+	jne .L65
+.L64:
+	move.l %d4,%d0
+	tst.l %d4
+	jlt .L75
+	move.l %sp,%d3
+	add.l #16,%d3
+	move.l %d3,%a1
+.L67:
+	moveq #10,%d2
+	rems.l %d2,%d1:%d0
+	divs.l %d2,%d0
+	move.l %a1,%d2
+	addq.l #1,%a1
+	add.l #48,%d1
+	move.b %d1,-1(%a1)
+	tst.l %d0
+	jne .L67
+	tst.l %d4
+	jlt .L76
+	mov3q.l #1,%d0
+	sub.l %d3,%d0
+	add.l %d2,%d0
+	move.l %d3,%a1
+	move.l %a0,%a2
+	add.l %d0,%a1
+.L69:
+	move.b -(%a1),(%a2)+
+	cmp.l %d3,%a1
+	jne .L69
+	clr.b %d1
+	move.b %d1,(%a0,%d0.l)
+	movem.l (%sp),#1052
+	lea (28,%sp),%sp
+	rts
+.L76:
+	move.b #45,(%a0)+
+	mov3q.l #1,%d0
+	sub.l %d3,%d0
+	add.l %d2,%d0
+	move.l %d3,%a1
+	add.l %d0,%a1
+	move.l %a0,%a2
+	jra .L69
+.L75:
+	move.l %sp,%d3
+	add.l #16,%d3
+	neg.l %d0
+	move.l %d3,%a1
+	jra .L67
+	.size	s_itoa, .-s_itoa
 	.text
 .LC0:
-	.string	"VCA160"
+	.string	"MASHUP TRACKS"
 .LC1:
-	.string	"FET76"
-.LC2:
-	.string	"OVER"
-.LC3:
-	.string	"HARD"
-.LC4:
-	.string	"MASHBUS"
-.LC5:
-	.string	"OFF"
-.LC6:
-	.string	"MASH"
+	.string	"YES MOCKTRON  NO EXIT"
 	.text
 	.align	2
 	.type	msb_draw, @function
 msb_draw:
-	move.l msb_s+22,%d0
-	lea (-56,%sp),%sp
-	movem.l #31996,(%sp)
+	move.l msb_s+8,%d0
+	lea (-24,%sp),%sp
+	movem.l #7180,(%sp)
 	tst.l %d0
-	jeq .L60
+	jeq .L77
 	add.l #36,%d0
 	move.l %d0,-(%sp)
 	move.l %d0,msb_surf
 	jsr 1073960484
-	pea .LC4
+	pea .LC0
 	mov3q.l #-1,-(%sp)
 	pea 52.w
 	mov3q.l #4,-(%sp)
-	move.l msb_surf,-(%sp)
-	move.l #1074505846,-(%sp)
-	jsr 1073818584
-	lea (28,%sp),%sp
-	tst.l msb_s+30
-	jeq .L88
-	move.l #.LC0,%d0
-	move.l %d0,-(%sp)
-	mov3q.l #-1,-(%sp)
-	pea 52.w
-	pea 52.w
-	move.l msb_surf,-(%sp)
-	move.l #1074505846,-(%sp)
-	jsr 1073818584
-	lea (24,%sp),%sp
-	move.l msb_s+30,%d0
-	tst.l %d0
-	jeq .L63
-.L114:
-	tst.b msb_s+11.l
-	jne .L65
-	pea .LC5
-	mov3q.l #-1,-(%sp)
-	pea 52.w
-	pea 92.w
-	move.l msb_surf,-(%sp)
-	move.l #1074505846,-(%sp)
-	jsr 1073818584
-	lea (24,%sp),%sp
-	move.l msb_s+30,%d0
-.L65:
-	clr.l %d5
-	move.l %d5,%d1
-	mov3q.l #3,%d4
-	rems.l %d4,%d7:%d1
-	moveq #38,%d6
-	clr.l %d3
-	move.l %sp,%d2
-	add.l #44,%d2
-	lea v_slot,%a2
-	lea v_name,%a3
-	mov3q.l #2,%d1
-	muls.l %d6,%d7
-	addq.l #4,%d7
-	cmp.l %d5,%d1
-	jlt .L66
-.L112:
-	move.w #32,%a6
-	move.w #40,%a0
-	tst.l msb_s+30
-	jeq .L67
-	mvz.b (%a2,%d5.l),%d0
-	move.l (%a3,%d3.l),%d1
-	move.l %d0,%a4
-	add.l #msb_s+7,%a4
-.L70:
-	move.l %d1,-(%sp)
-	mov3q.l #-1,-(%sp)
-	move.l %a0,-(%sp)
-	move.l %d7,-(%sp)
-	move.l msb_surf,-(%sp)
-	move.l #1074505846,-(%sp)
-	jsr 1073818584
-	lea (24,%sp),%sp
-	move.l msb_s+30,%d0
-	tst.l %d0
-	jne .L72
-.L115:
-	move.b (%a4),%d0
-	mov3q.l #4,%d6
-	cmp.l %d5,%d6
-	jeq .L111
-	mov3q.l #1,%d6
-	cmp.l %d5,%d6
-	jge .L107
-.L76:
-	mvz.b (%a4),%d0
-	lea (48,%sp),%a4
-	clr.l %d1
-	move.l %a4,%a1
-	move.l %d2,%a0
-.L83:
-	moveq #10,%d4
-	addq.l #1,%d1
-	rems.l %d4,%d6:%d0
-	divs.l %d4,%d0
-	add.l #48,%d6
-	move.b %d6,(%a0)+
-	tst.l %d0
-	jeq .L82
-	mov3q.l #3,%d6
-	cmp.l %d1,%d6
-	jne .L83
-.L82:
-	move.l %d2,%a0
-	move.l %a1,%a5
-	add.l %d1,%a0
-.L84:
-	move.b -(%a0),(%a5)+
-	cmp.l %d2,%a0
-	jne .L84
-	clr.b %d0
-	addq.l #1,%d5
-	addq.l #4,%d3
-	move.b %d0,(%a1,%d1.l)
-	move.l %a4,-(%sp)
-	mov3q.l #-1,-(%sp)
-	move.l %a6,-(%sp)
-	move.l %d7,-(%sp)
-	move.l msb_surf,-(%sp)
-	move.l #1074505846,-(%sp)
-	jsr 1073818584
-	lea (24,%sp),%sp
-	mov3q.l #6,%d1
-	cmp.l %d5,%d1
-	jeq .L71
-.L75:
-	move.l msb_s+30,%d0
-.L117:
-	move.l %d5,%d1
-	mov3q.l #3,%d4
-	rems.l %d4,%d7:%d1
-	moveq #38,%d6
-	mov3q.l #2,%d1
-	muls.l %d6,%d7
-	addq.l #4,%d7
-	cmp.l %d5,%d1
-	jge .L112
-.L66:
-	tst.l %d0
-	jeq .L113
-	mov3q.l #5,%d4
-	cmp.l %d5,%d4
-	jeq .L71
-	mvz.b (%a2,%d5.l),%d0
-	move.l (%a3,%d3.l),%d1
-	move.w #14,%a6
-	move.l %d0,%a4
-	add.l #msb_s+7,%a4
-	move.w #22,%a0
-	jra .L70
-.L71:
-	pea .LC6
-	mov3q.l #-1,-(%sp)
-	mov3q.l #4,-(%sp)
-	mov3q.l #4,-(%sp)
-	move.w #30,%a2
+	move.w #8,%a2
 	clr.l %d2
+	lea msb_s,%a4
 	move.l msb_surf,-(%sp)
 	move.l #1074505846,-(%sp)
 	jsr 1073818584
-	lea (24,%sp),%sp
-.L87:
-	mov3q.l #1,-(%sp)
+	clr.b %d0
+	move.b %d0,51(%sp)
+	lea (28,%sp),%sp
+	move.l %sp,%d3
+	add.l #22,%d3
+.L80:
+	move.l %d2,%d0
+	add.l #49,%d0
+	move.b %d0,22(%sp)
+	move.l %d3,-(%sp)
 	move.l #1073816148,%a3
-	pea 11.w
-	pea 7(%a2)
-	mov3q.l #3,-(%sp)
+	mov3q.l #-1,-(%sp)
+	pea 34.w
 	move.l %a2,-(%sp)
 	move.l msb_surf,-(%sp)
+	move.l #1074505846,-(%sp)
+	jsr 1073818584
+	mov3q.l #1,-(%sp)
+	pea 30.w
+	pea 7(%a2)
+	pea 20.w
+	pea -2(%a2)
+	move.l msb_surf,-(%sp)
 	jsr (%a3)
-	lea (24,%sp),%sp
-	move.l msb_s+14,%d0
+	lea (48,%sp),%sp
+	move.l (%a4),%d0
 	btst %d2,%d0
-	jne .L86
+	jne .L79
 	clr.l -(%sp)
-	pea 10.w
+	pea 29.w
 	pea 6(%a2)
-	mov3q.l #4,-(%sp)
-	pea 1(%a2)
+	pea 21.w
+	pea -1(%a2)
 	move.l msb_surf,-(%sp)
 	jsr (%a3)
 	lea (24,%sp),%sp
-.L86:
+.L79:
 	addq.l #1,%d2
-	lea (10,%a2),%a2
-	moveq #8,%d4
-	cmp.l %d2,%d4
-	jne .L87
+	lea (13,%a2),%a2
+	moveq #8,%d0
+	cmp.l %d2,%d0
+	jne .L80
+	pea .LC1
+	mov3q.l #-1,-(%sp)
+	mov3q.l #4,-(%sp)
+	mov3q.l #4,-(%sp)
+	move.l msb_surf,-(%sp)
+	move.l #1074505846,-(%sp)
+	jsr 1073818584
 	mov3q.l #1,1187497772
-.L60:
-	movem.l (%sp),#31996
-	lea (56,%sp),%sp
+	lea (24,%sp),%sp
+.L77:
+	movem.l (%sp),#7180
+	lea (24,%sp),%sp
 	rts
-.L88:
-	move.l #.LC1,%d0
-	move.l %d0,-(%sp)
-	mov3q.l #-1,-(%sp)
-	pea 52.w
-	pea 52.w
-	move.l msb_surf,-(%sp)
-	move.l #1074505846,-(%sp)
-	jsr 1073818584
-	lea (24,%sp),%sp
-	move.l msb_s+30,%d0
-	tst.l %d0
-	jne .L114
-.L63:
-	tst.b msb_s+5.l
-	jne .L65
-	pea .LC5
-	mov3q.l #-1,-(%sp)
-	pea 52.w
-	pea 92.w
-	move.l msb_surf,-(%sp)
-	move.l #1074505846,-(%sp)
-	jsr 1073818584
-	lea (24,%sp),%sp
-	move.l msb_s+30,%d0
-	jra .L65
-.L113:
-	move.w #14,%a6
-	move.w #22,%a0
-.L67:
-	lea f_name,%a1
-	move.l (%a1,%d3.l),%d1
-	move.l %d5,%a4
-	add.l #msb_s,%a4
-	move.l %d1,-(%sp)
-	mov3q.l #-1,-(%sp)
-	move.l %a0,-(%sp)
-	move.l %d7,-(%sp)
-	move.l msb_surf,-(%sp)
-	move.l #1074505846,-(%sp)
-	jsr 1073818584
-	lea (24,%sp),%sp
-	move.l msb_s+30,%d0
-	tst.l %d0
-	jeq .L115
-.L72:
-	subq.l #1,%d0
-	tst.l %d0
-	jne .L76
-	mvz.b (%a2,%d5.l),%d1
-	move.b (%a4),%d0
-	mov3q.l #6,%d4
-	cmp.l %d1,%d4
-	jeq .L116
-	subq.l #2,%d1
-	tst.l %d1
-	jne .L76
-.L107:
-	mvz.b %d0,%d0
-	add.l #-64,%d0
-	tst.l %d0
-	jge .L91
-	moveq #45,%d6
-	neg.l %d0
-	lea (49,%sp),%a1
-	clr.l %d1
-	lea (48,%sp),%a4
-	move.l %d2,%a0
-	move.b %d6,48(%sp)
-	jra .L83
-.L111:
-	mvz.b %d0,%d0
-	cmp.l %d0,%d6
-	jge .L74
-	mov3q.l #4,%d0
-.L74:
-	lea ratio,%a0
-	mov3q.l #5,%d5
-	move.l (%a0,%d0.l*4),-(%sp)
-	mov3q.l #-1,-(%sp)
-	move.l %a6,-(%sp)
-	pea 42.w
-	addq.l #4,%d3
-	move.l msb_surf,-(%sp)
-	move.l #1074505846,-(%sp)
-	jsr 1073818584
-	lea (24,%sp),%sp
-	move.l msb_s+30,%d0
-	jra .L117
-.L116:
-	tst.b %d0
-	jeq .L90
-	move.l #.LC2,%d0
-	move.l %d0,-(%sp)
-.L118:
-	mov3q.l #-1,-(%sp)
-	move.l %a6,-(%sp)
-	move.l %d7,-(%sp)
-	addq.l #1,%d5
-	addq.l #4,%d3
-	move.l msb_surf,-(%sp)
-	move.l #1074505846,-(%sp)
-	jsr 1073818584
-	lea (24,%sp),%sp
-	mov3q.l #6,%d1
-	cmp.l %d5,%d1
-	jne .L75
-	jra .L71
-.L91:
-	lea (48,%sp),%a4
-	clr.l %d1
-	move.l %a4,%a1
-	move.l %d2,%a0
-	jra .L83
-.L90:
-	move.l #.LC3,%d0
-	move.l %d0,-(%sp)
-	jra .L118
 	.size	msb_draw, .-msb_draw
 	.align	2
 	.globl	msb_tick
 	.type	msb_tick, @function
 msb_tick:
-	tst.l msb_s+22
-	jeq .L119
+	tst.l msb_s+8
+	jeq .L87
 	jra msb_draw
-.L119:
+.L87:
 	rts
 	.size	msb_tick, .-msb_tick
+	.align	2
+	.type	msb_close, @function
+msb_close:
+	move.l msb_s+16,%d0
+	tst.l %d0
+	jlt .L92
+	move.l %d0,-(%sp)
+	jsr 1073945276
+	addq.l #4,%sp
+.L92:
+	mov3q.l #-1,msb_s+16
+	tst.l msb_s+8
+	jeq .L93
+	pea msb_s+8
+	jsr 1074093492
+	addq.l #4,%sp
+.L93:
+	clr.l msb_s+8
+	tst.l msb_s+12
+	jeq .L91
+	pea msb_layer
+	clr.l msb_s+12
+	jsr 1073943660
+	addq.l #4,%sp
+.L91:
+	rts
+	.size	msb_close, .-msb_close
+	.align	2
+	.type	line, @function
+line:
+	lea (-52,%sp),%sp
+	movem.l #31996,(%sp)
+	move.l 56(%sp),%d0
+	move.l 64(%sp),%d7
+	move.l 60(%sp),%d1
+	cmp.l %d7,%d0
+	jge .L98
+	move.l %d7,%d5
+	sub.l %d0,%d5
+	cmp.l 68(%sp),%d1
+	jge .L99
+	move.w #256,%a1
+	move.l 68(%sp),%a4
+	sub.l %d1,%a4
+	move.l mk_fb,%a2
+	move.l %a4,%d3
+	neg.l %d3
+	move.l %d5,%d2
+	mov3q.l #1,%a5
+	mov3q.l #1,48(%sp)
+	sub.l %a4,%d2
+	move.l %d3,%a3
+	move.l %d7,44(%sp)
+.L107:
+	move.l %d1,%d7
+	asr.l #3,%d7
+	move.l %d0,%d4
+	mov3q.l #7,%d6
+	move.l %d2,%d3
+	move.l %a2,%a6
+	subq.l #1,%a1
+	lsl.l #3,%d4
+	and.l %d1,%d6
+	add.l %d3,%d3
+	sub.l %d7,%a6
+	cmp.l #128,%d0
+	jcc .L102
+	moveq #63,%d7
+	cmp.l %d1,%d7
+	jcs .L102
+	lea 7(%a6,%d4.l),%a0
+	mov3q.l #1,%d4
+	lsl.l %d6,%d4
+	move.b (%a0),%d6
+	or.l %d6,%d4
+	move.b %d4,(%a0)
+.L102:
+	cmp.l 44(%sp),%d0
+	jeq .L112
+.L103:
+	cmp.l %a3,%d3
+	jle .L105
+	add.l 48(%sp),%d0
+	sub.l %a4,%d2
+.L105:
+	cmp.l %d3,%d5
+	jle .L106
+	add.l %d5,%d2
+	add.l %a5,%d1
+.L106:
+	tst.l %a1
+	jne .L107
+	movem.l (%sp),#31996
+	lea (52,%sp),%sp
+	rts
+.L98:
+	move.l %d0,%d5
+	sub.l %d7,%d5
+	cmp.l 68(%sp),%d1
+	jge .L101
+	move.l 68(%sp),%a4
+	sub.l %d1,%a4
+	move.l %a4,%d3
+	neg.l %d3
+	move.l %d5,%d2
+	mov3q.l #1,%a5
+	move.w #256,%a1
+	move.l mk_fb,%a2
+	sub.l %a4,%d2
+	mov3q.l #-1,48(%sp)
+	move.l %d3,%a3
+	move.l %d7,44(%sp)
+	jra .L107
+.L101:
+	move.l %d1,%a4
+	move.l %d5,%d2
+	sub.l 68(%sp),%a4
+	move.w #256,%a1
+	move.l mk_fb,%a2
+	mov3q.l #-1,%a5
+	mov3q.l #-1,48(%sp)
+	move.l %a4,%d3
+	neg.l %d3
+	sub.l %a4,%d2
+	move.l %d3,%a3
+	move.l %d7,44(%sp)
+	jra .L107
+.L112:
+	cmp.l 68(%sp),%d1
+	jne .L103
+	movem.l (%sp),#31996
+	lea (52,%sp),%sp
+	rts
+.L99:
+	move.l %d1,%a4
+	move.l %d5,%d2
+	sub.l 68(%sp),%a4
+	move.w #256,%a1
+	move.l mk_fb,%a2
+	mov3q.l #-1,%a5
+	mov3q.l #1,48(%sp)
+	move.l %a4,%d3
+	neg.l %d3
+	sub.l %a4,%d2
+	move.l %d3,%a3
+	move.l %d7,44(%sp)
+	jra .L107
+	.size	line, .-line
+	.align	2
+	.type	panel, @function
+panel:
+	lea (-28,%sp),%sp
+	movem.l #1276,(%sp)
+	move.l 36(%sp),%d2
+	move.l 32(%sp),%d5
+	move.l %d5,%d6
+	move.l 40(%sp),%d4
+	move.l %d4,%d7
+	move.l %d2,-(%sp)
+	subq.l #1,%d7
+	move.l %d7,-(%sp)
+	move.l %d2,-(%sp)
+	addq.l #1,%d6
+	move.l %d6,-(%sp)
+	lea line,%a2
+	addq.l #1,%d2
+	move.l 60(%sp),%d3
+	jsr (%a2)
+	move.l %d3,-(%sp)
+	move.l %d7,-(%sp)
+	move.l %d3,-(%sp)
+	move.l %d6,-(%sp)
+	jsr (%a2)
+	lea (32,%sp),%sp
+	subq.l #1,%d3
+	move.l %d3,-(%sp)
+	move.l %d5,-(%sp)
+	move.l %d2,-(%sp)
+	move.l %d5,-(%sp)
+	jsr (%a2)
+	move.l %d3,60(%sp)
+	move.l %d4,56(%sp)
+	move.l %d2,52(%sp)
+	move.l %d4,48(%sp)
+	movem.l 16(%sp),#1276
+	lea (44,%sp),%sp
+	jra line
+	.size	panel, .-panel
+	.align	2
+	.type	stext, @function
+stext:
+	lea (-48,%sp),%sp
+	movem.l #31996,(%sp)
+	move.l 60(%sp),%a0
+	move.l %a0,%a3
+	move.l 52(%sp),%d5
+	move.l 64(%sp),%d6
+	move.b (%a0),%d3
+	jeq .L115
+	move.l 56(%sp),%d7
+	mov3q.l #1,%a4
+	lea f3c,%a1
+	addq.l #5,%d7
+.L126:
+	mvs.b %d3,%d3
+	moveq #73,%d0
+	cmp.l %d3,%d0
+	jne .L129
+	moveq #32,%d0
+	mov3q.l #1,%a0
+	mov3q.l #1,%d2
+	clr.l %d1
+.L118:
+	mvs.b %d0,%d0
+	cmp.l %d0,%d3
+	jeq .L145
+	addq.l #1,%d1
+	move.b (%a1,%d1.l),%d0
+	jne .L118
+.L119:
+	mvs.b (%a3)+,%d0
+	moveq #73,%d1
+	cmp.l %d0,%d1
+	jne .L130
+	move.b (%a3),%d3
+	mov3q.l #2,%d0
+	add.l %d0,%d5
+	tst.b %d3
+	jne .L126
+.L115:
+	movem.l (%sp),#31996
+	lea (48,%sp),%sp
+	rts
+.L130:
+	move.b (%a3),%d3
+	mov3q.l #4,%d0
+	add.l %d0,%d5
+	tst.b %d3
+	jne .L126
+	jra .L115
+.L129:
+	moveq #32,%d0
+	sub.l %a0,%a0
+	mov3q.l #3,%d2
+	clr.l %d1
+	jra .L118
+.L145:
+	lea f3g,%a2
+	sub.l %d5,%a0
+	mvz.w (%a2,%d1.l*2),%d3
+	move.l 56(%sp),%d1
+	add.l %d5,%d2
+	move.l %d5,%d0
+	move.l %d5,44(%sp)
+.L124:
+	move.l %d0,%d4
+	add.l %a0,%d4
+	btst %d4,%d3
+	jeq .L122
+	tst.l %d6
+	jeq .L123
+	move.l %d1,%d4
+	asr.l #3,%d4
+	move.l %d0,%d5
+	lsl.l #3,%d5
+	move.l %d4,%a2
+	mov3q.l #7,%d4
+	and.l %d1,%d4
+	move.l %d4,%a5
+	cmp.l #128,%d0
+	jcc .L122
+	move.l mk_fb,%a6
+	sub.l %a2,%a6
+	lea 7(%a6,%d5.l),%a2
+	move.l %a5,%d5
+	move.l %a4,%d4
+	lsl.l %d5,%d4
+	move.b (%a2),%d5
+	move.w %d5,%a5
+	move.l %a5,%d5
+	or.l %d5,%d4
+	move.b %d4,(%a2)
+.L122:
+	addq.l #1,%d0
+	cmp.l %d2,%d0
+	jne .L124
+.L146:
+	move.l 44(%sp),%d5
+	addq.l #1,%d1
+	addq.l #3,%a0
+	cmp.l %d1,%d7
+	jeq .L119
+	move.l %d5,%d0
+	move.l %d5,44(%sp)
+	jra .L124
+.L123:
+	move.l %d1,%d5
+	asr.l #3,%d5
+	move.l %d0,%d4
+	lsl.l #3,%d4
+	move.l %d5,%a2
+	mov3q.l #7,%d5
+	and.l %d1,%d5
+	cmp.l #128,%d0
+	jcc .L122
+	move.l mk_fb,%a6
+	sub.l %a2,%a6
+	lea 7(%a6,%d4.l),%a2
+	move.l %a4,%d4
+	addq.l #1,%d0
+	lsl.l %d5,%d4
+	move.b (%a2),%d5
+	not.l %d4
+	move.w %d5,%a5
+	move.l %a5,%d5
+	and.l %d5,%d4
+	move.b %d4,(%a2)
+	cmp.l %d2,%d0
+	jne .L124
+	jra .L146
+	.size	stext, .-stext
 	.align	2
 	.type	scramble, @function
 scramble:
@@ -680,60 +871,60 @@ scramble:
 	move.l mu_s+8,%d1
 	move.l mu_s+56,%d5
 	cmp.l %d4,%d2
-	jeq .L150
+	jeq .L174
 	cmp.l %d0,%d3
-	jeq .L127
-.L125:
+	jeq .L151
+.L149:
 	move.l %d1,%d6
-	jpl .L156
+	jpl .L180
 	addq.l #1,%d6
-.L156:
+.L180:
 	mov3q.l #4,%d2
 	asr.l #1,%d6
 	cmp.l %d0,%d2
-	jeq .L140
+	jeq .L164
 	mov3q.l #5,%d3
 	cmp.l %d0,%d3
-	jeq .L151
-	lea (mul.0),%a0
+	jeq .L175
+	lea (mul.2),%a0
 	mvs.b (%a0,%d0.l),%d2
 	muls.l %d1,%d2
-.L128:
+.L152:
 	cmp.l #262144,%d2
-	jle .L130
-.L155:
+	jle .L154
+.L179:
 	moveq #4,%d2
 	swap %d2
-.L131:
+.L155:
 	add.l %d2,%d6
 	divs.l %d1,%d6
 	tst.l %d6
-	jle .L152
-.L126:
+	jle .L176
+.L150:
 	lsl.l #4,%d1
 	mov3q.l #1,%d3
 	divs.l %d2,%d1
 	cmp.l %d1,%d3
-	jge .L134
+	jge .L158
 	move.l %d2,%d3
 	muls.l %d1,%d3
 	cmp.l #262144,%d3
-	jle .L134
+	jle .L158
 	move.l %d3,%a0
 	sub.l %d2,%a0
-.L135:
+.L159:
 	sub.l %d2,%a0
 	subq.l #1,%d1
 	lea (%a0,%d2.l),%a1
 	mov3q.l #1,%d0
 	cmp.l %d1,%d0
-	jeq .L147
+	jeq .L171
 	cmp.l #262144,%a1
-	jgt .L135
-.L134:
+	jgt .L159
+.L158:
 	tst.l %d1
-	jle .L147
-.L136:
+	jle .L171
+.L160:
 	move.l #1664525,%d3
 	muls.l %d3,%d5
 	move.l %d2,%d0
@@ -741,9 +932,9 @@ scramble:
 	add.l #1013904223,%d3
 	move.l %d3,mu_s+56
 	cmp.l #256,%d2
-	jge .L137
+	jge .L161
 	mvz.w #256,%d0
-.L137:
+.L161:
 	clr.w %d3
 	swap %d3
 	move.l %d0,8(%a2)
@@ -759,9 +950,9 @@ scramble:
 	add.l %a1,%d0
 	move.l %d0,4(%a2)
 	tst.l 32(%a2)
-	jeq .L138
+	jeq .L162
 	move.l #32768,%a0
-.L138:
+.L162:
 	move.l %a2,-(%sp)
 	move.l %a0,60(%a2)
 	jsr pass_begin
@@ -769,41 +960,41 @@ scramble:
 	addq.l #4,%sp
 	mov3q.l #1,%d0
 	cmp.l %d4,%d0
-	jcc .L153
+	jcc .L177
 	clr.l %d0
 	move.l %d0,28(%a2)
 	move.l %d6,%d0
 	movem.l (%sp),#1148
 	lea (24,%sp),%sp
 	rts
-.L127:
+.L151:
 	mov3q.l #2,%d0
 	cmp.l %d4,%d0
-	jeq .L154
+	jeq .L178
 	mov3q.l #1,%d6
 	move.l %d6,%d2
 	muls.l %d1,%d2
-	jra .L126
-.L147:
+	jra .L150
+.L171:
 	mov3q.l #1,%d1
-	jra .L136
-.L152:
+	jra .L160
+.L176:
 	mov3q.l #1,%d6
-	jra .L126
-.L140:
+	jra .L150
+.L164:
 	move.l %d6,%d2
 	cmp.l #262144,%d2
-	jgt .L155
-.L130:
+	jgt .L179
+.L154:
 	cmp.l #256,%d2
-	jge .L131
+	jge .L155
 	mvz.w #256,%d2
 	add.l %d2,%d6
 	divs.l %d1,%d6
 	tst.l %d6
-	jgt .L126
-	jra .L152
-.L153:
+	jgt .L150
+	jra .L176
+.L177:
 	move.l mu_s+56,%d0
 	move.l #1664525,%d1
 	mov3q.l #3,%d2
@@ -823,9 +1014,9 @@ scramble:
 	movem.l (%sp),#1148
 	lea (24,%sp),%sp
 	rts
-.L150:
+.L174:
 	cmp.l %d0,%d3
-	jne .L125
+	jne .L149
 	move.l #1664525,%d0
 	mov3q.l #1,%d2
 	muls.l %d0,%d5
@@ -837,18 +1028,18 @@ scramble:
 	addq.l #1,%d6
 	move.l %d6,%d2
 	muls.l %d1,%d2
-	jra .L126
-.L154:
+	jra .L150
+.L178:
 	mov3q.l #2,%d6
 	move.l %d6,%d2
 	muls.l %d1,%d2
-	jra .L126
-.L151:
+	jra .L150
+.L175:
 	move.l %d1,%d2
 	mov3q.l #3,%d3
 	lsl.l #2,%d2
 	divs.l %d3,%d2
-	jra .L128
+	jra .L152
 	.size	scramble, .-scramble
 	.align	2
 	.type	start, @function
@@ -873,27 +1064,27 @@ start:
 	lea (32,%sp),%a2
 	lea (116,%sp),%a6
 	move.l %a2,%a0
-.L158:
+.L182:
 	clr.l (%a0)+
 	cmp.l %a6,%a0
-	jne .L158
+	jne .L182
 	mov3q.l #3,%d7
 	cmp.l %d1,%d7
-	jeq .L159
+	jeq .L183
 	moveq #12,%d4
 	and.l %d2,%d4
 	tst.l %d4
-	jeq .L234
+	jeq .L258
 	mov3q.l #4,%d7
 	cmp.l %d1,%d7
-	jeq .L164
+	jeq .L188
 	mov3q.l #5,%d3
 	cmp.l %d1,%d3
-	jne .L235
+	jne .L259
 	tst.w %d2
-	jmi .L184
+	jmi .L208
 	mov3q.l #-1,%d0
-.L184:
+.L208:
 	move.l %d0,-(%sp)
 	moveq #12,%d3
 	move.l %d2,%d0
@@ -911,40 +1102,40 @@ start:
 	moveq #15,%d0
 	and.l mu_s+40,%d0
 	cmp.l %d0,%d6
-	jeq .L186
+	jeq .L210
 	clr.l mu_s+12
-.L186:
+.L210:
 	tst.l %d3
-	jeq .L196
+	jeq .L220
 	move.l mu_s+44,%d3
 	tst.l %d3
-	jeq .L196
+	jeq .L220
 	lea mu_s+76,%a0
 	move.l #mu_s+160,%d1
-.L197:
+.L221:
 	move.l (%a0)+,%d0
 	move.l %d0,80(%a0)
 	cmp.l %d1,%a0
-	jne .L197
+	jne .L221
 	moveq #64,%d3
-.L196:
+.L220:
 	move.l %d3,mu_s+48
 	lea mu_s+76,%a0
-.L198:
+.L222:
 	move.l (%a2)+,(%a0)+
 	cmp.l %a2,%a6
-	jne .L198
+	jne .L222
 	move.l %d2,mu_s+40
 	movem.l (%sp),#17660
 	lea (116,%sp),%sp
 	rts
-.L234:
+.L258:
 	mov3q.l #1,%d3
 	cmp.l %d1,%d3
-	jeq .L161
+	jeq .L185
 	subq.l #2,%d1
 	tst.l %d1
-	jne .L236
+	jne .L260
 	move.l mu_s,%d7
 	subq.l #1,%d7
 	moveq #1,%d0
@@ -952,90 +1143,90 @@ start:
 	mov3q.l #3,32(%sp)
 	move.l %d7,96(%sp)
 	tst.l %d5
-	jeq .L187
+	jeq .L211
 	mvz.w #32768,%d0
-.L187:
+.L211:
 	move.l %d0,104(%sp)
 	moveq #15,%d0
 	and.l mu_s+40,%d0
 	move.l mu_s+76,%d3
 	subq.l #2,%d0
 	tst.l %d0
-	jeq .L186
+	jeq .L210
 	clr.l mu_s+12
-	jra .L186
-.L235:
+	jra .L210
+.L259:
 	moveq #15,%d0
 	and.l mu_s+40,%d0
 	cmp.l %d1,%d0
-	jeq .L201
+	jeq .L225
 	clr.l mu_s+12
-.L201:
+.L225:
 	move.l mu_s+76,%d3
-	jra .L186
-.L236:
+	jra .L210
+.L260:
 	moveq #15,%d0
 	and.l mu_s+40,%d0
 	tst.l %d0
-	jne .L237
+	jne .L261
 	clr.l %d2
-.L244:
+.L268:
 	move.l %d2,mu_s+40
 	movem.l (%sp),#17660
 	lea (116,%sp),%sp
 	rts
-.L161:
+.L185:
 	move.l mu_s+8,%d3
 	mov3q.l #4,%d7
 	cmp.l %d0,%d7
-	jeq .L238
+	jeq .L262
 	mov3q.l #5,%d1
 	cmp.l %d0,%d1
-	jeq .L239
-	lea (mul.0),%a0
+	jeq .L263
+	lea (mul.2),%a0
 	mvs.b (%a0,%d0.l),%d0
 	muls.l %d3,%d0
-.L168:
+.L192:
 	move.l %d2,%d1
 	moveq #15,%d7
 	swap %d1
 	ext.l %d1
 	and.l %d7,%d1
 	cmp.l #262144,%d0
-	jle .L170
+	jle .L194
 	moveq #4,%d0
 	swap %d0
-.L171:
+.L195:
 	moveq #15,%d7
 	cmp.l %d1,%d7
-	jeq .L172
+	jeq .L196
 	mov3q.l #4,%d4
 	cmp.l %d1,%d4
-	jeq .L240
+	jeq .L264
 	mov3q.l #5,%d7
 	cmp.l %d1,%d7
-	jeq .L241
-	lea (mul.0),%a0
+	jeq .L265
+	lea (mul.2),%a0
 	mvs.b (%a0,%d1.l),%d4
 	muls.l %d3,%d4
-.L174:
+.L198:
 	cmp.l #262144,%d4
-	jle .L176
+	jle .L200
 	moveq #4,%d4
 	swap %d4
-.L172:
+.L196:
 	move.l %d4,%d1
 	cmp.l %d4,%d0
-	jle .L178
+	jle .L202
 	move.l %d0,%d1
-.L178:
+.L202:
 	move.l mu_s+76,%d3
 	mov3q.l #1,%d7
 	cmp.l %d3,%d7
-	jeq .L242
+	jeq .L266
 	move.l 124(%sp),%a1
 	sub.l %d1,%a1
-.L180:
+.L204:
 	move.l %d6,60(%sp)
 	moveq #10,%d6
 	move.l %d2,%d1
@@ -1051,9 +1242,9 @@ start:
 	move.l %d0,76(%sp)
 	move.l %d7,68(%sp)
 	tst.l %d5
-	jeq .L181
+	jeq .L205
 	move.l #32768,%a0
-.L181:
+.L205:
 	pea 32(%sp)
 	move.l %a0,96(%sp)
 	jsr pass_begin
@@ -1062,15 +1253,15 @@ start:
 	and.l mu_s+40,%d0
 	subq.l #1,%d0
 	tst.l %d0
-	jeq .L186
+	jeq .L210
 	clr.l mu_s+12
-	jra .L186
-.L170:
+	jra .L210
+.L194:
 	cmp.l #256,%d0
-	jge .L171
+	jge .L195
 	mvz.w #256,%d0
-	jra .L171
-.L164:
+	jra .L195
+.L188:
 	moveq #15,%d7
 	move.l mu_s,%a0
 	subq.l #1,%a0
@@ -1078,7 +1269,7 @@ start:
 	move.l mu_s+76,%d3
 	move.l mu_s+8,%d0
 	tst.l %d6
-	jeq .L190
+	jeq .L214
 	lsl.l #2,%d0
 	moveq #1,%d1
 	swap %d1
@@ -1090,10 +1281,10 @@ start:
 	not.l %d1
 	move.l %d1,108(%sp)
 	tst.l %d7
-	jeq .L186
+	jeq .L210
 	clr.l mu_s+12
-	jra .L186
-.L159:
+	jra .L210
+.L183:
 	moveq #15,%d0
 	and.l mu_s+40,%d0
 	mvz.w #32768,%d1
@@ -1105,23 +1296,23 @@ start:
 	move.l %d1,104(%sp)
 	subq.l #3,%d0
 	tst.l %d0
-	jeq .L186
+	jeq .L210
 	clr.l mu_s+12
-	jra .L186
-.L242:
+	jra .L210
+.L266:
 	move.l mu_s+80,%a1
 	move.l 124(%sp),%a0
 	sub.l %a1,%a0
 	cmp.l %d1,%a0
-	jcc .L180
+	jcc .L204
 	move.l 124(%sp),%a1
 	sub.l %d1,%a1
-	jra .L180
-.L190:
+	jra .L204
+.L214:
 	moveq #3,%d4
 	swap %d4
 	tst.l %d5
-	jne .L243
+	jne .L267
 	muls.l %d1,%d0
 	move.l %d4,104(%sp)
 	mov3q.l #3,32(%sp)
@@ -1131,18 +1322,18 @@ start:
 	divs.l %d0,%d4
 	move.l %d4,108(%sp)
 	tst.l %d7
-	jeq .L186
-.L233:
+	jeq .L210
+.L257:
 	clr.l mu_s+12
-	jra .L186
-.L238:
+	jra .L210
+.L262:
 	move.l %d3,%d0
-	jpl .L245
+	jpl .L269
 	addq.l #1,%d0
-.L245:
+.L269:
 	asr.l #1,%d0
-	jra .L168
-.L243:
+	jra .L192
+.L267:
 	moveq #8,%d1
 	subq.l #4,%d7
 	muls.l %d1,%d0
@@ -1154,37 +1345,123 @@ start:
 	divs.l %d0,%d4
 	move.l %d4,108(%sp)
 	tst.l %d7
-	jne .L233
-	jra .L186
-.L237:
+	jne .L257
+	jra .L210
+.L261:
 	clr.l mu_s+12
 	clr.l %d2
-	jra .L244
-.L241:
+	jra .L268
+.L265:
 	move.l %d3,%d4
 	mov3q.l #3,%d3
 	lsl.l #2,%d4
 	divs.l %d3,%d4
-	jra .L174
-.L176:
+	jra .L198
+.L200:
 	cmp.l #256,%d4
-	jge .L172
+	jge .L196
 	mvz.w #256,%d4
-	jra .L172
-.L240:
+	jra .L196
+.L264:
 	move.l %d3,%d4
-	jpl .L246
+	jpl .L270
 	addq.l #1,%d4
-.L246:
+.L270:
 	asr.l #1,%d4
-	jra .L174
-.L239:
+	jra .L198
+.L263:
 	move.l %d3,%d0
 	mov3q.l #3,%d7
 	lsl.l #2,%d0
 	divs.l %d7,%d0
-	jra .L168
+	jra .L192
 	.size	start, .-start
+	.align	2
+	.type	s_tenths.constprop.0, @function
+s_tenths.constprop.0:
+	lea (-12,%sp),%sp
+	move.l 20(%sp),%d0
+	movem.l #1036,(%sp)
+	move.l 16(%sp),%a2
+	move.l %d0,%d2
+	move.l 24(%sp),%d1
+	tst.l %d0
+	jlt .L295
+.L273:
+	tst.l %d0
+	jeq .L276
+	tst.l %d1
+	jne .L296
+.L276:
+	move.l %d2,%d0
+	moveq #10,%d3
+	divs.l %d3,%d0
+	move.l %d0,-(%sp)
+	move.l %a2,-(%sp)
+	jsr s_itoa
+	addq.l #8,%sp
+	move.l %a2,%a0
+	tst.b (%a2)
+	jeq .L279
+.L280:
+	addq.l #1,%a0
+	tst.b (%a0)
+	jne .L280
+.L279:
+	moveq #10,%d1
+	rems.l %d1,%d0:%d2
+	move.w #11776,(%a0)
+	move.l %a2,16(%sp)
+	movem.l (%sp),#1036
+	move.l %d0,20(%sp)
+	lea (12,%sp),%sp
+	jra s_itoa
+.L295:
+	neg.l %d2
+	tst.l %d0
+	jge .L273
+	move.l %a2,%a0
+	tst.b (%a2)
+	jeq .L274
+.L275:
+	addq.l #1,%a0
+	tst.b (%a0)
+	jne .L275
+.L274:
+	move.l %d2,%d0
+	moveq #10,%d3
+	divs.l %d3,%d0
+	move.w #11520,(%a0)
+	move.l %d0,-(%sp)
+	move.l %a2,-(%sp)
+	jsr s_itoa
+	addq.l #8,%sp
+	move.l %a2,%a0
+	tst.b (%a2)
+	jne .L280
+	jra .L279
+.L296:
+	move.l %a2,%a0
+	tst.b (%a2)
+	jeq .L277
+.L278:
+	addq.l #1,%a0
+	tst.b (%a0)
+	jne .L278
+.L277:
+	move.l %d2,%d0
+	moveq #10,%d3
+	divs.l %d3,%d0
+	move.w #11008,(%a0)
+	move.l %d0,-(%sp)
+	move.l %a2,-(%sp)
+	jsr s_itoa
+	addq.l #8,%sp
+	move.l %a2,%a0
+	tst.b (%a2)
+	jne .L280
+	jra .L279
+	.size	s_tenths.constprop.0, .-s_tenths.constprop.0
 	.align	2
 	.type	voice, @function
 voice:
@@ -1196,24 +1473,24 @@ voice:
 	move.l (%a0),%d0
 	move.l 52(%sp),%a3
 	cmp.l %d0,%d1
-	jeq .L248
+	jeq .L298
 	mov3q.l #3,%d2
 	cmp.l %d0,%d2
-	jeq .L249
+	jeq .L299
 	subq.l #1,%d0
 	tst.l %d0
-	jne .L250
+	jne .L300
 	move.l 16(%a0),%d1
 	move.l 52(%a0),%d0
 	move.l 20(%a0),%d4
 	cmp.l %d1,%d0
-	jlt .L251
-.L252:
+	jlt .L301
+.L302:
 	sub.l %d1,%d0
 	cmp.l %d0,%d1
-	jle .L252
+	jle .L302
 	move.l %d0,52(%a0)
-.L251:
+.L301:
 	move.l %d1,%a1
 	subq.l #1,%a1
 	move.l 56(%a0),%d3
@@ -1223,11 +1500,11 @@ voice:
 	asr.l #1,%d6
 	move.l 48(%a0),%d2
 	tst.l 28(%a0)
-	jeq .L253
+	jeq .L303
 	add.l %d5,%d2
 	move.l %d2,%d3
 	subq.l #1,%d3
-.L280:
+.L330:
 	and.l #524287,%d2
 	and.l #524287,%d3
 	lea mu_ring,%a5
@@ -1255,34 +1532,34 @@ voice:
 	move.l %d3,(%a2)
 	move.l %d2,(%a3)
 	cmp.l %a1,%d4
-	jge .L255
+	jge .L305
 	move.l %d4,%a1
-.L255:
+.L305:
 	cmp.l %a1,%d0
-	jge .L256
+	jge .L306
 	move.l %d0,%a1
-.L256:
+.L306:
 	move.l %a1,%d0
 	cmp.l %a1,%d5
-	jge .L257
+	jge .L307
 	move.l %d5,%d0
-.L257:
+.L307:
 	moveq #63,%d2
 	cmp.l %d0,%d2
-	jlt .L258
+	jlt .L308
 	move.l %d0,%d2
 	muls.l (%a2),%d2
 	tst.l %d2
-	jlt .L284
+	jlt .L334
 	asr.l #6,%d2
 	move.l %d2,(%a2)
 	muls.l (%a3),%d0
 	tst.l %d0
-	jlt .L285
-.L260:
+	jlt .L335
+.L310:
 	asr.l #6,%d0
 	move.l %d0,(%a3)
-.L258:
+.L308:
 	move.l 56(%a0),%d0
 	addq.l #1,%d4
 	add.l 60(%a0),%d0
@@ -1293,22 +1570,22 @@ voice:
 	add.l %d2,52(%a0)
 	move.l %d0,56(%a0)
 	cmp.l %d1,%d4
-	jge .L286
+	jge .L336
 	move.l %d4,20(%a0)
-.L247:
+.L297:
 	movem.l (%sp),#15612
 	lea (40,%sp),%sp
 	rts
-.L249:
+.L299:
 	mvz.w #32767,%d2
 	move.l 72(%a0),%d4
 	tst.l 80(%a0)
-	jeq .L274
+	jeq .L324
 	cmp.l #16383,%d4
-	jgt .L274
+	jgt .L324
 	move.l %d4,%d2
 	add.l %d2,%d2
-.L274:
+.L324:
 	move.l 64(%a0),%d0
 	move.l %d0,%d1
 	subq.l #1,%d1
@@ -1355,18 +1632,18 @@ voice:
 	sub.l %d1,64(%a0)
 	move.l %d4,68(%a0)
 	tst.l %d0
-	jlt .L275
+	jlt .L325
 	movem.l (%sp),#15612
 	move.l %d0,72(%a0)
 	lea (40,%sp),%sp
 	rts
-.L250:
+.L300:
 	clr.l (%a3)
 	clr.l (%a2)
 	movem.l (%sp),#15612
 	lea (40,%sp),%sp
 	rts
-.L248:
+.L298:
 	move.l 64(%a0),%d0
 	move.l %d0,%d1
 	addq.l #1,%d1
@@ -1398,7 +1675,7 @@ voice:
 	move.l %d1,(%a2)
 	move.l %d0,(%a3)
 	tst.l 80(%a0)
-	jeq .L270
+	jeq .L320
 	move.l %d3,%d0
 	asr.l #1,%d0
 	move.l %d0,%d1
@@ -1408,7 +1685,7 @@ voice:
 	muls.l (%a3),%d0
 	asr.l %d5,%d0
 	move.l %d0,(%a3)
-.L270:
+.L320:
 	add.l 68(%a0),%d3
 	move.l 76(%a0),%d6
 	move.l %d3,%d2
@@ -1422,26 +1699,26 @@ voice:
 	move.l %d3,68(%a0)
 	move.l %d1,64(%a0)
 	cmp.l #65536,%d0
-	jgt .L287
+	jgt .L337
 	tst.l %d0
-	jlt .L288
+	jlt .L338
 	move.l %d0,72(%a0)
 	move.l mu_s,%a1
 	subq.l #1,%a1
 	move.l %a1,%d0
 	sub.l %d1,%d0
-	jpl .L247
-.L289:
+	jpl .L297
+.L339:
 	move.l %a1,64(%a0)
 	movem.l (%sp),#15612
 	lea (40,%sp),%sp
 	rts
-.L253:
+.L303:
 	add.l %d0,%d2
 	move.l %d2,%d3
 	addq.l #1,%d3
-	jra .L280
-.L287:
+	jra .L330
+.L337:
 	moveq #1,%d0
 	swap %d0
 	move.l mu_s,%a1
@@ -1449,70 +1726,70 @@ voice:
 	move.l %d0,72(%a0)
 	move.l %a1,%d0
 	sub.l %d1,%d0
-	jpl .L247
-	jra .L289
-.L288:
+	jpl .L297
+	jra .L339
+.L338:
 	clr.l %d0
 	move.l mu_s,%a1
 	subq.l #1,%a1
 	move.l %d0,72(%a0)
 	move.l %a1,%d0
 	sub.l %d1,%d0
-	jpl .L247
-	jra .L289
-.L275:
+	jpl .L297
+	jra .L339
+.L325:
 	movem.l (%sp),#15612
 	clr.l 72(%a0)
 	lea (40,%sp),%sp
 	rts
-.L284:
+.L334:
 	add.l #63,%d2
 	asr.l #6,%d2
 	move.l %d2,(%a2)
 	muls.l (%a3),%d0
 	tst.l %d0
-	jge .L260
-.L285:
+	jge .L310
+.L335:
 	add.l #63,%d0
 	asr.l #6,%d0
 	move.l %d0,(%a3)
-	jra .L258
-.L286:
+	jra .L308
+.L336:
 	move.l 36(%a0),%d0
 	mov3q.l #2,%d3
 	addq.l #1,24(%a0)
 	cmp.l %d0,%d3
-	jeq .L262
+	jeq .L312
 	mov3q.l #3,%d5
 	cmp.l %d0,%d5
-	jeq .L263
+	jeq .L313
 	subq.l #1,%d0
 	tst.l %d0
-	jne .L264
+	jne .L314
 	mvz.w #215,%d1
 	move.l 44(%a0),%d0
 	muls.l %d1,%d0
 	move.l %d0,%d1
 	asr.l #8,%d1
 	cmp.l #56319,%d0
-	jgt .L281
+	jgt .L331
 	mvz.w #220,%d2
 	move.l %d2,44(%a0)
-.L264:
+.L314:
 	movem.l (%sp),#15612
 	move.l %a0,44(%sp)
 	lea (40,%sp),%sp
 	jra pass_begin
-.L263:
+.L313:
 	move.l 44(%a0),%d0
 	tst.l 40(%a0)
-	jne .L267
+	jne .L317
 	mvz.w #215,%d5
 	muls.l %d5,%d0
 	move.l %d0,%d1
 	asr.l #8,%d1
 	cmp.l #56575,%d0
-	jgt .L281
+	jgt .L331
 	mvz.w #220,%d6
 	mov3q.l #1,40(%a0)
 	move.l %d6,44(%a0)
@@ -1520,7 +1797,7 @@ voice:
 	movem.l (%sp),#15612
 	lea (40,%sp),%sp
 	jra pass_begin
-.L262:
+.L312:
 	mvz.w #305,%d3
 	move.l 44(%a0),%d0
 	move.l 8(%a0),%d1
@@ -1529,21 +1806,21 @@ voice:
 	asr.l #8,%d0
 	move.l %d0,44(%a0)
 	cmp.l %d0,%d1
-	jge .L264
-.L281:
+	jge .L314
+.L331:
 	movem.l (%sp),#15612
 	move.l %d1,44(%a0)
 	move.l %a0,44(%sp)
 	lea (40,%sp),%sp
 	jra pass_begin
-.L267:
+.L317:
 	mvz.w #305,%d1
 	muls.l %d1,%d0
 	move.l 8(%a0),%d1
 	asr.l #8,%d0
 	move.l %d0,44(%a0)
 	cmp.l %d0,%d1
-	jgt .L264
+	jgt .L314
 	movem.l (%sp),#15612
 	move.l %d1,44(%a0)
 	clr.l 40(%a0)
@@ -1551,6 +1828,1735 @@ voice:
 	lea (40,%sp),%sp
 	jra pass_begin
 	.size	voice, .-voice
+	.text
+.LC2:
+	.string	"MASTER STAGE"
+.LC3:
+	.string	"OFF"
+.LC4:
+	.string	"HZ"
+.LC5:
+	.string	"MOCKTRON"
+.LC6:
+	.string	"OUT"
+.LC7:
+	.string	"EQ"
+	.text
+	.align	2
+	.type	mk_draw.part.0, @function
+mk_draw.part.0:
+	lea (-80,%sp),%sp
+	movem.l #31996,(%sp)
+	move.l mk_fb,%d3
+	move.l %d3,%d0
+	move.l %d3,%a0
+	add.l #1024,%d0
+.L341:
+	clr.b (%a0)+
+	cmp.l %d0,%a0
+	jne .L341
+	clr.l -(%sp)
+	move.l #sx.0+4,%d5
+	pea 127.w
+	clr.l -(%sp)
+	clr.l -(%sp)
+	jsr line
+	pea 63.w
+	pea 127.w
+	pea 63.w
+	clr.l -(%sp)
+	jsr line
+	lea (32,%sp),%sp
+	mov3q.l #1,%d4
+	pea 63.w
+	clr.l -(%sp)
+	clr.l -(%sp)
+	clr.l -(%sp)
+	jsr line
+	pea 63.w
+	pea 127.w
+	clr.l -(%sp)
+	pea 127.w
+	jsr line
+	lea (28,%sp),%sp
+	mov3q.l #2,(%sp)
+	pea 125.w
+	mov3q.l #2,-(%sp)
+	mov3q.l #2,-(%sp)
+	jsr line
+	pea 61.w
+	pea 125.w
+	pea 61.w
+	mov3q.l #2,-(%sp)
+	jsr line
+	lea (32,%sp),%sp
+	pea 61.w
+	mov3q.l #2,-(%sp)
+	mov3q.l #2,-(%sp)
+	mov3q.l #2,-(%sp)
+	jsr line
+	pea 61.w
+	pea 125.w
+	mov3q.l #2,-(%sp)
+	pea 125.w
+	jsr line
+	lea (sy.1),%a2
+	lea (32,%sp),%sp
+	lea (sx.0),%a1
+	move.b (%a1)+,%d0
+	moveq #5,%d1
+	move.w %d0,%a0
+	mvz.b %d1,%d0
+	move.w %a0,%d6
+	mvz.b %d6,%d2
+	move.l %d2,%d7
+	subq.l #1,%d7
+	cmp.l #128,%d7
+	jcc .L342
+.L520:
+	moveq #63,%d6
+	cmp.l %d0,%d6
+	jcs .L343
+	lsl.l #3,%d7
+	mov3q.l #7,%d6
+	and.l %d1,%d6
+	move.l %d0,%d1
+	asr.l #3,%d1
+	move.l %d2,%a5
+	addq.l #1,%a5
+	move.l %d1,%a3
+	mov3q.l #7,%d1
+	sub.l %a3,%d1
+	move.l %d7,%a3
+	add.l %d1,%a3
+	add.l %d3,%a3
+	move.b (%a3),51(%sp)
+	move.l %d4,%d7
+	lsl.l %d6,%d7
+	move.b 51(%sp),%d6
+	move.b %d7,55(%sp)
+	or.l %d7,%d6
+	move.b %d6,(%a3)
+	cmp.l #128,%a5
+	jge .L343
+	move.l %a5,%d7
+	move.l %d3,%a0
+	lsl.l #3,%d7
+	move.b 55(%sp),%d6
+	move.l %d7,%a5
+	add.l %a5,%d1
+	add.l %d1,%a0
+	move.b (%a0),%d1
+	or.l %d6,%d1
+	move.b %d1,(%a0)
+.L347:
+	move.l %d0,%d1
+	moveq #63,%d6
+	subq.l #1,%d1
+	addq.l #1,%d0
+	cmp.l %d1,%d6
+	jcs .L350
+	move.l %d1,%d6
+	asr.l #3,%d6
+	move.l %d3,%a3
+	mov3q.l #7,%d7
+	and.l %d7,%d1
+	sub.l %d6,%a3
+	move.l %d2,%d6
+	lsl.l #3,%d6
+	lea 7(%a3,%d6.l),%a0
+	move.l %d4,%d6
+	lsl.l %d1,%d6
+	move.b (%a0),%d1
+	or.l %d6,%d1
+	move.b %d1,(%a0)
+.L350:
+	moveq #63,%d7
+	cmp.l %d0,%d7
+	jlt .L349
+	lsl.l #3,%d2
+	move.l %d0,%d1
+	asr.l #3,%d1
+	mov3q.l #7,%d6
+	and.l %d6,%d0
+	move.l %d3,%a0
+	sub.l %d1,%a0
+	move.l %d4,%d1
+	lea 7(%a0,%d2.l),%a0
+	lsl.l %d0,%d1
+	move.b (%a0),%d0
+	or.l %d1,%d0
+	move.b %d0,(%a0)
+.L349:
+	addq.l #1,%a2
+	cmp.l %d5,%a1
+	jeq .L351
+.L521:
+	move.b (%a1)+,%d0
+	move.b (%a2),%d1
+	move.w %d0,%a0
+	mvz.b %d1,%d0
+	move.w %a0,%d6
+	mvz.b %d6,%d2
+	move.l %d2,%d7
+	subq.l #1,%d7
+	cmp.l #128,%d7
+	jcs .L520
+.L342:
+	moveq #126,%d6
+	cmp.l %d2,%d6
+	jlt .L349
+	moveq #63,%d7
+	cmp.l %d0,%d7
+	jcs .L347
+	mov3q.l #7,%d6
+	and.l %d1,%d6
+	mov3q.l #1,%d7
+	move.l %d0,%d1
+	asr.l #3,%d1
+	move.w #8,%a5
+	move.l %d1,%a0
+	mov3q.l #7,%d1
+	sub.l %a0,%d1
+	add.l %a5,%d1
+	move.l %d3,%a0
+	add.l %d1,%a0
+	lsl.l %d6,%d7
+	move.b (%a0),%d1
+	move.b %d7,55(%sp)
+	move.b 55(%sp),%d6
+	or.l %d6,%d1
+	move.b %d1,(%a0)
+	jra .L347
+.L343:
+	move.w %a0,%d7
+	tst.b %d7
+	jge .L347
+	addq.l #1,%a2
+	cmp.l %d5,%a1
+	jne .L521
+.L351:
+	pea .LC5
+	mov3q.l #-1,-(%sp)
+	pea 54.w
+	pea 10.w
+	move.l mk_surf,-(%sp)
+	move.l #1074505846,-(%sp)
+	jsr 1073818584
+	lea (24,%sp),%sp
+	sub.l %a1,%a1
+	lea .LC2,%a0
+	mov3q.l #4,%d1
+.L353:
+	move.b 1(%a0),%d0
+	add.l %d1,%a1
+	addq.l #1,%a0
+	mov3q.l #2,%d1
+	mvs.b %d0,%d2
+	tst.b %d0
+	jeq .L522
+.L355:
+	moveq #73,%d7
+	cmp.l %d2,%d7
+	jeq .L353
+	move.b 1(%a0),%d0
+	mov3q.l #4,%d1
+	add.l %d1,%a1
+	addq.l #1,%a0
+	mov3q.l #2,%d1
+	mvs.b %d0,%d2
+	tst.b %d0
+	jne .L355
+.L522:
+	tst.l %a1
+	jeq .L469
+	mov3q.l #1,-(%sp)
+	moveq #121,%d0
+	pea .LC2
+	mov3q.l #5,-(%sp)
+	sub.l %a1,%d0
+	move.l %d0,-(%sp)
+	jsr stext
+	clr.l %d5
+	move.l mk_fb,%a6
+	mov3q.l #1,%d7
+	lea mk_cos,%a2
+	lea mk_s,%a0
+	move.l %a0,68(%sp)
+	lea (16,%sp),%sp
+	lea (248,%a6),%a1
+	move.l %a1,64(%sp)
+.L428:
+	mov3q.l #3,%d0
+	move.l %d5,%d4
+	moveq #27,%d2
+	rems.l %d0,%d1:%d4
+	divs.l %d0,%d4
+	move.l 52(%sp),%a0
+	moveq #22,%d0
+	addq.l #4,52(%sp)
+	move.l (%a0)+,%a4
+	move.l %d1,56(%sp)
+	moveq #23,%d1
+	neg.l %d4
+	and.l %d1,%d4
+	move.l 56(%sp),%d6
+	muls.l %d2,%d6
+	move.l %d4,%a1
+	move.l %d6,%a3
+	lea (21,%a3),%a3
+	lea (17,%a1),%a1
+	btst %d5,%d0
+	jne .L523
+	move.l %a4,%d3
+	moveq #10,%d2
+	lsl.l %d2,%d3
+	lea kmax,%a0
+	mvz.b (%a0,%d5.l),%d0
+	divs.l %d0,%d3
+	mvz.w #270,%d0
+	muls.l %d0,%d3
+	tst.l %d3
+	jlt .L524
+.L359:
+	move.w #256,%a0
+	moveq #10,%d1
+	asr.l %d1,%d3
+	moveq #-90,%d1
+	move.l %d4,60(%sp)
+	move.l %d3,%a5
+	move.l %d3,48(%sp)
+	lea (135,%a5),%a5
+.L369:
+	move.l %d1,%d0
+	tst.l %d1
+	jlt .L525
+.L360:
+	mov3q.l #3,%d3
+	divs.l %d3,%d0
+	mvs.w (%a2,%d0.l*2),%d0
+	move.l %d0,%d2
+	lsl.l #2,%d2
+	tst.l %d0
+	jlt .L361
+.L526:
+	mvs.w %a0,%d0
+	add.l #128,%d2
+	asr.l #8,%d2
+	move.l %d0,%d3
+	lsl.l #2,%d3
+	tst.l %d0
+	jlt .L364
+.L528:
+	move.l %d3,%d0
+	add.l #128,%d0
+	asr.l #8,%d0
+.L365:
+	add.l %a3,%d0
+	cmp.l #128,%d0
+	jcc .L367
+	add.l %a1,%d2
+	moveq #63,%d4
+	cmp.l %d2,%d4
+	jcs .L367
+	lsl.l #3,%d0
+	move.l %d2,%d3
+	asr.l #3,%d3
+	mov3q.l #7,%d4
+	and.l %d4,%d2
+	move.l %a6,%a0
+	sub.l %d3,%a0
+	lea 7(%a0,%d0.l),%a0
+	move.l %d7,%d0
+	lsl.l %d2,%d0
+	move.b (%a0),%d2
+	or.l %d2,%d0
+	move.b %d0,(%a0)
+.L367:
+	move.l %d1,%d0
+	add.l #9,%d1
+	add.l #99,%d0
+	cmp.l #270,%d1
+	jeq .L368
+	mov3q.l #3,%d3
+	divs.l %d3,%d0
+	move.w (%a2,%d0.l*2),%a0
+	move.l %d1,%d0
+	tst.l %d1
+	jge .L360
+.L525:
+	add.l #360,%d0
+	mov3q.l #3,%d3
+	divs.l %d3,%d0
+	mvs.w (%a2,%d0.l*2),%d0
+	move.l %d0,%d2
+	lsl.l #2,%d2
+	tst.l %d0
+	jge .L526
+.L361:
+	mvz.w #128,%d0
+	sub.l %d2,%d0
+	jmi .L527
+	asr.l #8,%d0
+	move.l %d0,%d2
+	neg.l %d2
+.L530:
+	mvs.w %a0,%d0
+	move.l %d0,%d3
+	lsl.l #2,%d3
+	tst.l %d0
+	jge .L528
+.L364:
+	mvz.w #128,%d0
+	sub.l %d3,%d0
+	jmi .L529
+	asr.l #8,%d0
+	neg.l %d0
+	jra .L365
+.L524:
+	moveq #10,%d1
+	add.l #1023,%d3
+	asr.l %d1,%d3
+	move.w #256,%a0
+	moveq #-90,%d1
+	move.l %d4,60(%sp)
+	move.l %d3,%a5
+	move.l %d3,48(%sp)
+	lea (135,%a5),%a5
+	jra .L369
+.L529:
+	add.l #255,%d0
+	asr.l #8,%d0
+	neg.l %d0
+	jra .L365
+.L527:
+	add.l #255,%d0
+	asr.l #8,%d0
+	move.l %d0,%d2
+	neg.l %d2
+	jra .L530
+.L368:
+	mvz.w #360,%d1
+	move.l 48(%sp),%d3
+	add.l #45,%d3
+	move.l 60(%sp),%d4
+	rems.l %d1,%d0:%d3
+	tst.l %d0
+	jlt .L531
+	mov3q.l #3,%d2
+	divs.l %d2,%d0
+	move.w (%a2,%d0.l*2),%d0
+	muls.w #3,%d0
+	tst.l %d0
+	jlt .L371
+.L544:
+	mvz.w #360,%d3
+	move.l %d0,%d1
+	move.l %a5,%d2
+	add.l #128,%d1
+	asr.l #8,%d1
+	rems.l %d3,%d0:%d2
+	add.l %a1,%d1
+	tst.l %d0
+	jlt .L532
+.L374:
+	mov3q.l #3,%d3
+	divs.l %d3,%d0
+	move.w (%a2,%d0.l*2),%d2
+	muls.w #3,%d2
+	tst.l %d2
+	jlt .L375
+.L542:
+	move.l %d2,%d0
+	add.l #128,%d0
+	asr.l #8,%d0
+	move.l %d1,-(%sp)
+	move.l %d6,%a5
+	lea (11,%a5),%a5
+	pea (%a3,%d0.l)
+	move.l %a1,-(%sp)
+	move.l %a3,-(%sp)
+	jsr line
+	move.l %d6,%a0
+	mov3q.l #5,%d0
+	lea (30,%a0),%a0
+	move.l %a0,76(%sp)
+	lea (16,%sp),%sp
+	cmp.l %d5,%d0
+	jeq .L533
+.L378:
+	move.l 52(%sp),%a0
+	mov3q.l #1,%d1
+	move.l -4(%a0),%d0
+	move.l %d0,48(%sp)
+	move.l %d5,%d0
+	subq.l #1,%d0
+	cmp.l %d0,%d1
+	jcs .L534
+	mov3q.l #1,%a4
+.L381:
+	move.l %d4,%a0
+	move.l %d6,%a1
+	pea 34(%a0)
+	pea 33(%a1)
+	pea 23(%a0)
+	pea 8(%a1)
+	jsr panel
+	lea (16,%sp),%sp
+	mov3q.l #1,%d6
+	clr.l %d3
+.L385:
+	tst.l mk_s+192
+	jle .L386
+	cmp.l mk_s+188.l,%d5
+	jeq .L535
+.L386:
+	clr.b %d0
+	lea lab,%a0
+	move.l (%a0,%d5.l*4),%a0
+	lea (68,%sp),%a1
+	move.b %d0,68(%sp)
+	move.b (%a0),%d0
+	jeq .L400
+.L401:
+	move.b %d0,(%a1)+
+	move.b 1(%a0),%d0
+	addq.l #1,%a0
+	tst.b %d0
+	jne .L401
+.L400:
+	clr.b (%a1)
+.L392:
+	move.b 68(%sp),%d0
+	move.l %d4,%d2
+	add.l #25,%d2
+	tst.b %d0
+	jeq .L402
+	lea (68,%sp),%a0
+	clr.l %d1
+	move.l %d2,44(%sp)
+.L404:
+	mvs.b %d0,%d0
+	mov3q.l #2,%a1
+	moveq #73,%d2
+	cmp.l %d0,%d2
+	jeq .L403
+	mov3q.l #4,%a1
+.L403:
+	move.b 1(%a0),%d0
+	addq.l #1,%a0
+	add.l %a1,%d1
+	tst.b %d0
+	jne .L404
+	move.l 44(%sp),%d2
+	tst.l %d1
+	jeq .L402
+	subq.l #1,%d1
+	move.l %d1,%d1
+	jpl .L569
+	addq.l #1,%d1
+.L569:
+	asr.l #1,%d1
+	sub.l %d1,%a3
+.L402:
+	move.l %d6,-(%sp)
+	pea 72(%sp)
+	move.l %d2,-(%sp)
+	move.l %a3,-(%sp)
+	jsr stext
+	lea (16,%sp),%sp
+	move.l 48(%sp),%d1
+	tst.l %a4
+	jeq .L405
+	subq.l #4,%d1
+	moveq #10,%d6
+	moveq #120,%d2
+	lsl.l %d6,%d1
+	divs.l %d2,%d1
+.L406:
+	mvz.w #216,%d6
+	move.l 56(%sp),%d0
+	mov3q.l #7,%d2
+	and.l %d4,%d2
+	move.l 64(%sp),%a1
+	muls.l %d6,%d0
+	move.l %d4,%d6
+	add.l #32,%d6
+	asr.l #3,%d6
+	move.l %d0,%a0
+	mov3q.l #7,%d0
+	sub.l %d6,%d0
+	move.l %d7,%d6
+	add.l %a0,%a1
+	lsl.l %d2,%d6
+	move.l %a5,%d2
+	add.l %d0,%a1
+	lsl.l #3,%d2
+	move.w %d6,%a3
+	not.l %d6
+	move.l %d2,%a0
+	add.l %d0,%a0
+	add.l %a6,%a0
+	tst.l %d3
+	jne .L407
+	move.l %d0,%d2
+	move.w %a3,%d0
+	move.l %d2,%a3
+.L408:
+	move.b (%a0),%d2
+	lea (16,%a0),%a0
+	or.l %d0,%d2
+	move.b %d2,-16(%a0)
+	cmp.l %a0,%a1
+	jne .L408
+	move.l %a3,%a0
+	move.w %d0,%a3
+	move.l %a0,%d0
+.L409:
+	moveq #19,%d2
+	muls.l %d2,%d1
+	tst.l %d1
+	jlt .L536
+	moveq #10,%d2
+	asr.l %d2,%d1
+	lea (%a5,%d1.l),%a1
+	tst.l %a4
+	jne .L411
+.L546:
+	move.l %a1,%d1
+	cmp.l %a1,%a5
+	jge .L412
+	move.l %a5,%d1
+.L412:
+	cmp.l %a1,%a5
+	jle .L413
+	move.l %a5,%a1
+.L413:
+	cmp.l %a1,%d1
+	jgt .L415
+	move.l %d1,%d2
+	lsl.l #3,%d2
+	add.l %d2,%d0
+	lea (%a6,%d0.l),%a0
+	tst.l %d3
+	jne .L420
+.L547:
+	move.w %a3,%d2
+.L419:
+	cmp.l #128,%d1
+	jcc .L537
+	move.b (%a0),%d0
+	addq.l #8,%a0
+	addq.l #1,%d1
+	or.l %d2,%d0
+	move.b %d0,-8(%a0)
+	cmp.l %a1,%d1
+	jle .L419
+.L423:
+	tst.l %a4
+	jeq .L415
+	move.l 60(%sp),%d2
+	add.l %a5,%d2
+	asr.l #1,%d2
+.L418:
+	lsl.l #3,%d2
+	add.l #31,%d4
+	move.l %d4,%d0
+	asr.l #3,%d0
+	mov3q.l #7,%d6
+	move.l %a6,%a0
+	and.l %d6,%d4
+	sub.l %d0,%a0
+	move.l %d7,%d0
+	lea 7(%a0,%d2.l),%a0
+	lsl.l %d4,%d0
+	move.b (%a0),%d1
+	tst.l %d3
+	jne .L427
+	or.l %d1,%d0
+	move.b %d0,(%a0)
+.L415:
+	addq.l #1,%d5
+	mov3q.l #6,%d0
+	cmp.l %d5,%d0
+	jne .L428
+.L554:
+	move.w #-228,%d2
+	pea 35.w
+	moveq #54,%d3
+	pea 119.w
+	pea 13.w
+	pea 91.w
+	jsr panel
+	lea (16,%sp),%sp
+	mov3q.l #1,%d5
+	moveq #-116,%d4
+	move.w %d2,%d0
+	sub.l %a0,%a0
+	muls.w #24,%d0
+	tst.l %d0
+	jlt .L429
+.L538:
+	move.w %d4,%d6
+	move.l %d0,%d1
+	add.l #128,%d1
+	asr.l #8,%d1
+	muls.w #24,%d6
+	tst.l %d6
+	jlt .L432
+.L540:
+	move.l %d6,%d0
+	add.l #128,%d0
+	asr.l #8,%d0
+.L433:
+	add.l #105,%d0
+	cmp.l #128,%d0
+	jcc .L435
+	add.l #41,%d1
+	moveq #63,%d6
+	cmp.l %d1,%d6
+	jcs .L435
+	lsl.l #3,%d0
+	move.l %d1,%d6
+	asr.l #3,%d6
+	mov3q.l #7,%d7
+	and.l %d7,%d1
+	move.l %a6,%a1
+	sub.l %d6,%a1
+	lea 7(%a1,%d0.l),%a1
+	move.l %d5,%d0
+	lsl.l %d1,%d0
+	move.b (%a1),%d1
+	or.l %d1,%d0
+	move.b %d0,(%a1)
+.L435:
+	mov3q.l #5,%d0
+	cmp.l %a0,%d0
+	jlt .L436
+	move.l %d3,%d0
+	mov3q.l #7,%d7
+	divs.l %d7,%d0
+	mov3q.l #3,%d4
+	addq.l #1,%a0
+	add.l #54,%d3
+	move.l %d0,%d1
+	add.l #153,%d1
+	divs.l %d4,%d1
+	add.l #243,%d0
+	divs.l %d4,%d0
+	move.w (%a2,%d1.l*2),%d2
+	move.w (%a2,%d0.l*2),%d4
+.L551:
+	move.w %d2,%d0
+	muls.w #24,%d0
+	tst.l %d0
+	jge .L538
+.L429:
+	mvz.w #128,%d1
+	sub.l %d0,%d1
+	jmi .L539
+	asr.l #8,%d1
+	neg.l %d1
+.L550:
+	move.w %d4,%d6
+	muls.w #24,%d6
+	tst.l %d6
+	jge .L540
+.L432:
+	mvz.w #128,%d0
+	sub.l %d6,%d0
+	jmi .L541
+	asr.l #8,%d0
+	neg.l %d0
+	jra .L433
+.L407:
+	move.b (%a0),%d2
+	lea (16,%a0),%a0
+	and.l %d6,%d2
+	move.b %d2,-16(%a0)
+	cmp.l %a0,%a1
+	jeq .L409
+	move.b (%a0),%d2
+	lea (16,%a0),%a0
+	and.l %d6,%d2
+	move.b %d2,-16(%a0)
+	cmp.l %a0,%a1
+	jne .L407
+	jra .L409
+.L532:
+	add.l %d3,%d0
+	mov3q.l #3,%d3
+	divs.l %d3,%d0
+	move.w (%a2,%d0.l*2),%d2
+	muls.w #3,%d2
+	tst.l %d2
+	jge .L542
+.L375:
+	mvz.w #128,%d0
+	sub.l %d2,%d0
+	jmi .L543
+	asr.l #8,%d0
+	neg.l %d0
+.L553:
+	move.l %d1,-(%sp)
+	pea (%a3,%d0.l)
+	move.l %a1,-(%sp)
+	move.l %a3,-(%sp)
+	jsr line
+	move.l %d6,%a5
+	lea (11,%a5),%a5
+	move.l %d6,%a0
+	mov3q.l #5,%d0
+	lea (30,%a0),%a0
+	move.l %a0,76(%sp)
+	lea (16,%sp),%sp
+	cmp.l %d5,%d0
+	jne .L378
+.L533:
+	tst.l %a4
+	jeq .L379
+	move.w #504,%a1
+	move.l 52(%sp),%a0
+	mov3q.l #1,%d3
+	move.l mk_s+136,%d0
+	sub.l %a4,%a4
+	move.l -4(%a0),%d1
+	move.l %d1,48(%sp)
+	cmp.l #399,%d0
+	jgt .L381
+.L380:
+	moveq #46,%d0
+.L382:
+	mov3q.l #7,%d2
+	move.l %d0,%d1
+	asr.l #3,%d1
+	and.l %d0,%d2
+	mov3q.l #7,%a0
+	addq.l #1,%d0
+	sub.l %d1,%a0
+	add.l %a1,%a0
+	add.l %a6,%a0
+	move.l %d3,%d1
+	move.b (%a0),%d6
+	lsl.l %d2,%d1
+	moveq #58,%d2
+	or.l %d6,%d1
+	move.b %d1,(%a0)
+	cmp.l %d0,%d2
+	jne .L382
+	addq.l #8,%a1
+	cmp.l #696,%a1
+	jne .L380
+	move.w #496,%a1
+.L383:
+	moveq #47,%d0
+.L384:
+	mov3q.l #7,%d3
+	and.l %d0,%d3
+	move.l %d0,%d1
+	asr.l #3,%d1
+	mov3q.l #7,%a0
+	addq.l #1,%d0
+	sub.l %d1,%a0
+	add.l %a1,%a0
+	add.l %a6,%a0
+	move.l %d7,%d1
+	move.b (%a0),%d2
+	lsl.l %d3,%d1
+	moveq #57,%d3
+	or.l %d2,%d1
+	move.b %d1,(%a0)
+	cmp.l %d0,%d3
+	jne .L384
+	addq.l #8,%a1
+	cmp.l #704,%a1
+	jne .L383
+	sub.l %a4,%a4
+	clr.l %d6
+	mov3q.l #1,%d3
+	jra .L385
+.L531:
+	add.l %d1,%d0
+	mov3q.l #3,%d2
+	divs.l %d2,%d0
+	move.w (%a2,%d0.l*2),%d0
+	muls.w #3,%d0
+	tst.l %d0
+	jge .L544
+.L371:
+	mvz.w #128,%d1
+	sub.l %d0,%d1
+	jmi .L545
+	asr.l #8,%d1
+	neg.l %d1
+.L552:
+	mvz.w #360,%d3
+	move.l %a5,%d2
+	add.l %a1,%d1
+	rems.l %d3,%d0:%d2
+	tst.l %d0
+	jge .L374
+	jra .L532
+.L536:
+	add.l #1023,%d1
+	moveq #10,%d2
+	asr.l %d2,%d1
+	lea (%a5,%d1.l),%a1
+	tst.l %a4
+	jeq .L546
+.L411:
+	move.l 60(%sp),%d2
+	add.l %a5,%d2
+	asr.l #1,%d2
+	move.l %a1,%d1
+	cmp.l %a1,%d2
+	jge .L416
+	move.l %d2,%d1
+.L416:
+	cmp.l %a1,%d2
+	jle .L417
+	move.l %d2,%a1
+.L417:
+	cmp.l %a1,%d1
+	jgt .L418
+	move.l %d1,%d2
+	lsl.l #3,%d2
+	add.l %d2,%d0
+	lea (%a6,%d0.l),%a0
+	tst.l %d3
+	jeq .L547
+.L420:
+	cmp.l #128,%d1
+	jcc .L424
+.L548:
+	move.b (%a0),%d0
+	addq.l #8,%a0
+	addq.l #1,%d1
+	and.l %d6,%d0
+	move.b %d0,-8(%a0)
+	cmp.l %a1,%d1
+	jgt .L423
+	cmp.l #128,%d1
+	jcs .L548
+.L424:
+	addq.l #1,%d1
+	addq.l #8,%a0
+	cmp.l %a1,%d1
+	jle .L420
+	jra .L423
+.L535:
+	clr.b %d0
+	move.l 52(%sp),%a0
+	mov3q.l #3,%d1
+	move.b %d0,68(%sp)
+	move.l -4(%a0),%d0
+	cmp.l %d5,%d1
+	jeq .L387
+	mov3q.l #5,%d2
+	cmp.l %d5,%d2
+	jeq .L388
+	tst.l %d5
+	jne .L389
+	tst.l %d0
+	jeq .L549
+	lea mk_lc_hz,%a0
+	mvz.w (%a0,%d0.l*2),%d0
+	move.l %d0,-(%sp)
+	pea 72(%sp)
+	jsr s_itoa
+	addq.l #8,%sp
+	lea (68,%sp),%a0
+	tst.b 68(%sp)
+	jeq .L393
+.L394:
+	addq.l #1,%a0
+	tst.b (%a0)
+	jne .L394
+.L393:
+	moveq #72,%d0
+	lea .LC4,%a1
+.L395:
+	move.b %d0,(%a0)+
+	move.b 1(%a1),%d0
+	addq.l #1,%a1
+	tst.b %d0
+	jne .L395
+	clr.b (%a0)
+	jra .L392
+.L537:
+	addq.l #1,%d1
+	addq.l #8,%a0
+	cmp.l %a1,%d1
+	jle .L419
+	jra .L423
+.L539:
+	add.l #255,%d1
+	asr.l #8,%d1
+	neg.l %d1
+	jra .L550
+.L541:
+	add.l #255,%d0
+	asr.l #8,%d0
+	neg.l %d0
+	jra .L433
+.L405:
+	moveq #10,%d6
+	lsl.l %d6,%d1
+	lea kmax,%a0
+	mvz.b (%a0,%d5.l),%d0
+	divs.l %d0,%d1
+	jra .L406
+.L436:
+	muls.w #23,%d2
+	tst.l %d2
+	jlt .L438
+	move.l %d2,%d1
+	add.l #128,%d1
+	asr.l #8,%d1
+.L439:
+	muls.w #23,%d4
+	tst.l %d4
+	jlt .L441
+	move.l %d4,%d0
+	add.l #128,%d0
+	asr.l #8,%d0
+.L442:
+	add.l #105,%d0
+	cmp.l #128,%d0
+	jcc .L444
+	add.l #41,%d1
+	moveq #63,%d2
+	cmp.l %d1,%d2
+	jcs .L444
+	lsl.l #3,%d0
+	move.l %d1,%d2
+	asr.l #3,%d2
+	mov3q.l #7,%d4
+	and.l %d4,%d1
+	move.l %a6,%a1
+	sub.l %d2,%a1
+	lea 7(%a1,%d0.l),%a1
+	move.l %d5,%d0
+	lsl.l %d1,%d0
+	move.b (%a1),%d1
+	or.l %d1,%d0
+	move.b %d0,(%a1)
+.L444:
+	mov3q.l #7,%d6
+	cmp.l %a0,%d6
+	jeq .L445
+	move.l %d3,%d0
+	mov3q.l #7,%d7
+	divs.l %d7,%d0
+	mov3q.l #3,%d4
+	mov3q.l #7,%a0
+	add.l #54,%d3
+	move.l %d0,%d1
+	add.l #153,%d1
+	divs.l %d4,%d1
+	add.l #243,%d0
+	divs.l %d4,%d0
+	move.w (%a2,%d1.l*2),%d2
+	move.w (%a2,%d0.l*2),%d4
+	jra .L551
+.L545:
+	add.l #255,%d1
+	asr.l #8,%d1
+	neg.l %d1
+	jra .L552
+.L543:
+	add.l #255,%d0
+	asr.l #8,%d0
+	neg.l %d0
+	jra .L553
+.L534:
+	mov3q.l #4,%d1
+	cmp.l %d5,%d1
+	seq %d0
+	move.l %d4,%a0
+	move.l %d6,%a1
+	pea 34(%a0)
+	pea 33(%a1)
+	pea 23(%a0)
+	pea 8(%a1)
+	mov3q.l #1,%d6
+	clr.l %d3
+	mvs.b %d0,%d0
+	neg.l %d0
+	move.l %d0,%a4
+	jsr panel
+	lea (16,%sp),%sp
+	jra .L385
+.L427:
+	not.l %d0
+	and.l %d1,%d0
+	addq.l #1,%d5
+	move.b %d0,(%a0)
+	mov3q.l #6,%d0
+	cmp.l %d5,%d0
+	jne .L428
+	jra .L554
+.L523:
+	moveq #10,%d0
+	moveq #120,%d1
+	move.l %a4,%d3
+	subq.l #4,%d3
+	lsl.l %d0,%d3
+	divs.l %d1,%d3
+	mvz.w #270,%d0
+	muls.l %d0,%d3
+	tst.l %d3
+	jge .L359
+	jra .L524
+.L441:
+	mvz.w #128,%d0
+	sub.l %d4,%d0
+	jmi .L555
+	asr.l #8,%d0
+	neg.l %d0
+	jra .L442
+.L555:
+	add.l #255,%d0
+	asr.l #8,%d0
+	neg.l %d0
+	jra .L442
+.L438:
+	mvz.w #128,%d1
+	sub.l %d2,%d1
+	jmi .L556
+	asr.l #8,%d1
+	neg.l %d1
+	jra .L439
+.L556:
+	add.l #255,%d1
+	asr.l #8,%d1
+	neg.l %d1
+	jra .L439
+.L445:
+	move.l mk_s+196,%d0
+	moveq #54,%d6
+	muls.l %d6,%d0
+	tst.l %d0
+	jlt .L557
+.L447:
+	moveq #10,%d7
+	asr.l %d7,%d0
+	mvz.w #360,%d3
+	move.l %d0,%d2
+	add.l #243,%d2
+	rems.l %d3,%d1:%d2
+	move.l %d1,%a0
+	add.l %d3,%a0
+	tst.l %d1
+	jge .L448
+	move.l %a0,%d2
+.L449:
+	mov3q.l #3,%d4
+	divs.l %d4,%d2
+	mvz.w #360,%d6
+	add.l #153,%d0
+	rems.l %d6,%d1:%d0
+	move.w (%a2,%d2.l*2),%d5
+	move.l %d1,%d0
+	add.l %d6,%d0
+	tst.l %d1
+	jlt .L451
+	move.l %d1,%d0
+.L451:
+	mov3q.l #3,%d7
+	divs.l %d7,%d0
+	move.w %d5,%d1
+	move.w #128,%a0
+	move.w #128,%a1
+	mvs.w %d5,%d5
+	moveq #8,%d2
+	move.w (%a2,%d0.l*2),%d4
+	muls.w #15,%d1
+	move.w %d4,%d3
+	mvs.w %d4,%d4
+	sub.l %d1,%a0
+	muls.w #15,%d3
+	sub.l %d3,%a1
+.L457:
+	tst.l %d1
+	jlt .L452
+	move.l %d1,%d0
+	add.l #128,%d0
+	asr.l #8,%d0
+	tst.l %d3
+	jlt .L558
+.L455:
+	subq.l #1,%d2
+	add.l %d5,%d1
+	add.l %d4,%d3
+	sub.l %d4,%a1
+	sub.l %d5,%a0
+	tst.l %d2
+	jne .L457
+.L565:
+	mov3q.l #1,-(%sp)
+	pea .LC6
+	pea 29.w
+	pea 94.w
+	jsr stext
+	pea 58.w
+	pea 119.w
+	pea 37.w
+	pea 91.w
+	jsr panel
+	lea (28,%sp),%sp
+	mov3q.l #1,(%sp)
+	pea .LC7
+	pea 39.w
+	pea 94.w
+	jsr stext
+	lea (16,%sp),%sp
+	move.l %a6,%d1
+	add.l #953,%d1
+	lea (745,%a6),%a0
+.L458:
+	move.b (%a0),%d0
+	mov3q.l #4,%d3
+	lea (16,%a0),%a0
+	or.l %d3,%d0
+	move.b %d0,-16(%a0)
+	cmp.l %a0,%d1
+	jne .L458
+	moveq #24,%d7
+	clr.l %d1
+	move.l %d2,%d6
+	move.l #mk_lc_crv,%d5
+	divs.l %d7,%d6
+	lea mk_s,%a1
+	mov3q.l #1,%a5
+	move.l #mk_lo_crv,%d4
+	move.l (%a1),%d0
+	move.l %d0,%d7
+	move.l mk_s+4,%d0
+	move.l #mk_hi_crv,%d3
+	lsl.l #6,%d7
+	move.l %d6,%a0
+	move.l %d5,%a4
+	move.l mk_s+8,%d6
+	move.l %d4,%a3
+	lsl.l #6,%d0
+	move.w #93,%a2
+	lsl.l #6,%d6
+	add.l %d7,%a4
+	add.l %d0,%a3
+	mvs.b (%a4,%a0.l),%d0
+	move.l %d6,%a1
+	add.l %d3,%a1
+	mvs.b (%a3,%a0.l),%d7
+	mvs.b (%a1,%a0.l),%d6
+	add.l %d7,%d0
+	add.l %d6,%d0
+	tst.l %d0
+	jlt .L459
+.L560:
+	addq.l #1,%d0
+	mov3q.l #3,%d7
+	divs.l %d7,%d0
+	moveq #50,%d6
+	sub.l %d0,%d6
+	moveq #56,%d0
+	cmp.l %d6,%d0
+	jge .L461
+.L561:
+	moveq #56,%d6
+.L462:
+	moveq #93,%d0
+	cmp.l %a2,%d0
+	jeq .L463
+.L562:
+	move.l %d6,-(%sp)
+	move.l %a2,-(%sp)
+	move.l %d1,-(%sp)
+	pea -1(%a2)
+	jsr line
+	addq.l #1,%a2
+	add.l #63,%d2
+	lea (16,%sp),%sp
+	moveq #118,%d1
+	cmp.l %a2,%d1
+	jeq .L559
+	move.l %d6,%d1
+.L563:
+	moveq #24,%d7
+	move.l %d2,%d6
+	move.l %d5,%a4
+	divs.l %d7,%d6
+	lea mk_s,%a1
+	move.l %d4,%a3
+	move.l (%a1),%d0
+	move.l %d0,%d7
+	move.l mk_s+4,%d0
+	lsl.l #6,%d7
+	move.l %d6,%a0
+	move.l mk_s+8,%d6
+	lsl.l #6,%d0
+	lsl.l #6,%d6
+	add.l %d7,%a4
+	add.l %d0,%a3
+	mvs.b (%a4,%a0.l),%d0
+	move.l %d6,%a1
+	add.l %d3,%a1
+	mvs.b (%a3,%a0.l),%d7
+	mvs.b (%a1,%a0.l),%d6
+	add.l %d7,%d0
+	add.l %d6,%d0
+	tst.l %d0
+	jge .L560
+.L459:
+	mov3q.l #1,%a0
+	sub.l %d0,%a0
+	moveq #-3,%d6
+	move.l %a0,%d0
+	divs.l %d6,%d0
+	moveq #50,%d6
+	sub.l %d0,%d6
+	moveq #56,%d0
+	cmp.l %d6,%d0
+	jlt .L561
+.L461:
+	moveq #45,%d7
+	cmp.l %d6,%d7
+	jle .L462
+	moveq #45,%d6
+	moveq #93,%d0
+	cmp.l %a2,%d0
+	jne .L562
+.L463:
+	mov3q.l #7,%d7
+	and.l %d6,%d7
+	move.w #751,%a0
+	move.l %d6,%d0
+	asr.l #3,%d0
+	move.w #94,%a2
+	add.l #63,%d2
+	sub.l %d0,%a0
+	add.l %a6,%a0
+	move.l %a5,%d0
+	move.b (%a0),%d1
+	lsl.l %d7,%d0
+	or.l %d1,%d0
+	move.l %d6,%d1
+	move.b %d0,(%a0)
+	jra .L563
+.L558:
+	move.l %d0,%d6
+	moveq #26,%d7
+	add.l #13,%d6
+	cmp.l %d6,%d7
+	jcs .L455
+	move.l %a1,%d6
+	tst.l %a1
+	jlt .L564
+.L456:
+	asr.l #8,%d6
+	moveq #20,%d7
+	neg.l %d6
+	move.l %d6,%a2
+	lea (27,%a2),%a2
+	cmp.l %a2,%d7
+	jcs .L455
+	add.l #105,%d0
+	lsl.l #3,%d0
+	add.l #41,%d6
+	mov3q.l #7,%d7
+	and.l %d6,%d7
+	asr.l #3,%d6
+	mov3q.l #7,%a2
+	subq.l #1,%d2
+	add.l %d5,%d1
+	sub.l %d6,%a2
+	add.l %d4,%d3
+	add.l %d0,%a2
+	add.l %a6,%a2
+	mov3q.l #1,%d0
+	move.b (%a2),%d6
+	lsl.l %d7,%d0
+	sub.l %d4,%a1
+	sub.l %d5,%a0
+	or.l %d6,%d0
+	move.b %d0,(%a2)
+	tst.l %d2
+	jne .L457
+	jra .L565
+.L559:
+	movem.l (%sp),#31996
+	mov3q.l #1,1187497772
+	lea (80,%sp),%sp
+	rts
+.L564:
+	add.l #255,%d6
+	jra .L456
+.L452:
+	move.l %a0,%d0
+	tst.l %a0
+	jlt .L566
+	asr.l #8,%d0
+	neg.l %d0
+.L567:
+	tst.l %d3
+	jge .L455
+	jra .L558
+.L566:
+	add.l #255,%d0
+	asr.l #8,%d0
+	neg.l %d0
+	jra .L567
+.L379:
+	move.l 52(%sp),%a0
+	move.l %d6,%a1
+	clr.l %d3
+	mov3q.l #1,%d6
+	move.l -4(%a0),%d2
+	move.l %d4,%a0
+	move.l %d2,48(%sp)
+	pea 34(%a0)
+	pea 33(%a1)
+	pea 23(%a0)
+	pea 8(%a1)
+	jsr panel
+	lea (16,%sp),%sp
+	jra .L385
+.L448:
+	move.l %d1,%d2
+	jra .L449
+.L469:
+	mov3q.l #1,-(%sp)
+	moveq #120,%d0
+	pea .LC2
+	mov3q.l #5,-(%sp)
+	move.l %d0,-(%sp)
+	jsr stext
+	clr.l %d5
+	mov3q.l #1,%d7
+	lea mk_cos,%a2
+	move.l mk_fb,%a6
+	lea mk_s,%a0
+	move.l %a0,68(%sp)
+	lea (16,%sp),%sp
+	lea (248,%a6),%a1
+	move.l %a1,64(%sp)
+	jra .L428
+.L557:
+	add.l #1023,%d0
+	jra .L447
+.L388:
+	tst.l %d0
+	jeq .L568
+	clr.l -(%sp)
+	move.l %d0,%a0
+	pea -121(%a0)
+	pea 76(%sp)
+	jsr (s_tenths.constprop.0)
+	lea (12,%sp),%sp
+	jra .L392
+.L387:
+	tst.l %d0
+	jne .L396
+	moveq #79,%d0
+	lea (68,%sp),%a1
+	lea .LC3,%a0
+.L397:
+	move.b %d0,(%a1)+
+	move.b 1(%a0),%d0
+	addq.l #1,%a0
+	tst.b %d0
+	jeq .L400
+	move.b %d0,(%a1)+
+	move.b 1(%a0),%d0
+	addq.l #1,%a0
+	tst.b %d0
+	jne .L397
+	jra .L400
+.L389:
+	add.l %d0,%d0
+	mov3q.l #1,-(%sp)
+	move.l %d0,%a1
+	pea -128(%a1)
+	pea 76(%sp)
+	jsr (s_tenths.constprop.0)
+	lea (12,%sp),%sp
+	jra .L392
+.L396:
+	move.l %d0,-(%sp)
+	pea 72(%sp)
+	jsr s_itoa
+	addq.l #8,%sp
+	jra .L392
+.L568:
+	moveq #79,%d0
+	lea (68,%sp),%a1
+	lea .LC3,%a0
+.L399:
+	move.b %d0,(%a1)+
+	move.b 1(%a0),%d0
+	addq.l #1,%a0
+	tst.b %d0
+	jeq .L400
+	move.b %d0,(%a1)+
+	move.b 1(%a0),%d0
+	addq.l #1,%a0
+	tst.b %d0
+	jne .L399
+	jra .L400
+.L549:
+	moveq #79,%d0
+	lea (68,%sp),%a1
+	lea .LC3,%a0
+.L391:
+	move.b %d0,(%a1)+
+	move.b 1(%a0),%d0
+	addq.l #1,%a0
+	tst.b %d0
+	jeq .L400
+	move.b %d0,(%a1)+
+	move.b 1(%a0),%d0
+	addq.l #1,%a0
+	tst.b %d0
+	jne .L391
+	jra .L400
+	.size	mk_draw.part.0, .-mk_draw.part.0
+	.align	2
+	.globl	mk_tick
+	.type	mk_tick, @function
+mk_tick:
+	move.l mk_s+108,%a0
+	move.l %d3,-(%sp)
+	move.l %d2,-(%sp)
+	tst.l %a0
+	jeq .L570
+	move.l mk_s+120,%d2
+	clr.l %d0
+	cmp.l #255,%d2
+	jle .L574
+.L572:
+	move.l %d0,%a1
+	addq.l #1,%d0
+	move.l %d2,%d1
+	asr.l %d0,%d1
+	mov3q.l #1,%d3
+	cmp.l %d1,%d3
+	jlt .L572
+	mov3q.l #3,%d1
+	cmp.l %d0,%d1
+	jge .L574
+	subq.l #4,%d0
+	asr.l %d0,%d2
+	moveq #15,%d3
+	move.l %a1,%d1
+	add.l #-22,%d1
+	lsl.l #8,%d1
+	and.l %d3,%d2
+	lea lg2q,%a1
+	moveq #10,%d3
+	clr.l mk_s+120
+	mvz.b (%a1,%d2.l),%d0
+	mvz.w #6553,%d2
+	add.l %d1,%d0
+	mvz.w #1541,%d1
+	muls.l %d1,%d0
+	divs.l %d2,%d0
+	add.l #300,%d0
+	lsl.l %d3,%d0
+	cmp.l #-329,%d0
+	jlt .L573
+	mvz.w #330,%d2
+	divs.l %d2,%d0
+	cmp.l #1024,%d0
+	jle .L576
+	mvz.w #1024,%d0
+.L576:
+	move.l mk_s+196,%a1
+	cmp.l %a1,%d0
+	jle .L578
+.L588:
+	sub.l %a1,%d0
+	asr.l #1,%d0
+	lea 1(%a1,%d0.l),%a1
+	cmp.l #1024,%a1
+	jle .L580
+.L589:
+	move.w #1024,%a1
+.L581:
+	move.l mk_s+192,%d0
+	move.l %a1,mk_s+196
+	tst.l %d0
+	jle .L582
+	subq.l #1,%d0
+	move.l %d0,mk_s+192
+.L582:
+	move.l %a0,%d0
+	add.l #36,%d0
+	lea (48,%a0),%a0
+	move.l (%a0),mk_fb
+	move.l %d0,-(%sp)
+	move.l %d0,mk_surf
+	jsr 1073960484
+	addq.l #4,%sp
+	move.l (%sp)+,%d2
+	move.l (%sp)+,%d3
+	jra (mk_draw.part.0)
+.L574:
+	clr.l mk_s+120
+.L573:
+	move.l mk_s+196,%a1
+	clr.l %d0
+	cmp.l %a1,%d0
+	jgt .L588
+.L578:
+	move.l %a1,%d1
+	sub.l %d0,%d1
+	move.l %d1,%d0
+	asr.l #3,%d0
+	addq.l #1,%d0
+	sub.l %d0,%a1
+	cmp.l #1024,%a1
+	jgt .L589
+.L580:
+	tst.l %a1
+	jge .L581
+	sub.l %a1,%a1
+	jra .L581
+.L570:
+	move.l (%sp)+,%d2
+	move.l (%sp)+,%d3
+	rts
+	.size	mk_tick, .-mk_tick
+	.align	2
+	.type	mk_set, @function
+mk_set:
+	lea (-12,%sp),%sp
+	move.l 16(%sp),%d0
+	lea kmin,%a1
+	movem.l #1036,(%sp)
+	mvz.b (%a1,%d0.l),%d1
+	move.l 20(%sp),%a0
+	moveq #36,%d3
+	lea kmax,%a1
+	move.b (%a1,%d0.l),%d2
+	move.l %d0,mk_s+188
+	move.l %d3,mk_s+192
+	cmp.l %d1,%a0
+	jlt .L591
+	mvz.b %d2,%d1
+	cmp.l %d1,%a0
+	jlt .L598
+.L591:
+	lea mk_s,%a2
+	move.l %d1,(%a2,%d0.l*4)
+	jsr mk_commit
+	moveq #77,%d0
+	moveq #75,%d1
+	moveq #1,%d3
+	move.l #269452787,%a1
+	move.b %d0,269452784
+	move.b %d1,269452785
+	mvz.w #153,%d0
+	move.b %d3,269452786
+.L593:
+	move.b 3(%a2),(%a1)+
+	move.l (%a2)+,%d1
+	mvz.b %d1,%d1
+	add.l %d1,%d0
+	cmp.l #269452793,%a1
+	jne .L593
+	move.b %d0,(%a1)
+	move.l mk_s+108,%a0
+	tst.l %a0
+	jeq .L590
+	move.l %a0,%d0
+	add.l #36,%d0
+	lea (48,%a0),%a0
+	move.l (%a0),mk_fb
+	move.l %d0,-(%sp)
+	move.l %d0,mk_surf
+	jsr 1073960484
+	movem.l 4(%sp),#1036
+	lea (16,%sp),%sp
+	jra (mk_draw.part.0)
+.L598:
+	move.l %a0,%d1
+	lea mk_s,%a2
+	move.l %d1,(%a2,%d0.l*4)
+	jsr mk_commit
+	moveq #77,%d0
+	moveq #75,%d1
+	moveq #1,%d3
+	move.l #269452787,%a1
+	move.b %d0,269452784
+	move.b %d1,269452785
+	mvz.w #153,%d0
+	move.b %d3,269452786
+	jra .L593
+.L590:
+	movem.l (%sp),#1036
+	lea (12,%sp),%sp
+	rts
+	.size	mk_set, .-mk_set
+	.align	2
+	.type	mk_open, @function
+mk_open:
+	tst.l mk_s+108
+	jeq .L600
+	tst.l mk_s+112
+	jne .L602
+.L601:
+	pea mk_layer
+	jsr 1073943700
+	mov3q.l #1,mk_s+112
+	addq.l #4,%sp
+.L602:
+	tst.l mk_s+116
+	jlt .L613
+	move.l mk_s+108,%a0
+	tst.l %a0
+	jeq .L599
+.L614:
+	move.l %a0,%d0
+	add.l #36,%d0
+	lea (48,%a0),%a0
+	move.l (%a0),mk_fb
+	move.l %d0,-(%sp)
+	move.l %d0,mk_surf
+	jsr 1073960484
+	addq.l #4,%sp
+	jra (mk_draw.part.0)
+.L613:
+	pea mk_tick
+	mov3q.l #4,-(%sp)
+	clr.l mk_s+196
+	clr.l mk_s+132
+	clr.l mk_s+128
+	clr.l mk_s+124
+	clr.l mk_s+120
+	jsr 1073945100
+	addq.l #8,%sp
+	move.l mk_s+108,%a0
+	move.l %d0,mk_s+116
+	tst.l %a0
+	jne .L614
+.L599:
+	rts
+.L600:
+	pea mk_closed
+	mov3q.l #5,-(%sp)
+	clr.l -(%sp)
+	clr.l -(%sp)
+	pea 64.w
+	pea 128.w
+	jsr 1074102940
+	lea (24,%sp),%sp
+	move.l %d0,mk_s+108
+	tst.l %d0
+	jeq .L599
+	tst.l mk_s+112
+	jeq .L601
+	jra .L602
+	.size	mk_open, .-mk_open
 	.align	2
 	.globl	mu_key
 	.type	mu_key, @function
@@ -1560,26 +3566,26 @@ mu_key:
 	move.l %d2,-(%sp)
 	move.l 12(%sp),%d2
 	cmp.l %d2,%d0
-	jcs .L290
+	jcs .L615
 	mov3q.l #1,%d0
 	lsl.l %d2,%d0
 	tst.l 16(%sp)
-	jeq .L292
+	jeq .L617
 	move.w mu_held,%d1
 	or.l %d1,%d0
 	move.w %d0,mu_held
 	mov3q.l #7,%d0
 	cmp.l %d2,%d0
-	jge .L317
+	jge .L642
 	move.w mu_held,%d1
 	moveq #13,%d0
 	cmp.l %d2,%d0
-	jge .L296
+	jge .L621
 	move.b mu_len,%d0
 	mvz.w %d1,%d1
 	tst.b %d0
-	jlt .L305
-.L319:
+	jlt .L630
+.L644:
 	move.b mu_len,%d0
 	move.l %d1,%d2
 	mvs.b %d0,%d0
@@ -1588,46 +3594,46 @@ mu_key:
 	mov3q.l #1,%d0
 	and.l %d2,%d0
 	btst #0,%d2
-	jne .L297
+	jne .L622
 	mov3q.l #-1,%d3
-.L300:
+.L625:
 	move.l %d0,%d2
 	addq.l #8,%d2
 	btst %d2,%d1
-	jeq .L299
+	jeq .L624
 	move.l %d0,%d3
-.L299:
+.L624:
 	addq.l #1,%d0
 	mov3q.l #6,%d2
 	cmp.l %d0,%d2
-	jne .L300
+	jne .L625
 	move.b %d3,mu_len
-.L297:
+.L622:
 	mov3q.l #-1,%d3
 	mov3q.l #5,%d0
-.L303:
+.L628:
 	move.l %d0,%d2
 	addq.l #8,%d2
 	btst %d2,%d1
-	jeq .L302
+	jeq .L627
 	move.b mu_len,%d2
 	mvs.b %d2,%d2
 	cmp.l %d0,%d2
-	jeq .L302
+	jeq .L627
 	move.l %d0,%d3
-.L302:
+.L627:
 	subq.l #1,%d0
 	mov3q.l #-1,%d2
 	cmp.l %d0,%d2
-	jne .L303
+	jne .L628
 	move.b mu_len,%d0
-	jmi .L318
+	jmi .L643
 	move.b %d3,mu_len2
-.L290:
+.L615:
 	move.l (%sp)+,%d2
 	move.l (%sp)+,%d3
 	rts
-.L292:
+.L617:
 	move.w mu_held,%d1
 	not.l %d0
 	and.l %d1,%d0
@@ -1636,30 +3642,30 @@ mu_key:
 	move.b mu_len,%d0
 	mvz.w %d1,%d1
 	tst.b %d0
-	jge .L319
-	jra .L305
-.L317:
+	jge .L644
+	jra .L630
+.L642:
 	move.w mu_held,%d1
 	move.b mu_len,%d0
 	mvz.w %d1,%d1
 	tst.b %d0
-	jge .L319
-	jra .L305
-.L318:
+	jge .L644
+	jra .L630
+.L643:
 	mov3q.l #-1,%d3
 	move.b %d3,mu_len2
-	jra .L290
-.L305:
+	jra .L615
+.L630:
 	mov3q.l #-1,%d3
 	clr.l %d0
-	jra .L300
-.L296:
+	jra .L625
+.L621:
 	subq.l #8,%d2
 	move.b %d2,mu_len
 	mvz.w %d1,%d1
 	mov3q.l #-1,%d3
 	mov3q.l #5,%d0
-	jra .L303
+	jra .L628
 	.size	mu_key, .-mu_key
 	.align	2
 	.globl	mu_leds
@@ -1671,15 +3677,15 @@ mu_leds:
 	clr.l %d2
 	lea mu_col,%a3
 	lea mu_dim,%a4
-.L326:
+.L651:
 	move.w mu_held,%d0
 	move.b (%a3,%d2.l),%d5
 	moveq #15,%d4
 	mvz.w %d0,%d0
 	btst %d2,%d0
-	jne .L321
+	jne .L646
 	mvz.b (%a4,%d2.l),%d4
-.L321:
+.L646:
 	move.l %d2,%d6
 	move.l #1073821104,%a2
 	add.l %d6,%d6
@@ -1691,13 +3697,13 @@ mu_leds:
 	jsr (%a2)
 	lea (16,%sp),%sp
 	btst #0,%d5
-	jeq .L322
+	jeq .L647
 	move.l %d6,-(%sp)
 	jsr 1073820064
 	addq.l #4,%sp
-.L323:
+.L648:
 	btst #1,%d5
-	jeq .L324
+	jeq .L649
 	move.l %d3,-(%sp)
 	jsr 1073820064
 	addq.l #4,%sp
@@ -1705,12 +3711,12 @@ mu_leds:
 	addq.l #2,%d3
 	moveq #16,%d0
 	cmp.l %d2,%d0
-	jne .L326
-.L331:
+	jne .L651
+.L656:
 	movem.l (%sp),#7292
 	lea (32,%sp),%sp
 	rts
-.L324:
+.L649:
 	move.l %d3,-(%sp)
 	jsr 1073820104
 	addq.l #4,%sp
@@ -1718,42 +3724,42 @@ mu_leds:
 	addq.l #2,%d3
 	moveq #16,%d0
 	cmp.l %d2,%d0
-	jne .L326
-	jra .L331
-.L322:
+	jne .L651
+	jra .L656
+.L647:
 	move.l %d6,-(%sp)
 	jsr 1073820104
 	addq.l #4,%sp
-	jra .L323
+	jra .L648
 	.size	mu_leds, .-mu_leds
 	.text
-.LC7:
-	.string	"BACKSPIN"
 .LC8:
-	.string	"TAPE START"
+	.string	"BACKSPIN"
 .LC9:
-	.string	"SLOW SPIN"
+	.string	"TAPE START"
 .LC10:
-	.string	" "
+	.string	"SLOW SPIN"
 .LC11:
-	.string	"ROLL "
+	.string	" "
 .LC12:
-	.string	"+"
+	.string	"ROLL "
 .LC13:
-	.string	" BOUNCE"
+	.string	"+"
 .LC14:
-	.string	" ACCEL"
+	.string	" BOUNCE"
 .LC15:
-	.string	" DECEL"
+	.string	" ACCEL"
 .LC16:
-	.string	" REV"
+	.string	" DECEL"
 .LC17:
-	.string	" HALF"
+	.string	" REV"
 .LC18:
-	.string	"FLUX HALF"
+	.string	" HALF"
 .LC19:
-	.string	"FLUX"
+	.string	"FLUX HALF"
 .LC20:
+	.string	"FLUX"
+.LC21:
 	.string	"HALF-TIME"
 	.text
 	.align	2
@@ -1790,37 +3796,37 @@ mu_panel:
 	and.l %d5,%d3
 	lea (24,%sp),%sp
 	cmp.l %d0,%d1
-	jeq .L333
+	jeq .L658
 	moveq #12,%d1
 	and.l %d6,%d1
 	tst.l %d1
-	jeq .L464
+	jeq .L789
 	mov3q.l #4,%d5
 	cmp.l %d0,%d5
-	jeq .L338
+	jeq .L663
 	subq.l #5,%d0
 	tst.l %d0
-	jne .L465
+	jne .L790
 	moveq #12,%d2
 	mov3q.l #7,%d5
 	move.l %d6,%d1
 	asr.l %d2,%d1
-	lea (scr.1),%a0
+	lea (scr.3),%a0
 	move.l %sp,%d0
 	add.l #32,%d0
 	move.l %d0,%a1
 	and.l %d5,%d1
 	move.l (%a0,%d1.l*4),%a0
-.L343:
+.L668:
 	move.b (%a0)+,%d1
 	move.b %d1,(%a1)+
-	jne .L343
+	jne .L668
 	move.b 32(%sp),%d2
 	tst.w %d6
-	jmi .L466
-.L344:
+	jmi .L791
+.L669:
 	tst.b %d2
-	jeq .L388
+	jeq .L713
 	move.l %sp,%d0
 	add.l #32,%d0
 	move.l %d0,-(%sp)
@@ -1833,9 +3839,9 @@ mu_panel:
 	move.l #1074505846,-(%sp)
 	jsr 1073821956
 	lea (32,%sp),%sp
-.L388:
+.L713:
 	clr.l %d3
-.L392:
+.L717:
 	mov3q.l #7,%d2
 	and.l %d3,%d2
 	moveq #12,%d5
@@ -1845,16 +3851,16 @@ mu_panel:
 	move.l %d2,%d7
 	add.l #63,%d7
 	cmp.l %d3,%d0
-	jge .L389
+	jge .L714
 	mov3q.l #3,%d4
 	mov3q.l #6,%d5
-.L389:
+.L714:
 	move.w mu_held,%d1
 	move.l #1073816148,%a2
 	add.l #68,%d2
 	mvz.w %d1,%d1
 	btst %d3,%d1
-	jeq .L390
+	jeq .L715
 	mov3q.l #1,-(%sp)
 	move.l %d5,-(%sp)
 	move.l %d2,-(%sp)
@@ -1866,112 +3872,112 @@ mu_panel:
 	addq.l #1,%d3
 	moveq #16,%d1
 	cmp.l %d3,%d1
-	jne .L392
-.L468:
+	jne .L717
+.L793:
 	move.l %d6,mu_s+60
 	movem.l (%sp),#3324
 	lea (64,%sp),%sp
 	rts
-.L464:
+.L789:
 	cmp.l %d0,%d5
-	jeq .L335
+	jeq .L660
 	subq.l #2,%d0
 	tst.l %d0
-	jne .L467
+	jne .L792
 	tst.l %d3
-	jeq .L405
-	lea .LC18,%a1
+	jeq .L730
+	lea .LC19,%a1
 	lea (32,%sp),%a0
-.L378:
+.L703:
 	move.b (%a1)+,%d0
 	move.b %d0,(%a0)+
-	jne .L378
-.L453:
+	jne .L703
+.L778:
 	move.b 32(%sp),%d2
-	jra .L344
-.L465:
+	jra .L669
+.L790:
 	clr.b %d2
 	clr.l %d1
 	lea key_name,%a3
-.L387:
+.L712:
 	move.w mu_held,%d0
 	mvz.w %d0,%d0
 	btst %d1,%d0
-	jeq .L380
+	jeq .L705
 	move.l (%a3,%d1.l*4),%a1
 	tst.b %d2
-	jne .L406
-.L384:
+	jne .L731
+.L709:
 	lea (32,%sp),%a0
-.L386:
+.L711:
 	move.b (%a1)+,%d0
 	move.b %d0,(%a0)+
-	jne .L386
+	jne .L711
 	move.b 32(%sp),%d2
-.L380:
+.L705:
 	addq.l #1,%d1
 	moveq #16,%d5
 	cmp.l %d1,%d5
-	jne .L387
-	jra .L344
-.L406:
+	jne .L712
+	jra .L669
+.L731:
 	lea (32,%sp),%a0
-.L381:
+.L706:
 	addq.l #1,%a0
 	tst.b (%a0)
-	jne .L381
-	lea .LC10,%a2
-.L383:
+	jne .L706
+	lea .LC11,%a2
+.L708:
 	move.b (%a2)+,%d0
 	move.b %d0,(%a0)+
-	jne .L383
+	jne .L708
 	tst.b 32(%sp)
-	jeq .L384
+	jeq .L709
 	lea (32,%sp),%a0
-.L385:
+.L710:
 	addq.l #1,%a0
 	tst.b (%a0)
-	jeq .L386
+	jeq .L711
 	addq.l #1,%a0
 	tst.b (%a0)
-	jne .L385
-	jra .L386
-.L467:
+	jne .L710
+	jra .L711
+.L792:
 	clr.b %d2
 	lea key_name,%a3
-	jra .L387
-.L466:
+	jra .L712
+.L791:
 	move.l %d0,%a0
 	tst.b %d2
-	jeq .L345
-.L346:
+	jeq .L670
+.L671:
 	addq.l #1,%a0
 	tst.b (%a0)
-	jne .L346
-.L345:
-	lea .LC10,%a1
-.L347:
+	jne .L671
+.L670:
+	lea .LC11,%a1
+.L672:
 	move.b (%a1)+,%d1
 	move.b %d1,(%a0)+
-	jne .L347
+	jne .L672
 	lea len_name,%a0
 	move.l (%a0,%d4.l*4),%a1
 	move.l %d0,%a0
 	tst.b 32(%sp)
-	jeq .L350
-.L349:
+	jeq .L675
+.L674:
 	addq.l #1,%a0
 	tst.b (%a0)
-	jne .L349
-.L350:
+	jne .L674
+.L675:
 	move.b (%a1)+,%d0
 	move.b %d0,(%a0)+
-	jeq .L453
+	jeq .L778
 	move.b (%a1)+,%d0
 	move.b %d0,(%a0)+
-	jne .L350
-	jra .L453
-.L390:
+	jne .L675
+	jra .L778
+.L715:
 	mov3q.l #1,-(%sp)
 	move.l %d4,-(%sp)
 	move.l %d2,-(%sp)
@@ -2005,41 +4011,41 @@ mu_panel:
 	lea (48,%sp),%sp
 	moveq #16,%d1
 	cmp.l %d3,%d1
-	jne .L392
-	jra .L468
-.L335:
+	jne .L717
+	jra .L793
+.L660:
 	move.w mu_held,%d0
 	btst #6,%d0
-	jeq .L351
+	jeq .L676
 	move.b mu_len,%d0
-	jmi .L469
-.L351:
+	jmi .L794
+.L676:
 	lea len_name,%a2
 	move.l (%a2,%d4.l*4),%a1
 	move.l %sp,%d0
 	add.l #32,%d0
 	move.l %d0,%a0
-.L355:
+.L680:
 	move.b (%a1)+,%d1
 	move.b %d1,(%a0)+
-	jne .L355
+	jne .L680
 	move.l %d6,%d1
 	and.l #983040,%d1
 	cmp.l #983040,%d1
-	jeq .L365
+	jeq .L690
 	move.l %d0,%a0
 	tst.b 32(%sp)
-	jeq .L359
-.L360:
+	jeq .L684
+.L685:
 	addq.l #1,%a0
 	tst.b (%a0)
-	jne .L360
-.L359:
-	lea .LC12,%a1
-.L361:
+	jne .L685
+.L684:
+	lea .LC13,%a1
+.L686:
 	move.b (%a1)+,%d1
 	move.b %d1,(%a0)+
-	jne .L361
+	jne .L686
 	move.l %d6,%d1
 	moveq #15,%d4
 	swap %d1
@@ -2048,155 +4054,155 @@ mu_panel:
 	and.l %d4,%d1
 	move.l (%a2,%d1.l*4),%a1
 	tst.b 32(%sp)
-	jeq .L364
-.L363:
+	jeq .L689
+.L688:
 	addq.l #1,%a0
 	tst.b (%a0)
-	jne .L363
-.L364:
+	jne .L688
+.L689:
 	move.b (%a1)+,%d1
 	move.b %d1,(%a0)+
-	jne .L364
-.L365:
+	jne .L689
+.L690:
 	moveq #10,%d4
 	mov3q.l #3,%d5
 	move.l %d6,%d1
 	asr.l %d4,%d1
 	and.l %d5,%d1
 	tst.l %d1
-	jeq .L358
+	jeq .L683
 	mov3q.l #3,%d5
 	cmp.l %d1,%d5
-	jeq .L400
-	lea .LC15,%a1
+	jeq .L725
+	lea .LC16,%a1
 	subq.l #1,%d1
 	tst.l %d1
-	jeq .L470
+	jeq .L795
 	move.l %d0,%a0
 	tst.b 32(%sp)
-	jeq .L369
-.L368:
+	jeq .L694
+.L693:
 	addq.l #1,%a0
 	tst.b (%a0)
-	jne .L368
-.L369:
+	jne .L693
+.L694:
 	move.b (%a1)+,%d1
 	move.b %d1,(%a0)+
-	jne .L369
-.L358:
+	jne .L694
+.L683:
 	tst.l %d2
-	jne .L471
-.L370:
+	jne .L796
+.L695:
 	move.b 32(%sp),%d2
 	tst.l %d3
-	jeq .L344
+	jeq .L669
 	move.l %d0,%a0
 	tst.b %d2
-	jeq .L374
-.L375:
+	jeq .L699
+.L700:
 	addq.l #1,%a0
 	tst.b (%a0)
-	jne .L375
-.L374:
-	lea .LC17,%a1
-.L376:
+	jne .L700
+.L699:
+	lea .LC18,%a1
+.L701:
 	move.b (%a1)+,%d0
 	move.b %d0,(%a0)+
-	jeq .L453
+	jeq .L778
 	move.b (%a1)+,%d0
 	move.b %d0,(%a0)+
-	jne .L376
-	jra .L453
-.L338:
+	jne .L701
+	jra .L778
+.L663:
 	tst.l %d2
-	jne .L393
+	jne .L718
 	tst.l %d3
-	jeq .L394
+	jeq .L719
+	lea .LC10,%a1
+	lea (32,%sp),%a0
+.L666:
+	move.b (%a1)+,%d0
+	move.b %d0,(%a0)+
+	jeq .L778
+	move.b (%a1)+,%d0
+	move.b %d0,(%a0)+
+	jne .L666
+	jra .L778
+.L658:
+	lea (32,%sp),%a1
+	lea .LC21,%a0
+.L704:
+	move.b (%a0)+,%d0
+	move.b %d0,(%a1)+
+	jeq .L778
+	move.b (%a0)+,%d0
+	move.b %d0,(%a1)+
+	jne .L704
+	jra .L778
+.L730:
+	lea .LC20,%a1
+	lea (32,%sp),%a0
+	jra .L703
+.L718:
 	lea .LC9,%a1
 	lea (32,%sp),%a0
-.L341:
-	move.b (%a1)+,%d0
-	move.b %d0,(%a0)+
-	jeq .L453
-	move.b (%a1)+,%d0
-	move.b %d0,(%a0)+
-	jne .L341
-	jra .L453
-.L333:
-	lea (32,%sp),%a1
-	lea .LC20,%a0
-.L379:
-	move.b (%a0)+,%d0
-	move.b %d0,(%a1)+
-	jeq .L453
-	move.b (%a0)+,%d0
-	move.b %d0,(%a1)+
-	jne .L379
-	jra .L453
-.L405:
-	lea .LC19,%a1
-	lea (32,%sp),%a0
-	jra .L378
-.L393:
+	jra .L666
+.L719:
 	lea .LC8,%a1
 	lea (32,%sp),%a0
-	jra .L341
-.L394:
-	lea .LC7,%a1
-	lea (32,%sp),%a0
-	jra .L341
-.L471:
+	jra .L666
+.L796:
 	move.l %d0,%a0
 	tst.b 32(%sp)
-	jeq .L371
-.L372:
+	jeq .L696
+.L697:
 	addq.l #1,%a0
 	tst.b (%a0)
-	jne .L372
-.L371:
-	lea .LC16,%a1
-.L373:
+	jne .L697
+.L696:
+	lea .LC17,%a1
+.L698:
 	move.b (%a1)+,%d1
 	move.b %d1,(%a0)+
-	jeq .L370
+	jeq .L695
 	move.b (%a1)+,%d1
 	move.b %d1,(%a0)+
-	jne .L373
-	jra .L370
-.L469:
+	jne .L698
+	jra .L695
+.L794:
 	move.l %sp,%d0
 	add.l #32,%d0
 	move.l %d0,%a1
-	lea .LC11,%a0
-.L352:
+	lea .LC12,%a0
+.L677:
 	move.b (%a0)+,%d1
 	move.b %d1,(%a1)+
-	jne .L352
+	jne .L677
 	lea len_name,%a2
 	move.l (%a2,%d4.l*4),%a1
 	move.l %d0,%a0
 	tst.b 32(%sp)
-	jeq .L355
-.L354:
+	jeq .L680
+.L679:
 	addq.l #1,%a0
 	tst.b (%a0)
-	jeq .L355
+	jeq .L680
 	addq.l #1,%a0
 	tst.b (%a0)
-	jne .L354
-	jra .L355
-.L470:
+	jne .L679
+	jra .L680
+.L795:
+	lea .LC15,%a1
+	move.l %d0,%a0
+	tst.b 32(%sp)
+	jne .L693
+	jra .L694
+.L725:
 	lea .LC14,%a1
 	move.l %d0,%a0
 	tst.b 32(%sp)
-	jne .L368
-	jra .L369
-.L400:
-	lea .LC13,%a1
-	move.l %d0,%a0
-	tst.b 32(%sp)
-	jne .L368
-	jra .L369
+	jne .L693
+	jra .L694
 	.size	mu_panel, .-mu_panel
 	.align	2
 	.globl	mu_frame
@@ -2207,68 +4213,68 @@ mu_frame:
 	movem.l #31996,(%sp)
 	lea mu_s,%a3
 	lea msb_stash,%a2
-	move.l (%a3),%d5
+	move.l (%a3),%d6
 	move.l %a2,%a0
 	move.l %d0,52(%sp)
-	move.l #msb_stash+128,%d4
 	addq.l #1,mu_s+64
-	move.l %d5,%d2
+	move.l %d6,%d2
 	lea mu_ring,%a1
-.L473:
+.L798:
 	addq.l #8,%a0
+	move.l %d2,%d0
+	addq.l #1,%d2
+	move.l -8(%a0),%d1
+	and.l #524287,%d0
 	move.l -4(%a0),%d3
-	move.l -8(%a0),%d0
-	move.l %d0,%d1
 	swap %d1
 	clr.w %d1
 	mvz.w %d3,%d3
-	move.l %d2,%d0
-	addq.l #1,%d2
-	and.l #524287,%d0
 	or.l %d3,%d1
 	move.l %d1,(%a1,%d0.l*4)
-	cmp.l %d4,%a0
-	jne .L473
-	move.l %d5,%d6
-	add.l #16,%d6
-	move.l %d6,(%a3)
+	cmp.l #msb_stash+128,%a0
+	jne .L798
+	move.l %d6,%a0
 	moveq #-4,%d0
+	lea (16,%a0),%a0
+	move.l %a0,(%a3)
 	move.l -2147483424,%d3
 	and.l stems_gsel,%d0
-	move.l msb_s+14,%d7
-	lea (68,%sp),%a0
-	lsl.l #8,%d3
-	lea (196,%sp),%a6
 	move.l %a0,48(%sp)
-	move.l %a0,%a1
+	lea (68,%sp),%a3
+	lsl.l #8,%d3
+	lea msb_s,%a0
+	move.l %a3,%a1
+	move.l (%a0),%d5
+	move.l %a3,%a0
+	lea (196,%sp),%a6
 	not.l %d3
 	and.l #256,%d3
 	lsl.l #2,%d3
-.L474:
+.L799:
 	clr.l (%a0)+
 	cmp.l %a0,%a6
-	jne .L474
+	jne .L799
 	move.b -2147483596,%d1
-	jne .L475
-	move.l %d7,%d4
+	jne .L800
+	move.l %d5,%d4
 	move.l %d0,%a4
 	mvz.b %d4,%d4
-	sub.l 48(%sp),%d3
 	add.l #stems_gstate+8,%a4
+	sub.l %a3,%d3
 	clr.l %d2
-.L478:
+.L803:
 	btst %d2,%d4
-	jeq .L480
+	jeq .L805
 	move.l (%a4),%d1
 	asr.l #8,%d1
 	tst.l %d1
-	jle .L480
-	move.l %d3,%a3
-	add.l #-2147470960,%a3
-	lea (68,%sp),%a0
+	jle .L805
+	move.l %d3,%d7
+	move.l %a3,%a0
+	add.l #-2147470960,%d7
 	move.l %d2,44(%sp)
-.L481:
-	lea (%a3,%a0.l),%a5
+.L806:
+	lea (%a0,%d7.l),%a5
 	moveq #13,%d2
 	move.l (%a5),%d0
 	swap %d0
@@ -2278,182 +4284,154 @@ mu_frame:
 	add.l (%a0),%d0
 	move.l %d0,(%a0)+
 	cmp.l %a0,%a6
-	jne .L481
+	jne .L806
 	move.l 44(%sp),%d2
-.L480:
+.L805:
 	addq.l #1,%d2
 	lea (12,%a4),%a4
 	add.l #128,%d3
 	moveq #8,%d0
 	cmp.l %d2,%d0
-	jne .L478
+	jne .L803
 	mvz.w #32767,%d2
 	move.w #-32768,%a0
-.L479:
+.L804:
 	move.l (%a1)+,%d1
 	move.l %d1,%d0
 	cmp.l #-32768,%d1
-	jge .L482
+	jge .L807
 	move.l %a0,%d0
-.L483:
+.L808:
 	move.l %d0,(%a2)+
 	cmp.l %a1,%a6
-	jne .L479
-.L599:
-	move.l msb_s+18,%d1
-	tst.l %d1
-	jeq .L484
-	move.b msb_s+11,%d0
-	move.b msb_s+5,%d1
-	mvz.b %d7,%d7
-	lea msb_s,%a1
-	move.l #-2147452730,%a0
-	tst.b %d0
-	sne %d0
-	tst.b %d1
-	sne %d1
-	move.w %d7,-2147452734
-	ext.w %d0
-	ext.w %d1
-	neg.l %d0
-	add.l %d0,%d0
-	neg.l %d1
-	or.l %d1,%d0
-	move.w %d0,-2147452732
-.L500:
-	mvz.b (%a1)+,%d0
-	lea (14,%a0),%a2
-	addq.l #2,%a0
-	move.w %d0,-2(%a0)
-	mvz.b 6(%a1),%d0
-	move.w %d0,(%a2)
-	cmp.l #-2147452716,%a0
-	jne .L500
-	clr.w %d7
-	move.w #19778,%a0
-	move.w %d7,-2147452710
-	move.w %a0,-2147452702
+	jne .L804
+.L908:
+	tst.l msb_s+4
+	jeq .L897
+	mvz.b %d5,%d5
+	move.w #19778,%d0
+	move.w %d5,-2147452734
+	move.w %d0,-2147452702
 	tst.l msb_test
-	jne .L589
+	jne .L898
+.L811:
 	move.l 52(%sp),%d0
 	cmp.l #7200,%d0
-	jgt .L590
+	jgt .L899
 	cmp.l #720,%d0
-	jlt .L591
+	jlt .L900
 	move.l #15876000,%d2
 	divs.l %d0,%d2
 	move.l 1175262960,%d0
 	subq.l #5,%d0
 	move.l %d2,mu_s+8
 	tst.l %d0
-	jeq .L592
-.L506:
-	clr.w %d3
-	st %d4
-	move.w %d3,mu_held
-	move.b %d4,mu_len2
-	move.b %d4,mu_len
-.L507:
+	jeq .L901
+.L816:
+	clr.w %d5
+	st %d7
+	move.w %d5,mu_held
+	move.b %d7,mu_len2
+	move.b %d7,mu_len
+.L817:
 	move.l -2147457608,%a5
-	move.l %d5,%d3
+	move.l %d6,%d3
 	move.l mu_s+72,%d0
 	add.l #32,%d3
-	mov3q.l #1,%d7
-	cmp.l %a5,%d7
-	jeq .L593
+	mov3q.l #1,%d1
+	cmp.l %a5,%d1
+	jeq .L902
 	mov3q.l #-1,mu_s+24
 	clr.l mu_s+36
 	tst.l %d0
-	jeq .L519
+	jeq .L829
 	tst.l mu_s+68
-	jne .L594
-.L519:
+	jne .L903
+.L829:
 	move.l %d3,mu_s+4
 	mov3q.l #1,mu_s+68
-.L520:
+.L830:
 	mov3q.l #1,mu_s+72
 	jsr mu_want
 	move.l mu_s+40,%a4
 	move.l mu_s+68,%a5
 	cmp.l %d0,%a4
-	jeq .L517
+	jeq .L827
 	move.l %d3,mu_s+4
 	clr.l mu_s+12
-.L517:
+.L827:
 	move.l mu_s+44,%d0
 	move.l %a4,%d1
 	or.l mu_s+76,%d0
 	or.l %d1,%d0
-	jeq .L595
-.L522:
+	jeq .L904
+.L832:
 	move.w #32767,%d4
-	move.w #-32768,%d7
 	move.l %sp,%d6
 	move.l %sp,%d5
 	move.l #-2147452798,%d2
 	add.l #60,%d6
 	add.l #56,%d5
 	lea voice,%a2
-	lea (64,%sp),%a6
-.L545:
+.L855:
 	tst.l %a5
-	jeq .L525
+	jeq .L835
 	move.l %d3,%d0
 	sub.l mu_s+4,%d0
-	jpl .L596
-.L525:
+	jpl .L905
+.L835:
 	move.l %d6,-(%sp)
 	move.l %d5,-(%sp)
 	pea mu_s+76
 	jsr (%a2)
 	lea (12,%sp),%sp
-	move.l mu_s+48,%a3
-	tst.l %a3
-	jne .L538
-.L602:
+	move.l mu_s+48,%a5
+	tst.l %a5
+	jne .L848
+.L911:
 	move.l 56(%sp),%d1
 	move.l 60(%sp),%d0
-.L539:
+.L849:
 	move.w %d4,%a1
 	cmp.l #32767,%d1
-	jgt .L542
-	move.w %d7,%a1
+	jgt .L852
+	move.w #-32768,%a1
 	cmp.l #-32768,%d1
-	jge .L597
-.L542:
+	jge .L906
+.L852:
 	move.w %d4,%d1
 	cmp.l #32767,%d0
-	jgt .L543
-	move.w %d7,%d1
+	jgt .L853
+	move.w #-32768,%d1
 	cmp.l #-32768,%d0
-	jge .L598
-.L543:
+	jge .L907
+.L853:
 	move.l %d2,%a0
 	addq.l #1,%d3
 	move.w %a1,(%a0)+
 	addq.l #4,%d2
 	move.w %d1,(%a0)
 	cmp.l #-2147452734,%d2
-	jeq .L544
+	jeq .L854
 	move.l mu_s+68,%a5
-	jra .L545
-.L482:
+	jra .L855
+.L807:
 	cmp.l #32767,%d1
-	jle .L483
+	jle .L808
 	move.l %d2,%d0
 	move.l %d0,(%a2)+
 	cmp.l %a1,%a6
-	jne .L479
-	jra .L599
-.L475:
+	jne .L804
+	jra .L908
+.L800:
 	moveq #127,%d4
-	clr.l %d2
+	sub.l %a3,%d3
 	move.l %d0,%a4
+	clr.l %d2
+	and.l %d5,%d4
 	add.l #stems_gstate+8,%a4
-	and.l %d7,%d4
-	sub.l 48(%sp),%d3
-	jra .L478
-.L591:
+	jra .L803
+.L900:
 	mvz.w #720,%d0
 	move.l #15876000,%d2
 	divs.l %d0,%d2
@@ -2461,9 +4439,51 @@ mu_frame:
 	subq.l #5,%d0
 	move.l %d2,mu_s+8
 	tst.l %d0
-	jne .L506
-	jra .L592
-.L590:
+	jne .L816
+	jra .L901
+.L897:
+	move.b 269452800,%d0
+	moveq #84,%d7
+	mvz.b %d0,%d0
+	cmp.l %d0,%d7
+	jne .L810
+	move.b 269452802,%d1
+	move.l #269452801,%a0
+	move.b (%a0),%d0
+	mvz.b %d1,%d1
+	add.l #84,%d0
+	mvz.b %d0,%d0
+	cmp.l %d1,%d0
+	jne .L810
+	move.b (%a0),%d5
+	lea msb_s,%a0
+	mvz.b %d5,%d5
+	move.l %d5,(%a0)
+.L810:
+	mvz.b %d5,%d5
+	move.w #19778,%d0
+	mov3q.l #1,msb_s+4
+	move.w %d5,-2147452734
+	move.w %d0,-2147452702
+	tst.l msb_test
+	jeq .L811
+.L898:
+	move.w msb_test+10,%a1
+	move.w msb_test+14,%d1
+	move.l #-2147452798,%d0
+.L812:
+	move.l %d0,%a0
+	addq.l #4,%d0
+	move.w %a1,(%a0)+
+	move.w %d1,(%a0)
+	cmp.l #-2147452734,%d0
+	jne .L812
+	movem.l (%sp),#31996
+	lea msb_test+6,%a0
+	move.w (%a0),-2147452800
+	lea (196,%sp),%sp
+	rts
+.L899:
 	mvz.w #7200,%d0
 	move.l #15876000,%d2
 	divs.l %d0,%d2
@@ -2471,487 +4491,341 @@ mu_frame:
 	subq.l #5,%d0
 	move.l %d2,mu_s+8
 	tst.l %d0
-	jne .L506
-	jra .L592
-.L593:
+	jne .L816
+	jra .L901
+.L902:
 	move.w -2147457612,%d1
 	mvz.w %d1,%d4
 	cmp.l mu_s+24.l,%d4
-	jeq .L600
-	moveq #15,%d7
-	add.l #968,%d5
-	and.l %d7,%d1
-	move.l %d5,mu_s+28
+	jeq .L909
+	moveq #15,%d5
+	add.l #968,%d6
+	and.l %d5,%d1
+	move.l %d6,mu_s+28
 	move.l %d4,mu_s+32
 	mov3q.l #1,mu_s+36
 	tst.w %d1
-	jne .L515
-	move.l %d6,mu_s+244
-.L515:
+	jne .L825
+	move.l 48(%sp),%d7
+	move.l %d7,mu_s+244
+.L825:
 	move.l %d4,mu_s+24
 	tst.l %d0
-	jeq .L601
+	jeq .L910
 	move.l mu_s+40,%a4
 	clr.l mu_s+68
 	clr.l mu_s+72
-.L516:
+.L826:
 	move.l mu_s+28,%d1
 	move.l %d1,%d0
 	add.l #-16,%d0
 	sub.l %d3,%d0
-	jmi .L518
-.L586:
+	jmi .L828
+.L894:
 	move.l mu_s+68,%a5
-.L621:
+.L919:
 	move.l mu_s+44,%d0
 	move.l %a4,%d1
 	or.l mu_s+76,%d0
 	or.l %d1,%d0
-	jne .L522
-	jra .L595
-.L592:
+	jne .L832
+	jra .L904
+.L901:
 	move.l -2147483630,%d0
 	tst.l %d0
-	jeq .L507
-	clr.w %d3
-	st %d4
-	move.w %d3,mu_held
-	move.b %d4,mu_len2
-	move.b %d4,mu_len
-	jra .L507
-.L596:
+	jeq .L817
+	clr.w %d5
+	st %d7
+	move.w %d5,mu_held
+	move.b %d7,mu_len2
+	move.b %d7,mu_len
+	jra .L817
+.L905:
 	jsr mu_want
+	move.l mu_s+20,%d7
+	addq.l #1,%d7
 	addq.l #1,mu_s+12
-	move.l mu_s+20,%a0
-	addq.l #1,%a0
-	move.l %a0,mu_s+20
+	move.l %d7,mu_s+20
 	cmp.l %d0,%a4
-	jeq .L526
+	jeq .L836
 	move.l %d3,-(%sp)
 	move.l %d0,-(%sp)
 	jsr start
 	addq.l #8,%sp
-.L527:
+.L837:
 	move.w mu_held,%d0
 	btst #6,%d0
-	jeq .L534
-.L608:
+	jeq .L844
+.L917:
 	moveq #15,%d0
 	and.l mu_s+40,%d0
 	subq.l #1,%d0
 	tst.l %d0
-	jeq .L535
-.L534:
+	jeq .L845
+.L844:
 	clr.l %d0
-.L536:
+.L846:
 	move.l mu_s+40,%a4
 	move.l %d0,mu_s+16
 	tst.l mu_s+72
-	jeq .L537
-.L605:
-	move.l mu_s+8,%d0
+	jeq .L847
+.L914:
+	move.l mu_s+8,%d7
 	move.l %d6,-(%sp)
 	move.l %d5,-(%sp)
 	pea mu_s+76
-	add.l %d0,mu_s+4
+	add.l %d7,mu_s+4
 	jsr (%a2)
 	lea (12,%sp),%sp
-	move.l mu_s+48,%a3
-	tst.l %a3
-	jeq .L602
-.L538:
+	move.l mu_s+48,%a5
+	tst.l %a5
+	jeq .L911
+.L848:
+	move.l %a3,-(%sp)
 	pea 68(%sp)
-	move.l %a6,-(%sp)
 	pea mu_s+160
 	jsr (%a2)
-	move.w #64,%a5
+	move.w #64,%a6
+	move.l 76(%sp),%a1
+	sub.l %a5,%a6
 	move.l 68(%sp),%d1
-	move.l 76(%sp),64(%sp)
-	sub.l %a3,%a5
-	sub.l 64(%sp),%d1
-	move.l %a5,%d0
+	move.l %a6,%d0
+	sub.l %a1,%d1
+	muls.l %d0,%d1
 	lea (12,%sp),%sp
-	muls.l %d1,%d0
-	move.l %d0,%a1
-	tst.l %d0
-	jlt .L603
-	move.l 68(%sp),%d1
+	tst.l %d1
+	jlt .L912
+	move.l 68(%sp),%d7
+	asr.l #6,%d1
 	move.l 60(%sp),%a0
-	sub.l %d1,%a0
+	sub.l %d7,%a0
 	move.l %a0,%d0
-	move.l %d1,44(%sp)
-	move.l %a5,%d1
-	muls.l %d1,%d0
-	move.l 52(%sp),%d1
+	move.l %d7,48(%sp)
+	move.l %a6,%d7
+	add.l %a1,%d1
+	muls.l %d7,%d0
 	move.l %d0,%a0
-	move.l %a1,%d0
-	asr.l #6,%d0
-	add.l %d0,%d1
-	tst.l %a0
-	jlt .L604
-.L541:
+	tst.l %d0
+	jlt .L913
+.L851:
 	move.l %a0,%d0
 	asr.l #6,%d0
-	subq.l #1,%a3
-	move.l %a3,mu_s+48
+	subq.l #1,%a5
+	move.l %a5,mu_s+48
 	move.l %d0,%a0
-	move.l 44(%sp),%d0
+	move.l 48(%sp),%d0
 	add.l %a0,%d0
-	jra .L539
-.L535:
+	jra .L849
+.L845:
 	move.l mu_s+16,%d0
 	addq.l #1,%d0
 	move.l mu_s+40,%a4
 	move.l %d0,mu_s+16
 	tst.l mu_s+72
-	jne .L605
-.L537:
+	jne .L914
+.L847:
 	clr.l mu_s+68
-	jra .L525
-.L604:
-	lea (63,%a0),%a0
-	subq.l #1,%a3
-	move.l %a0,%d0
-	asr.l #6,%d0
-	move.l %a3,mu_s+48
-	move.l %d0,%a0
-	move.l 44(%sp),%d0
-	add.l %a0,%d0
-	jra .L539
-.L603:
-	move.l 68(%sp),%d1
+	jra .L835
+.L912:
+	move.l 68(%sp),%d7
+	add.l #63,%d1
 	move.l 60(%sp),%a0
-	sub.l %d1,%a0
+	sub.l %d7,%a0
 	move.l %a0,%d0
-	move.l %d1,44(%sp)
-	move.l %a5,%d1
-	muls.l %d1,%d0
-	lea (63,%a1),%a1
-	move.l 52(%sp),%d1
+	asr.l #6,%d1
+	move.l %d7,48(%sp)
+	move.l %a6,%d7
+	muls.l %d7,%d0
+	add.l %a1,%d1
 	move.l %d0,%a0
-	move.l %a1,%d0
+	tst.l %d0
+	jge .L851
+.L913:
+	lea (63,%a0),%a0
+	subq.l #1,%a5
+	move.l %a0,%d0
 	asr.l #6,%d0
-	add.l %d0,%d1
-	tst.l %a0
-	jge .L541
-	jra .L604
-.L526:
+	move.l %a5,mu_s+48
+	move.l %d0,%a0
+	move.l 48(%sp),%d0
+	add.l %a0,%d0
+	jra .L849
+.L836:
 	moveq #15,%d1
 	move.l %a4,%d0
 	and.l %d1,%d0
 	mov3q.l #3,%d1
 	cmp.l %d0,%d1
-	jeq .L606
+	jeq .L915
 	subq.l #5,%d0
 	tst.l %d0
-	jne .L527
+	jne .L837
 	move.l mu_s+52,%d0
 	subq.l #1,%d0
 	move.l %d0,mu_s+52
 	tst.l %d0
-	jle .L607
-.L529:
+	jle .L916
+.L839:
 	move.w mu_held,%d0
 	clr.l %d0
-	jra .L536
-.L544:
+	jra .L846
+.L854:
 	mvz.w #32767,%d1
 	tst.l %a4
-	jne .L546
+	jne .L856
 	clr.l %d1
-.L546:
+.L856:
 	move.l mu_s+44,%d0
 	cmp.l %d0,%d1
-	jle .L547
+	jle .L857
 	move.l %d0,%a0
 	lea (8190,%a0),%a0
 	cmp.l %a0,%d1
-	jle .L550
+	jle .L860
 	move.l %d0,%d1
 	add.l #8191,%d1
-.L550:
+.L860:
 	move.l %d1,mu_s+44
-.L549:
+.L859:
 	move.l %a4,%d0
 	or.l %d1,%d0
-	jne .L551
+	jne .L861
 	clr.l mu_s+76
-.L551:
-	move.w %d1,-2147452800
-.L472:
+.L861:
 	movem.l (%sp),#31996
+	move.w %d1,-2147452800
 	lea (196,%sp),%sp
 	rts
-.L606:
-	move.l %a0,%d1
-	mov3q.l #7,%d0
-	and.l %d0,%d1
+.L915:
+	mov3q.l #7,%d1
+	and.l %d7,%d1
 	tst.l %d1
-	jne .L529
+	jne .L839
 	move.l %d3,-(%sp)
 	move.l %a4,-(%sp)
 	jsr start
 	move.w mu_held,%d0
 	addq.l #8,%sp
 	btst #6,%d0
-	jeq .L534
-	jra .L608
-.L589:
-	move.w msb_test+10,%a1
-	move.w msb_test+14,%d1
-	move.l #-2147452798,%d0
-.L502:
-	move.l %d0,%a0
-	addq.l #4,%d0
-	move.w %a1,(%a0)+
-	move.w %d1,(%a0)
-	cmp.l #-2147452734,%d0
-	jne .L502
-	move.l msb_test+16,%d0
-	lea msb_test+6,%a0
-	move.w (%a0),-2147452800
-	tst.l %d0
-	jlt .L472
-	movem.l (%sp),#31996
-	move.w %d0,-2147452732
-	lea (196,%sp),%sp
-	rts
-.L484:
-	move.l #269452784,%d2
-	sub.l 48(%sp),%d2
-	move.l %sp,%d3
-	add.l #80,%d3
-	lea (68,%sp),%a0
-.L486:
-	lea (%a0,%d2.l),%a1
-	move.b (%a1),%d0
-	move.b %d0,(%a0)+
-	mvz.b %d0,%d0
-	add.l %d0,%d1
-	cmp.l %d3,%a0
-	jne .L486
-	mvz.b 68(%sp),%d0
-	moveq #66,%d3
-	cmp.l %d0,%d3
-	jne .L487
-	move.b 269452796,%d0
-	mvz.b %d1,%d1
-	mvz.b %d0,%d0
+	jeq .L844
+	jra .L917
+.L857:
 	cmp.l %d0,%d1
-	jne .L487
-	mvz.b 69(%sp),%d1
-	cmp.l #128,%d1
-	jge .L609
-	mvz.b 70(%sp),%d0
-	move.b %d1,msb_s
-	cmp.l #128,%d0
-	jge .L610
-.L491:
-	mvz.b 71(%sp),%d1
-	move.b %d0,msb_s+1
-	cmp.l #128,%d1
-	jge .L611
-.L492:
-	mvz.b 72(%sp),%d0
-	move.b %d1,msb_s+2
-	cmp.l #128,%d0
-	jge .L612
-.L493:
-	mvz.b 73(%sp),%d1
-	move.b %d0,msb_s+3
-	cmp.l #128,%d1
-	jge .L613
-.L494:
-	mvz.b 74(%sp),%d4
-	cmp.l #128,%d4
-	jge .L614
-.L495:
-	mvz.b 75(%sp),%d2
-	move.w %d4,%a1
-	cmp.l #128,%d2
-	jge .L615
-.L496:
-	mvz.b 76(%sp),%d0
-	move.b %d2,msb_s+8
-	cmp.l #128,%d0
-	jge .L616
-.L497:
-	mvz.b 77(%sp),%d3
-	move.b %d0,msb_s+9
-	cmp.l #128,%d3
-	jge .L617
-.L498:
-	move.b 78(%sp),%d2
-	move.b %d3,%d0
-	move.b %d3,msb_s+11
-	mov3q.l #7,%d3
-	mov3q.l #4,%d4
-	and.l %d2,%d3
-	cmp.l %d3,%d4
-	jlt .L618
-.L499:
-	mvz.b %d2,%d2
-	mov3q.l #1,%d4
-	lsl.l #8,%d3
-	move.l %d2,%d7
-	lsr.l #4,%d7
-	lsl.l #5,%d2
-	move.l %d7,%a0
-	mvz.b 79(%sp),%d7
-	move.b %d1,%d3
-	move.l %d7,msb_s+14
-	move.l %d2,%a2
-	move.l %a0,%d2
-	and.l %d4,%d2
-	move.w %a1,%d4
-	move.w %d3,msb_s+4
-	move.l %d2,%a0
-	move.l %a2,%d2
-	and.l #256,%d2
-	move.w %a0,%d3
-	move.b %d4,%d2
-	move.b %d3,msb_s+13
-	move.w %d2,msb_s+6
-.L489:
-	mov3q.l #1,msb_s+18
-.L619:
-	tst.b %d0
-	sne %d0
-	tst.b %d1
-	sne %d1
-	mvz.b %d7,%d7
-	lea msb_s,%a1
-	move.l #-2147452730,%a0
-	ext.w %d0
-	ext.w %d1
-	move.w %d7,-2147452734
-	neg.l %d0
-	add.l %d0,%d0
-	neg.l %d1
-	or.l %d1,%d0
-	move.w %d0,-2147452732
-	jra .L500
-.L487:
-	move.b msb_s+5,%d1
-	move.b msb_s+11,%d0
-	mov3q.l #1,msb_s+18
-	jra .L619
-.L547:
-	cmp.l %d0,%d1
-	jge .L558
+	jge .L868
 	move.l %d0,%a0
 	lea (-8190,%a0),%a0
 	cmp.l %a0,%d1
-	jge .L550
+	jge .L860
 	move.l %d0,%d1
 	add.l #-8191,%d1
 	move.l %d1,mu_s+44
-	jra .L549
-.L595:
+	jra .L859
+.L904:
 	jsr mu_want
 	tst.l %d0
-	jne .L522
+	jne .L832
 	tst.l %a5
-	jeq .L523
+	jeq .L833
 	move.l mu_s+4,%d1
 	move.l %d1,%d0
 	add.l #-16,%d0
 	sub.l %d3,%d0
-	jmi .L620
-.L523:
+	jmi .L918
+.L833:
 	clr.w %d2
 	move.w %d2,-2147452800
-.L622:
+.L920:
 	movem.l (%sp),#31996
 	lea (196,%sp),%sp
 	rts
-.L558:
+.L868:
 	move.l %d0,%d1
-	jra .L549
-.L607:
-	lea (68,%sp),%a3
+	jra .L859
+.L916:
+	move.l %a3,%a5
 	move.l %a3,%a0
-	lea (152,%sp),%a5
-.L530:
+	lea (152,%sp),%a6
+.L840:
 	clr.l (%a0)+
-	cmp.l %a0,%a5
-	jne .L530
+	cmp.l %a6,%a0
+	jne .L840
 	move.l %a4,%d0
 	tst.w %d0
-	jpl .L552
+	jpl .L862
 	asr.l #4,%d0
-	moveq #15,%d1
-	and.l %d0,%d1
-	moveq #12,%d0
-	move.l %d1,%a0
+	moveq #15,%d7
 	move.l %a4,%d1
+	and.l %d0,%d7
+	moveq #12,%d0
 	asr.l %d0,%d1
-	mov3q.l #7,%d0
-	move.l %a0,-(%sp)
-	and.l %d1,%d0
-	move.l %d0,-(%sp)
+	move.l %d7,-(%sp)
+	mov3q.l #7,%d7
+	and.l %d1,%d7
+	move.l %d7,-(%sp)
 	move.l %d3,-(%sp)
-	pea 80(%sp)
+	move.l %a3,-(%sp)
 	jsr scramble
 	lea (16,%sp),%sp
 	lea mu_s+76,%a1
 	move.l %d0,mu_s+52
+	move.l #mu_s+160,%d1
 	move.l %a1,%a0
-.L532:
+.L842:
 	move.l (%a0)+,%d0
 	move.l %d0,80(%a0)
-	cmp.l #mu_s+160,%a0
-	jne .L532
-.L533:
-	move.l (%a3)+,(%a1)+
-	cmp.l %a3,%a5
-	jne .L533
+	cmp.l %d1,%a0
+	jne .L842
+.L843:
+	move.l (%a5)+,(%a1)+
+	cmp.l %a6,%a5
+	jne .L843
+	moveq #64,%d0
+	move.l %d0,mu_s+48
 	move.w mu_held,%d0
-	moveq #64,%d1
-	move.l %d1,mu_s+48
 	btst #6,%d0
-	jeq .L534
-	jra .L608
-.L594:
+	jeq .L844
+	jra .L917
+.L903:
 	move.l %d2,%d0
 	lsl.l #2,%d0
 	move.l mu_s+4,%d1
 	sub.l %d3,%d1
 	cmp.l %d1,%d0
-	jge .L520
+	jge .L830
 	move.l %d3,mu_s+4
 	mov3q.l #1,mu_s+68
-	jra .L520
-.L600:
+	jra .L830
+.L909:
 	move.l mu_s+36,%d1
 	tst.l %d0
-	jeq .L511
+	jeq .L821
 	clr.l mu_s+68
 	clr.l mu_s+72
-.L511:
+.L821:
 	move.l mu_s+40,%a4
 	tst.l %d1
-	jne .L516
+	jne .L826
 	move.l mu_s+68,%a5
-	jra .L621
-.L552:
+	jra .L919
+.L862:
 	moveq #12,%d0
-	mov3q.l #-1,%a0
+	mov3q.l #-1,%d7
 	move.l %a4,%d1
 	asr.l %d0,%d1
-	mov3q.l #7,%d0
-	move.l %a0,-(%sp)
-	and.l %d1,%d0
-	move.l %d0,-(%sp)
+	move.l %d7,-(%sp)
+	mov3q.l #7,%d7
+	and.l %d1,%d7
+	move.l %d7,-(%sp)
 	move.l %d3,-(%sp)
-	pea 80(%sp)
+	move.l %a3,-(%sp)
 	jsr scramble
 	lea (16,%sp),%sp
 	lea mu_s+76,%a1
 	move.l %d0,mu_s+52
+	move.l #mu_s+160,%d1
 	move.l %a1,%a0
-	jra .L532
-.L518:
+	jra .L842
+.L828:
 	move.l mu_s+44,%d0
 	move.l %d1,mu_s+4
 	move.l %a4,%d1
@@ -2962,193 +4836,549 @@ mu_frame:
 	mov3q.l #1,mu_s+68
 	clr.l mu_s+36
 	or.l %d1,%d0
-	jne .L522
-	jra .L595
-.L618:
-	mvz.b %d2,%d2
-	mov3q.l #1,%d4
-	mov3q.l #4,%d3
-	lsl.l #8,%d3
-	move.l %d2,%d7
-	lsr.l #4,%d7
-	lsl.l #5,%d2
-	move.l %d7,%a0
-	mvz.b 79(%sp),%d7
-	move.b %d1,%d3
-	move.l %d7,msb_s+14
-	move.l %d2,%a2
-	move.l %a0,%d2
-	and.l %d4,%d2
-	move.w %a1,%d4
-	move.w %d3,msb_s+4
-	move.l %d2,%a0
-	move.l %a2,%d2
-	and.l #256,%d2
-	move.w %a0,%d3
-	move.b %d4,%d2
-	move.b %d3,msb_s+13
-	move.w %d2,msb_s+6
-	jra .L489
-.L617:
-	move.b 78(%sp),%d2
-	moveq #127,%d3
-	mov3q.l #4,%d4
-	move.b %d3,%d0
-	move.b %d3,msb_s+11
-	mov3q.l #7,%d3
-	and.l %d2,%d3
-	cmp.l %d3,%d4
-	jge .L499
-	jra .L618
-.L616:
-	mvz.b 77(%sp),%d3
-	moveq #127,%d0
-	move.b %d0,msb_s+9
-	cmp.l #128,%d3
-	jlt .L498
-	jra .L617
-.L615:
-	mvz.b 76(%sp),%d0
-	moveq #127,%d2
-	move.b %d2,msb_s+8
-	cmp.l #128,%d0
-	jlt .L497
-	jra .L616
-.L614:
-	mvz.b 75(%sp),%d2
-	moveq #127,%d4
-	move.w %d4,%a1
-	cmp.l #128,%d2
-	jlt .L496
-	jra .L615
-.L613:
-	mvz.b 74(%sp),%d4
-	moveq #127,%d1
-	cmp.l #128,%d4
-	jlt .L495
-	jra .L614
-.L612:
-	mvz.b 73(%sp),%d1
-	moveq #127,%d0
-	move.b %d0,msb_s+3
-	cmp.l #128,%d1
-	jlt .L494
-	jra .L613
-.L611:
-	mvz.b 72(%sp),%d0
-	moveq #127,%d1
-	move.b %d1,msb_s+2
-	cmp.l #128,%d0
-	jlt .L493
-	jra .L612
-.L610:
-	mvz.b 71(%sp),%d1
-	moveq #127,%d0
-	move.b %d0,msb_s+1
-	cmp.l #128,%d1
-	jlt .L492
-	jra .L611
-.L601:
+	jne .L832
+	jra .L904
+.L910:
 	move.l mu_s+28,%d1
 	move.l %d1,%d0
 	add.l #-16,%d0
 	move.l mu_s+40,%a4
 	sub.l %d3,%d0
-	jpl .L586
-	jra .L518
-.L609:
-	mvz.b 70(%sp),%d0
-	moveq #127,%d1
-	move.b %d1,msb_s
-	cmp.l #128,%d0
-	jlt .L491
-	jra .L610
-.L620:
+	jpl .L894
+	jra .L828
+.L918:
 	addq.l #1,mu_s+12
 	addq.l #1,mu_s+20
 	tst.l mu_s+72
-	jeq .L524
+	jeq .L834
 	add.l %d1,%d2
 	move.l %d2,mu_s+4
 	clr.w %d2
 	move.w %d2,-2147452800
-	jra .L622
-.L598:
-	move.w %d0,%d1
-	jra .L543
-.L597:
+	jra .L920
+.L906:
 	move.w %d1,%a1
-	jra .L542
-.L524:
+	jra .L852
+.L907:
+	move.w %d0,%d1
+	jra .L853
+.L834:
 	clr.w %d2
 	clr.l mu_s+68
 	move.w %d2,-2147452800
-	jra .L622
+	jra .L920
 	.size	mu_frame, .-mu_frame
 	.align	2
-	.globl	msb_closed_c
-	.type	msb_closed_c, @function
-msb_closed_c:
-	move.l msb_s+34,%d0
+	.globl	mk_frame
+	.type	mk_frame, @function
+mk_frame:
+	move.l mk_s+100,%d0
+	lea (-20,%sp),%sp
+	movem.l #3100,(%sp)
+	mov3q.l #1,%d2
+	and.l %d0,%d2
+	move.l mk_s+104,%d1
+	addq.l #1,%d0
+	move.l %d0,mk_s+100
+	tst.l %d1
+	jeq .L944
+	move.b -2147459393,%d0
+	move.b -2147459389,%d3
+	move.b -2147459385,%d1
+	mvz.b %d0,%d0
+	cmp.l #165,%d0
+	jeq .L945
+.L928:
+	move.l mk_s+136,%d0
+	cmp.l #99999,%d0
+	jle .L946
+.L929:
+	clr.b %d1
+	move.b %d1,-2147459393
+	move.b %d1,-2147459389
+	move.b %d1,-2147459385
+	tst.l mk_s+108
+	jeq .L930
+	move.l mk_s+120,%a1
+	move.l #-2147459488,%a0
+.L933:
+	move.l (%a0),%d1
+	addq.l #4,%a0
+	move.l %d1,%d0
+	asr.l #8,%d0
+	tst.l %d1
+	jlt .L947
+.L931:
+	cmp.l %a1,%d0
+	jle .L932
+	move.l %d0,%a1
+.L932:
+	cmp.l #-2147459360,%a0
+	jne .L933
+	move.l %a1,mk_s+120
+.L930:
+	move.l %d2,%d0
+	moveq #18,%d2
+	move.l mk_s+96,%d1
+	neg.l %d0
+	and.l %d2,%d0
+	moveq #36,%d3
+	muls.l %d3,%d1
+	move.l 24(%sp),%a1
+	lea (110,%a1),%a1
+	move.l %d1,%a2
+	lea 24(%a2,%d0.l),%a0
+	add.l #mk_s,%a0
+	move.l %a0,%d1
+	add.l #18,%d1
+.L934:
+	move.w (%a0)+,%d0
+	move.w %d0,(%a1)+
+	cmp.l %a0,%d1
+	jne .L934
+	movem.l (%sp),#3100
+	lea (20,%sp),%sp
+	rts
+.L947:
+	neg.l %d0
+	jra .L931
+.L946:
+	move.l mk_s+136,%d0
+	addq.l #1,%d0
+	move.l %d0,mk_s+136
+	jra .L929
+.L945:
+	move.l %d3,%d0
+	add.l #-91,%d0
+	mvz.b %d1,%d1
+	mvz.b %d0,%d0
+	cmp.l %d1,%d0
+	jne .L928
+	mov3q.l #3,%d0
+	and.l %d0,%d3
+	tst.b %d3
+	jeq .L928
+	clr.l mk_s+136
+	jra .L929
+.L944:
+	move.l #269452784,%a0
+.L923:
+	move.b (%a0)+,%d0
+	mvz.b %d0,%d0
+	add.l %d0,%d1
+	cmp.l #269452793,%a0
+	jne .L923
+	move.b 269452784,%d0
+	moveq #77,%d3
+	mvz.b %d0,%d0
+	cmp.l %d0,%d3
+	jne .L924
+	move.b 269452785,%d0
+	moveq #75,%d3
+	mvz.b %d0,%d0
+	cmp.l %d0,%d3
+	jne .L924
+	move.b 269452786,%d0
+	mvz.b %d0,%d0
+	subq.l #1,%d0
 	tst.l %d0
-	jlt .L624
+	jne .L924
+	move.b (%a0),%d0
+	mvz.b %d1,%d1
+	mvz.b %d0,%d0
+	cmp.l %d0,%d1
+	jne .L924
+	lea kmax,%a0
+	move.l #269452786,%d4
+	lea kmin,%a2
+	sub.l %a0,%d4
+	lea mk_s,%a1
+.L927:
+	move.b (%a0)+,%d3
+	mvz.b (%a2)+,%d1
+	lea (%a0,%d4.l),%a3
+	move.b (%a3),%d0
+	mvz.b %d0,%d0
+	cmp.l %d1,%d0
+	jlt .L925
+	mvz.b %d3,%d1
+	cmp.l %d1,%d0
+	jge .L925
+	move.l %d0,%d1
+.L925:
+	move.l %d1,(%a1)+
+	cmp.l #kmax+6,%a0
+	jne .L927
+.L924:
+	jsr mk_commit
+	move.b -2147459393,%d0
+	mov3q.l #1,mk_s+104
+	move.b -2147459389,%d3
+	move.b -2147459385,%d1
+	mvz.b %d0,%d0
+	cmp.l #165,%d0
+	jne .L928
+	jra .L945
+	.size	mk_frame, .-mk_frame
+	.align	2
+	.globl	mk_close
+	.type	mk_close, @function
+mk_close:
+	move.l mk_s+116,%d0
+	tst.l %d0
+	jlt .L949
 	move.l %d0,-(%sp)
 	jsr 1073945276
 	addq.l #4,%sp
-.L624:
-	mov3q.l #-1,msb_s+34
-	clr.l msb_s+22
-	tst.l msb_s+26
-	jeq .L623
-	pea msb_layer
-	clr.l msb_s+26
+.L949:
+	mov3q.l #-1,mk_s+116
+	tst.l mk_s+108
+	jeq .L950
+	pea mk_s+108
+	jsr 1074093492
+	addq.l #4,%sp
+.L950:
+	clr.l mk_s+108
+	tst.l mk_s+112
+	jeq .L948
+	pea mk_layer
+	clr.l mk_s+112
 	jsr 1073943660
 	addq.l #4,%sp
-.L623:
+.L948:
 	rts
-	.size	msb_closed_c, .-msb_closed_c
+	.size	mk_close, .-mk_close
 	.align	2
-	.globl	msb_mix_c
-	.type	msb_mix_c, @function
-msb_mix_c:
-	tst.l msb_s+22
-	jne .L643
+	.globl	mk_closed_c
+	.type	mk_closed_c, @function
+mk_closed_c:
+	move.l mk_s+116,%d0
+	tst.l %d0
+	jlt .L955
+	move.l %d0,-(%sp)
+	jsr 1073945276
+	addq.l #4,%sp
+.L955:
+	mov3q.l #-1,mk_s+116
+	clr.l mk_s+108
+	tst.l mk_s+112
+	jeq .L954
+	pea mk_layer
+	clr.l mk_s+112
+	jsr 1073943660
+	addq.l #4,%sp
+.L954:
+	rts
+	.size	mk_closed_c, .-mk_closed_c
+	.align	2
+	.globl	mk_mix_c
+	.type	mk_mix_c, @function
+mk_mix_c:
+	tst.l mk_s+108
+	jne .L968
 	move.l 1175352356,%d0
 	tst.l %d0
-	jne .L644
+	jne .L969
 	rts
-.L644:
+.L969:
 	jsr 1074254452
-	tst.l msb_s+22
-	jeq .L645
-.L632:
-	tst.l msb_s+26
-	jne .L633
+	jsr mk_open
+	mov3q.l #1,%d0
+.L970:
+	rts
+.L968:
+	jsr mk_close
+	mov3q.l #1,%d0
+	jra .L970
+	.size	mk_mix_c, .-mk_mix_c
+	.align	2
+	.globl	mk_key_no
+	.type	mk_key_no, @function
+mk_key_no:
+	mov3q.l #1,%d0
+	cmp.l 8(%sp),%d0
+	jeq .L975
+	rts
+.L975:
+	jra mk_close
+	.size	mk_key_no, .-mk_key_no
+	.align	2
+	.globl	mk_push_c
+	.type	mk_push_c, @function
+mk_push_c:
+	move.l %a2,-(%sp)
+	move.l %d2,-(%sp)
+	move.l 12(%sp),%d0
+	move.l %d0,%a1
+	move.l 16(%sp),%a0
+	mov3q.l #5,%d1
+	lea (-56,%a1),%a1
+	cmp.l %a1,%d1
+	jcs .L976
+	mov3q.l #1,%d2
+	cmp.l %a0,%d2
+	seq %d1
+	lea mk_s,%a2
+	mvs.b %d1,%d1
+	neg.l %d1
+	move.l %d1,-60(%a2,%d0.l*4)
+	cmp.l %a0,%d2
+	jeq .L985
+.L976:
+	move.l (%sp)+,%d2
+	move.l (%sp)+,%a2
+	rts
+.L985:
+	move.l 1187503398,%d0
+	tst.l %d0
+	jeq .L976
+	lea kdef,%a0
+	mvz.b (%a0,%a1.l),%d0
+	move.l %a1,12(%sp)
+	move.l %d0,16(%sp)
+	move.l (%sp)+,%d2
+	move.l (%sp)+,%a2
+	jra mk_set
+	.size	mk_push_c, .-mk_push_c
+	.align	2
+	.globl	mk_enc_c
+	.type	mk_enc_c, @function
+mk_enc_c:
+	lea (-16,%sp),%sp
+	mov3q.l #5,%d0
+	move.l 20(%sp),%d1
+	movem.l #1052,(%sp)
+	move.l 24(%sp),%a1
+	cmp.l %d1,%d0
+	jcs .L986
+	tst.l %a1
+	jeq .L986
+	lea mk_s,%a0
+	tst.l mk_s+108
+	jeq .L986
+	move.l (%a0,%d1.l*4),%d2
+	move.l %d1,%d0
+	mov3q.l #1,%d3
+	subq.l #1,%d0
+	move.l #1187503398,%a2
+	cmp.l %d0,%d3
+	jcc .L1028
+	move.l (%a2),%d0
+	tst.l %d0
+	jne .L994
+	move.l %d1,%d0
+	add.l #41,%d0
+	tst.l (%a0,%d0.l*4)
+	jeq .L994
+	move.l (%a2),%a0
+	tst.l %a0
+	jeq .L997
+.L991:
+	lea CSWTCH.187,%a0
+	lea CSWTCH.188,%a2
+	move.l (%a0,%d1.l*4),%a0
+	move.l (%a2,%d1.l*4),%d0
+	tst.l %a1
+	jle .L998
+	tst.l %d0
+	jle .L1000
+	add.l %a0,%d0
+.L1002:
+	mvz.b (%a0)+,%d3
+	cmp.l %d3,%d2
+	jlt .L1015
+	cmp.l %d0,%a0
+	jne .L1002
+.L1000:
+	move.l %d2,24(%sp)
+	movem.l (%sp),#1052
+	move.l %d1,20(%sp)
+	lea (16,%sp),%sp
+	jra mk_set
+.L986:
+	movem.l (%sp),#1052
+	lea (16,%sp),%sp
+	rts
+.L994:
+	move.l 1187503398,%d0
+	tst.l %d0
+	jne .L991
+	mov3q.l #4,%d3
+	cmp.l %d1,%d3
+	jeq .L992
+	add.l %a1,%d2
+.L1010:
+	move.l %d1,%d0
+	add.l #35,%d0
+	clr.l (%a0,%d0.l*4)
+.L1031:
+	move.l %d2,24(%sp)
+	movem.l (%sp),#1052
+	move.l %d1,20(%sp)
+	lea (16,%sp),%sp
+	jra mk_set
+.L997:
+	mov3q.l #4,%d0
+	cmp.l %d1,%d0
+	jeq .L993
+	moveq #8,%d0
+	tst.l %a1
+	jle .L1004
+.L1024:
+	divs.l %d0,%d2
+	add.l %d2,%a1
+	move.l %a1,%d2
+	muls.l %d2,%d0
+	move.l %d0,%d2
+	add.l %a0,%d2
+.L1032:
+	move.l %d2,24(%sp)
+	movem.l (%sp),#1052
+	move.l %d1,20(%sp)
+	lea (16,%sp),%sp
+	jra mk_set
+.L1028:
+	move.l (%a2),%d0
+	tst.l %d0
+	jne .L989
+	move.l %d1,%d0
+	add.l #41,%d0
+	tst.l (%a0,%d0.l*4)
+	jeq .L989
+	move.l (%a2),%d0
+	tst.l %d0
+	jne .L991
+.L993:
+	subq.l #4,%d2
+	mov3q.l #5,%d0
+	mov3q.l #4,%a0
+	tst.l %a1
+	jgt .L1024
+	jra .L1004
+.L989:
+	move.l (%a2),%d0
+	tst.l %d0
+	jne .L991
+.L992:
+	moveq #64,%d4
+	cmp.l %d2,%d4
+	jeq .L1029
+	add.l %d2,%a1
+	moveq #63,%d0
+	cmp.l %d2,%d0
+	jge .L1030
+	move.l %a1,%d2
+	moveq #64,%d4
+	cmp.l %a1,%d4
+	jle .L1010
+.L1023:
+	move.l %d1,%d0
+	add.l #35,%d0
+	clr.l (%a0,%d0.l*4)
+	moveq #64,%d2
+	jra .L1031
+.L1015:
+	move.l %d3,%d2
+	move.l %d2,24(%sp)
+	movem.l (%sp),#1052
+	move.l %d1,20(%sp)
+	lea (16,%sp),%sp
+	jra mk_set
+.L998:
+	subq.l #1,%d0
+.L1001:
+	mvz.b (%a0,%d0.l),%d3
+	subq.l #1,%d0
+	cmp.l %d3,%d2
+	jgt .L1015
+	mov3q.l #-1,%d4
+	cmp.l %d0,%d4
+	jne .L1001
+	move.l %d2,24(%sp)
+	movem.l (%sp),#1052
+	move.l %d1,20(%sp)
+	lea (16,%sp),%sp
+	jra mk_set
+.L1004:
+	move.l %d2,%a2
+	lea -1(%a2,%d0.l),%a2
+	move.l %a2,%d2
+	divs.l %d0,%d2
+	add.l %d2,%a1
+	move.l %a1,%d2
+	muls.l %d2,%d0
+	move.l %d0,%d2
+	add.l %a0,%d2
+	jra .L1032
+.L1029:
+	move.l %d1,%d0
+	add.l #35,%d0
+	mov3q.l #4,%d4
+	add.l (%a0,%d0.l*4),%a1
+	move.l %a1,%d3
+	addq.l #2,%d3
+	cmp.l %d3,%d4
+	jcs .L1007
+	move.l %a1,(%a0,%d0.l*4)
+	move.l %d2,24(%sp)
+	movem.l (%sp),#1052
+	move.l %d1,20(%sp)
+	lea (16,%sp),%sp
+	jra mk_set
+.L1030:
+	move.l %a1,%d2
+	moveq #64,%d3
+	cmp.l %a1,%d3
+	jlt .L1023
+	move.l %d1,%d0
+	add.l #35,%d0
+	clr.l (%a0,%d0.l*4)
+	jra .L1031
+.L1007:
+	tst.l %a1
+	jle .L1008
+	subq.l #2,%a1
+	clr.l (%a0,%d0.l*4)
+	move.l %a1,%d2
+	add.l #64,%d2
+.L1033:
+	move.l %d2,24(%sp)
+	movem.l (%sp),#1052
+	move.l %d1,20(%sp)
+	lea (16,%sp),%sp
+	jra mk_set
+.L1008:
+	clr.l (%a0,%d0.l*4)
+	move.l %d3,%a1
+	move.l %a1,%d2
+	add.l #64,%d2
+	jra .L1033
+	.size	mk_enc_c, .-mk_enc_c
+	.align	2
+	.globl	msb_trk_open
+	.type	msb_trk_open, @function
+msb_trk_open:
+	tst.l msb_s+8
+	jeq .L1041
+	tst.l msb_s+12
+	jne .L1037
+.L1043:
 	pea msb_layer
 	jsr 1073943700
-	mov3q.l #1,msb_s+26
+	mov3q.l #1,msb_s+12
 	addq.l #4,%sp
-.L633:
-	tst.l msb_s+34
-	jlt .L646
-	jsr msb_draw
-.L630:
-	mov3q.l #1,%d0
-.L647:
-	rts
-.L643:
-	jsr msb_close
-	mov3q.l #1,%d0
-	jra .L647
-.L646:
+.L1037:
+	tst.l msb_s+16
+	jlt .L1042
+	jra msb_draw
+.L1042:
 	pea msb_tick
 	mov3q.l #4,-(%sp)
 	jsr 1073945100
 	addq.l #8,%sp
-	move.l %d0,msb_s+34
-	jsr msb_draw
-	jra .L630
-.L645:
+	move.l %d0,msb_s+16
+	jra msb_draw
+.L1041:
 	pea msb_closed
 	mov3q.l #5,-(%sp)
 	clr.l -(%sp)
@@ -3157,13 +5387,83 @@ msb_mix_c:
 	pea 116.w
 	jsr 1074102940
 	lea (24,%sp),%sp
-	move.l %d0,msb_s+22
+	move.l %d0,msb_s+8
 	tst.l %d0
-	jeq .L630
+	jeq .L1034
 	move.l %d0,-(%sp)
 	jsr 1074097996
 	addq.l #4,%sp
-	jra .L632
+	tst.l msb_s+12
+	jne .L1037
+	jra .L1043
+.L1034:
+	rts
+	.size	msb_trk_open, .-msb_trk_open
+	.align	2
+	.globl	mk_key_yes
+	.type	mk_key_yes, @function
+mk_key_yes:
+	mov3q.l #1,%d0
+	cmp.l 8(%sp),%d0
+	jeq .L1048
+	rts
+.L1048:
+	jsr mk_close
+	jra msb_trk_open
+	.size	mk_key_yes, .-mk_key_yes
+	.align	2
+	.globl	msb_closed_c
+	.type	msb_closed_c, @function
+msb_closed_c:
+	move.l msb_s+16,%d0
+	tst.l %d0
+	jlt .L1050
+	move.l %d0,-(%sp)
+	jsr 1073945276
+	addq.l #4,%sp
+.L1050:
+	mov3q.l #-1,msb_s+16
+	clr.l msb_s+8
+	tst.l msb_s+12
+	jeq .L1049
+	pea msb_layer
+	clr.l msb_s+12
+	jsr 1073943660
+	addq.l #4,%sp
+.L1049:
+	rts
+	.size	msb_closed_c, .-msb_closed_c
+	.align	2
+	.globl	msb_mix_c
+	.type	msb_mix_c, @function
+msb_mix_c:
+	tst.l msb_s+8
+	jne .L1065
+	moveq #48,%d0
+	cmp.l 4(%sp),%d0
+	jeq .L1066
+	clr.l %d0
+.L1054:
+	rts
+.L1066:
+	tst.l mk_s+108
+	jne .L1067
+	move.l 1175352356,%d0
+	tst.l %d0
+	jeq .L1054
+	jsr 1074254452
+	jsr mk_open
+	mov3q.l #1,%d0
+.L1068:
+	rts
+.L1065:
+	jsr msb_close
+	mov3q.l #1,%d0
+	jra .L1068
+.L1067:
+	jsr mk_close
+	mov3q.l #1,%d0
+	jra .L1068
 	.size	msb_mix_c, .-msb_mix_c
 	.align	2
 	.globl	msb_key_no
@@ -3171,9 +5471,9 @@ msb_mix_c:
 msb_key_no:
 	mov3q.l #1,%d0
 	cmp.l 8(%sp),%d0
-	jeq .L652
+	jeq .L1073
 	rts
-.L652:
+.L1073:
 	jra msb_close
 	.size	msb_key_no, .-msb_key_no
 	.align	2
@@ -3182,11 +5482,11 @@ msb_key_no:
 msb_key_yes:
 	mov3q.l #1,%d0
 	cmp.l 8(%sp),%d0
-	jeq .L657
+	jeq .L1078
 	rts
-.L657:
-	eor.l %d0,msb_s+30
-	jra msb_draw
+.L1078:
+	jsr msb_close
+	jra mk_open
 	.size	msb_key_yes, .-msb_key_yes
 	.align	2
 	.globl	msb_key_trk
@@ -3197,17 +5497,24 @@ msb_key_trk:
 	mov3q.l #1,%d2
 	move.l 8(%sp),%d0
 	cmp.l %d1,%d2
-	jne .L658
+	jne .L1079
 	add.l #-16,%d0
 	mov3q.l #7,%d2
 	cmp.l %d0,%d2
-	jcs .L658
+	jcs .L1079
 	lsl.l %d0,%d1
-	eor.l %d1,msb_s+14
-	jsr nv_save
+	moveq #84,%d0
+	lea msb_s,%a0
+	lea (3,%a0),%a1
+	eor.l %d1,(%a0)
+	move.b %d0,269452800
+	move.b (%a1),269452801
+	move.l (%a0),%d0
+	add.l #84,%d0
+	move.b %d0,269452802
 	move.l (%sp)+,%d2
 	jra msb_draw
-.L658:
+.L1079:
 	move.l (%sp)+,%d2
 	rts
 	.size	msb_key_trk, .-msb_key_trk
@@ -3215,180 +5522,63 @@ msb_key_trk:
 	.globl	msb_enc_c
 	.type	msb_enc_c, @function
 msb_enc_c:
-	move.l %d3,-(%sp)
-	move.l %d2,-(%sp)
-	move.l 12(%sp),%d1
-	mov3q.l #5,%d2
-	move.l 16(%sp),%d0
-	cmp.l %d1,%d2
-	jcs .L662
-	tst.l %d0
-	jeq .L662
-	lea msb_s,%a0
-	tst.l msb_s+22
-	jeq .L662
-	tst.l msb_s+30
-	jeq .L681
-	mov3q.l #5,%d2
-	cmp.l %d1,%d2
-	jeq .L662
-	lea v_slot,%a1
-	mov3q.l #6,%d2
-	mvz.b (%a1,%d1.l),%d1
-	cmp.l %d1,%d2
-	jeq .L668
-	move.l 1187503398,%d3
-	move.l %d1,%a1
-	mvz.b 7(%a0,%d1.l),%d2
-	add.l #msb_s+7,%a1
-	tst.l %d3
-	jeq .L677
-	lsl.l #3,%d0
-.L677:
-	moveq #127,%d1
-.L666:
-	add.l %d2,%d0
-	cmp.l %d0,%d1
-	jge .L669
-	move.l %d1,%d0
-.L669:
-	tst.l %d0
-	jlt .L682
-	move.b %d0,(%a1)
-	jsr nv_save
-	move.l (%sp)+,%d2
-	move.l (%sp)+,%d3
-	jra msb_draw
-.L662:
-	move.l (%sp)+,%d2
-	move.l (%sp)+,%d3
 	rts
-.L681:
-	mov3q.l #4,%d2
-	cmp.l %d1,%d2
-	jeq .L683
-	move.l 1187503398,%d3
-	move.l %d1,%a1
-	mvz.b (%a0,%d1.l),%d2
-	add.l #msb_s,%a1
-	tst.l %d3
-	jeq .L677
-	lsl.l #3,%d0
-	jra .L677
-.L682:
-	clr.l %d0
-	move.b %d0,(%a1)
-	jsr nv_save
-	move.l (%sp)+,%d2
-	move.l (%sp)+,%d3
-	jra msb_draw
-.L668:
-	mvz.b msb_s+13,%d2
-	move.l 1187503398,%a0
-	mov3q.l #1,%d1
-	lea msb_s+13,%a1
-	jra .L666
-.L683:
-	mvz.b msb_s+4,%d2
-	move.l 1187503398,%a0
-	lea msb_s+4,%a1
-	jra .L666
 	.size	msb_enc_c, .-msb_enc_c
 	.text
-	.type	mul.0, @object
-	.size	mul.0, 6
-mul.0:
+	.align	2
+	.type	CSWTCH.188, @object
+	.size	CSWTCH.188, 24
+CSWTCH.188:
+	.long	12
+	.long	9
+	.long	9
+	.long	9
+	.long	9
+	.long	9
+	.align	2
+	.type	CSWTCH.187, @object
+	.size	CSWTCH.187, 24
+CSWTCH.187:
+	.long	snap_lc
+	.long	snap_db
+	.long	snap_db
+	.long	snap_dr
+	.long	snap_db
+	.long	snap_sf
+	.type	sx.0, @object
+	.size	sx.0, 4
+sx.0:
+	.ascii	"\005z\005z"
+	.type	sy.1, @object
+	.size	sy.1, 4
+sy.1:
+	.ascii	"\005\005::"
+	.type	mul.2, @object
+	.size	mul.2, 6
+mul.2:
 	.string	"\b\004\002\001"
 	.string	""
 	.text
-.LC21:
-	.string	""
 .LC22:
-	.string	"SCRAMBLE"
+	.string	""
 .LC23:
-	.string	"SCRAMBLE 1/8"
+	.string	"SCRAMBLE"
 .LC24:
-	.string	"SCRAMBLE REV"
+	.string	"SCRAMBLE 1/8"
 .LC25:
+	.string	"SCRAMBLE REV"
+.LC26:
 	.string	"SCRAMBLE MIX"
 	.text
 	.align	2
-	.type	scr.1, @object
-	.size	scr.1, 20
-scr.1:
-	.long	.LC21
+	.type	scr.3, @object
+	.size	scr.3, 20
+scr.3:
 	.long	.LC22
 	.long	.LC23
 	.long	.LC24
 	.long	.LC25
-	.type	v_slot, @object
-	.size	v_slot, 6
-v_slot:
-	.string	""
-	.ascii	"\001\002\004\006\005"
-	.text
-.LC26:
-	.string	"4:1"
-.LC27:
-	.string	"8:1"
-.LC28:
-	.string	"12:1"
-.LC29:
-	.string	"20:1"
-.LC30:
-	.string	"ALL"
-	.text
-	.align	2
-	.type	ratio, @object
-	.size	ratio, 20
-ratio:
 	.long	.LC26
-	.long	.LC27
-	.long	.LC28
-	.long	.LC29
-	.long	.LC30
-	.text
-.LC31:
-	.string	"THRS"
-.LC32:
-	.string	"RATI"
-.LC33:
-	.string	"OUT"
-.LC34:
-	.string	"MIX"
-.LC35:
-	.string	"KNEE"
-	.text
-	.align	2
-	.type	v_name, @object
-	.size	v_name, 24
-v_name:
-	.long	.LC31
-	.long	.LC32
-	.long	.LC33
-	.long	.LC34
-	.long	.LC35
-	.long	.LC21
-	.text
-.LC36:
-	.string	"INPT"
-.LC37:
-	.string	"OUTP"
-.LC38:
-	.string	"ATK"
-.LC39:
-	.string	"REL"
-	.text
-	.align	2
-	.type	f_name, @object
-	.size	f_name, 24
-f_name:
-	.long	.LC36
-	.long	.LC37
-	.long	.LC38
-	.long	.LC39
-	.long	.LC32
-	.long	.LC34
 	.data
 	.align	2
 	.type	msb_surf, @object
@@ -3398,30 +5588,16922 @@ msb_surf:
 	.globl	msb_s
 	.align	2
 	.type	msb_s, @object
-	.size	msb_s, 38
+	.size	msb_s, 20
 msb_s:
-	.string	"@@d@\003"
-	.string	""
-	.string	"`2@"
-	.string	""
-	.string	""
-	.string	""
 	.long	255
 	.long	0
 	.long	0
 	.long	0
+	.long	-1
+	.text
+	.type	snap_sf, @object
+	.size	snap_sf, 9
+snap_sf:
+	.string	""
+	.ascii	"=[ejorvy"
+	.type	snap_dr, @object
+	.size	snap_dr, 9
+snap_dr:
+	.string	""
+	.ascii	"\020 0@P`p\177"
+	.type	snap_db, @object
+	.size	snap_db, 9
+snap_db:
+	.ascii	"\004\023\"1@O^m|"
+	.type	snap_lc, @object
+	.size	snap_lc, 12
+snap_lc:
+	.string	""
+	.ascii	"\023!+3AKT^lv\177"
+	.text
+.LC27:
+	.string	"CUT"
+.LC28:
+	.string	"LOW"
+.LC29:
+	.string	"HIGH"
+.LC30:
+	.string	"DRIVE"
+.LC31:
+	.string	"GAIN"
+.LC32:
+	.string	"CEILING"
+	.text
+	.align	2
+	.type	lab, @object
+	.size	lab, 24
+lab:
+	.long	.LC27
+	.long	.LC28
+	.long	.LC29
+	.long	.LC30
+	.long	.LC31
+	.long	.LC32
+	.align	2
+	.type	f3g, @object
+	.size	f3g, 80
+f3g:
+	.word	0
+	.word	1488
+	.word	448
+	.word	8192
+	.word	4772
+	.word	31599
+	.word	29850
+	.word	29347
+	.word	14499
+	.word	18925
+	.word	14543
+	.word	31694
+	.word	9383
+	.word	31727
+	.word	14831
+	.word	23530
+	.word	15083
+	.word	25166
+	.word	15211
+	.word	29391
+	.word	4815
+	.word	27470
+	.word	23533
+	.word	29847
+	.word	22109
+	.word	29257
+	.word	23549
+	.word	23403
+	.word	11114
+	.word	4843
+	.word	23275
+	.word	14478
+	.word	9367
+	.word	31597
+	.word	11117
+	.word	24557
+	.word	23213
+	.word	9389
+	.word	29351
+	.word	26474
+	.type	f3c, @object
+	.size	f3c, 41
+f3c:
+	.string	" +-./0123456789ABCDEFGHIKLMNOPRSTUVWXYZQ"
+	.type	lg2q, @object
+	.size	lg2q, 16
+lg2q:
+	.string	""
+	.ascii	"\026,?Rdv\206\226\245\263\301\317\334\350\364"
+	.data
+	.align	2
+	.type	mk_surf, @object
+	.size	mk_surf, 4
+mk_surf:
+	.zero	4
+	.align	2
+	.type	mk_fb, @object
+	.size	mk_fb, 4
+mk_fb:
+	.zero	4
+	.globl	mk_s
+	.align	2
+	.type	mk_s, @object
+	.size	mk_s, 200
+mk_s:
+	.long	0
+	.long	64
+	.long	64
+	.long	0
+	.long	64
+	.long	111
+	.word	0
+	.zero	16
+	.zero	18
+	.zero	36
+	.long	0
+	.long	0
+	.long	0
+	.long	0
 	.long	0
 	.long	-1
+	.long	0
+	.long	0
+	.long	0
+	.long	0
+	.long	100000
+	.long	0
+	.zero	20
+	.long	0
+	.zero	20
+	.long	5
+	.long	0
+	.long	0
+	.text
+	.type	kdef, @object
+	.size	kdef, 6
+kdef:
+	.string	""
+	.string	"@@"
+	.ascii	"@o"
+	.type	kmax, @object
+	.size	kmax, 6
+kmax:
+	.ascii	"\177||\177|y"
+	.type	kmin, @object
+	.size	kmin, 6
+kmin:
+	.string	""
+	.string	"\004\004"
+	.string	"\004"
+	.align	2
+	.type	mk_lc_hz, @object
+	.size	mk_lc_hz, 256
+mk_lc_hz:
+	.word	0
+	.word	20
+	.word	20
+	.word	21
+	.word	21
+	.word	22
+	.word	22
+	.word	23
+	.word	23
+	.word	24
+	.word	24
+	.word	25
+	.word	25
+	.word	26
+	.word	26
+	.word	27
+	.word	28
+	.word	28
+	.word	29
+	.word	29
+	.word	30
+	.word	31
+	.word	31
+	.word	32
+	.word	33
+	.word	34
+	.word	34
+	.word	35
+	.word	36
+	.word	37
+	.word	37
+	.word	38
+	.word	39
+	.word	40
+	.word	41
+	.word	42
+	.word	42
+	.word	43
+	.word	44
+	.word	45
+	.word	46
+	.word	47
+	.word	48
+	.word	49
+	.word	50
+	.word	51
+	.word	53
+	.word	54
+	.word	55
+	.word	56
+	.word	57
+	.word	59
+	.word	60
+	.word	61
+	.word	62
+	.word	64
+	.word	65
+	.word	67
+	.word	68
+	.word	70
+	.word	71
+	.word	73
+	.word	74
+	.word	76
+	.word	77
+	.word	79
+	.word	81
+	.word	83
+	.word	84
+	.word	86
+	.word	88
+	.word	90
+	.word	92
+	.word	94
+	.word	96
+	.word	98
+	.word	100
+	.word	102
+	.word	105
+	.word	107
+	.word	109
+	.word	112
+	.word	114
+	.word	117
+	.word	119
+	.word	122
+	.word	124
+	.word	127
+	.word	130
+	.word	133
+	.word	135
+	.word	138
+	.word	141
+	.word	144
+	.word	148
+	.word	151
+	.word	154
+	.word	157
+	.word	161
+	.word	164
+	.word	168
+	.word	172
+	.word	175
+	.word	179
+	.word	183
+	.word	187
+	.word	191
+	.word	195
+	.word	199
+	.word	204
+	.word	208
+	.word	213
+	.word	217
+	.word	222
+	.word	227
+	.word	232
+	.word	237
+	.word	242
+	.word	247
+	.word	253
+	.word	258
+	.word	264
+	.word	269
+	.word	275
+	.word	281
+	.word	287
+	.word	294
+	.word	300
+	.align	2
+	.type	mk_sf, @object
+	.size	mk_sf, 768
+mk_sf:
+	.word	-2
+	.word	-19661
+	.word	19661
+	.word	16462
+	.word	11654
+	.word	-9702
+	.word	16653
+	.word	11789
+	.word	-10341
+	.word	16845
+	.word	11926
+	.word	-10973
+	.word	17040
+	.word	12064
+	.word	-11598
+	.word	17238
+	.word	12203
+	.word	-12215
+	.word	17437
+	.word	12345
+	.word	-12826
+	.word	17639
+	.word	12488
+	.word	-13429
+	.word	17843
+	.word	12632
+	.word	-14025
+	.word	18050
+	.word	12779
+	.word	-14615
+	.word	18259
+	.word	12926
+	.word	-15198
+	.word	18471
+	.word	13076
+	.word	-15774
+	.word	18684
+	.word	13228
+	.word	-16344
+	.word	18901
+	.word	13381
+	.word	-16907
+	.word	19120
+	.word	13536
+	.word	-17464
+	.word	19341
+	.word	13692
+	.word	-18014
+	.word	19565
+	.word	13851
+	.word	-18558
+	.word	19792
+	.word	14011
+	.word	-19096
+	.word	20021
+	.word	14174
+	.word	-19627
+	.word	20253
+	.word	14338
+	.word	-20153
+	.word	20487
+	.word	14504
+	.word	-20672
+	.word	20724
+	.word	14672
+	.word	-21186
+	.word	20964
+	.word	14842
+	.word	-21693
+	.word	21207
+	.word	15013
+	.word	-22195
+	.word	21453
+	.word	15187
+	.word	-22691
+	.word	21701
+	.word	15363
+	.word	-23182
+	.word	21952
+	.word	15541
+	.word	-23667
+	.word	22206
+	.word	15721
+	.word	-24146
+	.word	22464
+	.word	15903
+	.word	-24620
+	.word	22724
+	.word	16087
+	.word	-25088
+	.word	22987
+	.word	16273
+	.word	-25551
+	.word	23253
+	.word	16462
+	.word	-26009
+	.word	23522
+	.word	16653
+	.word	-26461
+	.word	23795
+	.word	16845
+	.word	-26909
+	.word	24070
+	.word	17040
+	.word	-27351
+	.word	24349
+	.word	17238
+	.word	-27788
+	.word	24631
+	.word	17437
+	.word	-28220
+	.word	24916
+	.word	17639
+	.word	-28647
+	.word	25205
+	.word	17843
+	.word	-29069
+	.word	25496
+	.word	18050
+	.word	-29487
+	.word	25792
+	.word	18259
+	.word	-29899
+	.word	26090
+	.word	18471
+	.word	-30307
+	.word	26392
+	.word	18684
+	.word	-30711
+	.word	26698
+	.word	18901
+	.word	-31109
+	.word	27007
+	.word	19120
+	.word	-31503
+	.word	27320
+	.word	19341
+	.word	-31893
+	.word	27636
+	.word	19565
+	.word	-32278
+	.word	27956
+	.word	19792
+	.word	-32659
+	.word	28280
+	.word	20021
+	.word	32501
+	.word	28608
+	.word	20253
+	.word	32129
+	.word	28939
+	.word	20487
+	.word	31761
+	.word	29274
+	.word	20724
+	.word	31398
+	.word	29613
+	.word	20964
+	.word	31038
+	.word	29956
+	.word	21207
+	.word	30683
+	.word	30303
+	.word	21453
+	.word	30332
+	.word	30653
+	.word	21701
+	.word	29984
+	.word	31008
+	.word	21952
+	.word	29641
+	.word	31368
+	.word	22206
+	.word	29302
+	.word	31731
+	.word	22464
+	.word	28967
+	.word	32098
+	.word	22724
+	.word	28635
+	.word	32470
+	.word	22987
+	.word	28307
+	.word	-32690
+	.word	23253
+	.word	27983
+	.word	-32310
+	.word	23522
+	.word	27663
+	.word	-31925
+	.word	23795
+	.word	27346
+	.word	-31536
+	.word	24070
+	.word	27033
+	.word	-31142
+	.word	24349
+	.word	26724
+	.word	-30744
+	.word	24631
+	.word	26418
+	.word	-30341
+	.word	24916
+	.word	26115
+	.word	-29934
+	.word	25205
+	.word	25816
+	.word	-29521
+	.word	25496
+	.word	25521
+	.word	-29104
+	.word	25792
+	.word	25229
+	.word	-28682
+	.word	26090
+	.word	24940
+	.word	-28256
+	.word	26392
+	.word	24655
+	.word	-27824
+	.word	26698
+	.word	24372
+	.word	-27387
+	.word	27007
+	.word	24093
+	.word	-26946
+	.word	27320
+	.word	23818
+	.word	-26499
+	.word	27636
+	.word	23545
+	.word	-26047
+	.word	27956
+	.word	23275
+	.word	-25589
+	.word	28280
+	.word	23009
+	.word	-25127
+	.word	28608
+	.word	22746
+	.word	-24659
+	.word	28939
+	.word	22485
+	.word	-24186
+	.word	29274
+	.word	22228
+	.word	-23707
+	.word	29613
+	.word	21973
+	.word	-23222
+	.word	29956
+	.word	21722
+	.word	-22732
+	.word	30303
+	.word	21473
+	.word	-22237
+	.word	30653
+	.word	21227
+	.word	-21735
+	.word	31008
+	.word	20984
+	.word	-21228
+	.word	31368
+	.word	20744
+	.word	-20715
+	.word	31731
+	.word	20507
+	.word	-20196
+	.word	32098
+	.word	20272
+	.word	-19671
+	.word	32470
+	.word	20040
+	.word	-19140
+	.word	-32690
+	.word	19811
+	.word	-18603
+	.word	-32310
+	.word	19584
+	.word	-18059
+	.word	-31925
+	.word	19360
+	.word	-17510
+	.word	-31536
+	.word	19138
+	.word	-16953
+	.word	-31142
+	.word	18919
+	.word	-16391
+	.word	-30744
+	.word	18702
+	.word	-15822
+	.word	-30341
+	.word	18488
+	.word	-15246
+	.word	-29934
+	.word	18277
+	.word	-14664
+	.word	-29521
+	.word	18067
+	.word	-14075
+	.word	-29104
+	.word	17861
+	.word	-13479
+	.word	-28682
+	.word	17656
+	.word	-12876
+	.word	-28256
+	.word	17454
+	.word	-12266
+	.word	-27824
+	.word	17254
+	.word	-11650
+	.word	-27387
+	.word	17057
+	.word	-11026
+	.word	-26946
+	.word	16862
+	.word	-10394
+	.word	-26499
+	.word	16668
+	.word	-9756
+	.word	-26047
+	.word	16478
+	.word	-9110
+	.word	-25589
+	.word	16289
+	.word	-8457
+	.word	-25127
+	.word	16103
+	.word	-7796
+	.word	-24659
+	.word	15918
+	.word	-7127
+	.word	-24186
+	.word	15736
+	.word	-6451
+	.word	-23707
+	.word	15556
+	.word	-5766
+	.word	-23222
+	.word	15378
+	.word	-5074
+	.word	-22732
+	.word	15202
+	.word	-4374
+	.word	-22237
+	.word	15028
+	.word	-3666
+	.word	-21735
+	.word	14856
+	.word	-2950
+	.word	-21228
+	.word	14686
+	.word	-2225
+	.word	-20715
+	.word	14518
+	.word	-1492
+	.word	-20196
+	.word	14351
+	.word	-750
+	.word	-19671
+	.word	14187
+	.word	-2
+	.word	-19141
+	.word	14025
+	.word	-2
+	.word	-19141
+	.word	14025
+	.word	-2
+	.word	-19141
+	.word	14025
+	.word	-2
+	.word	-19141
+	.word	14025
+	.word	-2
+	.word	-19141
+	.word	14025
+	.word	-2
+	.word	-19141
+	.word	14025
+	.word	-2
+	.word	-19141
+	.word	14025
+	.align	2
+	.type	mk_og4, @object
+	.size	mk_og4, 256
+mk_og4:
+	.word	4115
+	.word	4115
+	.word	4115
+	.word	4115
+	.word	4115
+	.word	4211
+	.word	4309
+	.word	4410
+	.word	4513
+	.word	4618
+	.word	4725
+	.word	4835
+	.word	4948
+	.word	5063
+	.word	5181
+	.word	5302
+	.word	5425
+	.word	5552
+	.word	5681
+	.word	5813
+	.word	5949
+	.word	6087
+	.word	6229
+	.word	6374
+	.word	6523
+	.word	6675
+	.word	6830
+	.word	6989
+	.word	7152
+	.word	7318
+	.word	7489
+	.word	7663
+	.word	7842
+	.word	8025
+	.word	8211
+	.word	8403
+	.word	8598
+	.word	8799
+	.word	9004
+	.word	9213
+	.word	9428
+	.word	9648
+	.word	9872
+	.word	10102
+	.word	10338
+	.word	10578
+	.word	10825
+	.word	11077
+	.word	11335
+	.word	11599
+	.word	11869
+	.word	12146
+	.word	12429
+	.word	12718
+	.word	13014
+	.word	13317
+	.word	13628
+	.word	13945
+	.word	14270
+	.word	14602
+	.word	14942
+	.word	15290
+	.word	15647
+	.word	16011
+	.word	16384
+	.word	16766
+	.word	17156
+	.word	17556
+	.word	17965
+	.word	18383
+	.word	18811
+	.word	19250
+	.word	19698
+	.word	20157
+	.word	20626
+	.word	21107
+	.word	21598
+	.word	22101
+	.word	22616
+	.word	23143
+	.word	23682
+	.word	24234
+	.word	24798
+	.word	25376
+	.word	25967
+	.word	26572
+	.word	27191
+	.word	27824
+	.word	28472
+	.word	29135
+	.word	29814
+	.word	30508
+	.word	31219
+	.word	31946
+	.word	32690
+	.word	-32084
+	.word	-31305
+	.word	-30508
+	.word	-29692
+	.word	-28857
+	.word	-28002
+	.word	-27128
+	.word	-26234
+	.word	-25318
+	.word	-24381
+	.word	-23423
+	.word	-22442
+	.word	-21438
+	.word	-20411
+	.word	-19360
+	.word	-18284
+	.word	-17183
+	.word	-16057
+	.word	-14905
+	.word	-13725
+	.word	-12518
+	.word	-11283
+	.word	-10020
+	.word	-8727
+	.word	-7403
+	.word	-6049
+	.word	-4664
+	.word	-3246
+	.word	-1795
+	.word	-310
+	.word	-310
+	.word	-310
+	.word	-310
+	.align	2
+	.type	mk_dr, @object
+	.size	mk_dr, 1280
+mk_dr:
+	.word	-32768
+	.word	0
+	.word	0
+	.word	0
+	.word	0
+	.word	-32768
+	.word	2
+	.word	-32583
+	.word	31
+	.word	31
+	.word	-32115
+	.word	2
+	.word	32317
+	.word	62
+	.word	62
+	.word	-31450
+	.word	2
+	.word	31694
+	.word	93
+	.word	93
+	.word	-30771
+	.word	2
+	.word	31083
+	.word	124
+	.word	124
+	.word	-30078
+	.word	2
+	.word	30484
+	.word	155
+	.word	155
+	.word	-29372
+	.word	2
+	.word	29897
+	.word	186
+	.word	186
+	.word	-28652
+	.word	2
+	.word	29321
+	.word	217
+	.word	217
+	.word	-27917
+	.word	2
+	.word	28757
+	.word	248
+	.word	248
+	.word	-27168
+	.word	2
+	.word	28205
+	.word	279
+	.word	279
+	.word	-26404
+	.word	2
+	.word	27663
+	.word	310
+	.word	310
+	.word	-25624
+	.word	2
+	.word	27132
+	.word	341
+	.word	341
+	.word	-24829
+	.word	2
+	.word	26612
+	.word	372
+	.word	372
+	.word	-24019
+	.word	2
+	.word	26102
+	.word	403
+	.word	402
+	.word	-23192
+	.word	2
+	.word	25602
+	.word	433
+	.word	433
+	.word	-22348
+	.word	2
+	.word	25113
+	.word	464
+	.word	464
+	.word	-21488
+	.word	2
+	.word	24633
+	.word	495
+	.word	495
+	.word	-20611
+	.word	2
+	.word	24162
+	.word	526
+	.word	526
+	.word	-19716
+	.word	2
+	.word	23701
+	.word	557
+	.word	557
+	.word	-18804
+	.word	2
+	.word	23250
+	.word	588
+	.word	588
+	.word	-17873
+	.word	2
+	.word	22807
+	.word	619
+	.word	619
+	.word	-16923
+	.word	2
+	.word	22373
+	.word	650
+	.word	650
+	.word	-15955
+	.word	2
+	.word	21948
+	.word	681
+	.word	681
+	.word	-14968
+	.word	2
+	.word	21532
+	.word	712
+	.word	712
+	.word	-13961
+	.word	2
+	.word	21124
+	.word	743
+	.word	743
+	.word	-12933
+	.word	2
+	.word	20724
+	.word	774
+	.word	774
+	.word	-11886
+	.word	2
+	.word	20332
+	.word	805
+	.word	805
+	.word	-10817
+	.word	2
+	.word	19948
+	.word	836
+	.word	836
+	.word	-9727
+	.word	2
+	.word	19572
+	.word	867
+	.word	867
+	.word	-8616
+	.word	2
+	.word	19204
+	.word	898
+	.word	898
+	.word	-7482
+	.word	2
+	.word	18843
+	.word	929
+	.word	929
+	.word	-6326
+	.word	2
+	.word	18489
+	.word	960
+	.word	960
+	.word	-5146
+	.word	2
+	.word	18143
+	.word	991
+	.word	990
+	.word	-3944
+	.word	2
+	.word	17804
+	.word	1022
+	.word	1021
+	.word	-2717
+	.word	2
+	.word	17471
+	.word	1053
+	.word	1052
+	.word	-1466
+	.word	2
+	.word	17146
+	.word	1084
+	.word	1083
+	.word	-189
+	.word	2
+	.word	16827
+	.word	1115
+	.word	1114
+	.word	-32212
+	.word	3
+	.word	16514
+	.word	1146
+	.word	1145
+	.word	-31548
+	.word	3
+	.word	16208
+	.word	1177
+	.word	1176
+	.word	-30871
+	.word	3
+	.word	15909
+	.word	1208
+	.word	1207
+	.word	-30181
+	.word	3
+	.word	15616
+	.word	1238
+	.word	1238
+	.word	-29477
+	.word	3
+	.word	15328
+	.word	1269
+	.word	1269
+	.word	-28759
+	.word	3
+	.word	15047
+	.word	1300
+	.word	1300
+	.word	-28026
+	.word	3
+	.word	14772
+	.word	1331
+	.word	1331
+	.word	-27279
+	.word	3
+	.word	14502
+	.word	1362
+	.word	1362
+	.word	-26517
+	.word	3
+	.word	14238
+	.word	1393
+	.word	1392
+	.word	-25740
+	.word	3
+	.word	13980
+	.word	1424
+	.word	1423
+	.word	-24947
+	.word	3
+	.word	13727
+	.word	1455
+	.word	1454
+	.word	-24139
+	.word	3
+	.word	13479
+	.word	1486
+	.word	1485
+	.word	-23314
+	.word	3
+	.word	13237
+	.word	1517
+	.word	1516
+	.word	-22473
+	.word	3
+	.word	13000
+	.word	1548
+	.word	1547
+	.word	-21616
+	.word	3
+	.word	12768
+	.word	1579
+	.word	1578
+	.word	-20741
+	.word	3
+	.word	12541
+	.word	1610
+	.word	1609
+	.word	-19849
+	.word	3
+	.word	12319
+	.word	1641
+	.word	1640
+	.word	-18939
+	.word	3
+	.word	12101
+	.word	1672
+	.word	1670
+	.word	-18011
+	.word	3
+	.word	11889
+	.word	1703
+	.word	1701
+	.word	-17064
+	.word	3
+	.word	11681
+	.word	1734
+	.word	1732
+	.word	-16099
+	.word	3
+	.word	11478
+	.word	1765
+	.word	1763
+	.word	-15114
+	.word	3
+	.word	11279
+	.word	1796
+	.word	1794
+	.word	-14110
+	.word	3
+	.word	11085
+	.word	1827
+	.word	1825
+	.word	-13085
+	.word	3
+	.word	10896
+	.word	1858
+	.word	1856
+	.word	-12041
+	.word	3
+	.word	10710
+	.word	1889
+	.word	1887
+	.word	-10975
+	.word	3
+	.word	10529
+	.word	1920
+	.word	1917
+	.word	-9889
+	.word	3
+	.word	10352
+	.word	1951
+	.word	1948
+	.word	-8780
+	.word	3
+	.word	10180
+	.word	1982
+	.word	1979
+	.word	-7650
+	.word	3
+	.word	10011
+	.word	2013
+	.word	2010
+	.word	-6497
+	.word	3
+	.word	9846
+	.word	2043
+	.word	2041
+	.word	-5321
+	.word	3
+	.word	9686
+	.word	2074
+	.word	2072
+	.word	-4122
+	.word	3
+	.word	9529
+	.word	2105
+	.word	2103
+	.word	-2898
+	.word	3
+	.word	9376
+	.word	2136
+	.word	2133
+	.word	-1651
+	.word	3
+	.word	9227
+	.word	2167
+	.word	2164
+	.word	-378
+	.word	3
+	.word	9082
+	.word	2198
+	.word	2195
+	.word	-32308
+	.word	4
+	.word	8941
+	.word	2229
+	.word	2226
+	.word	-31647
+	.word	4
+	.word	8803
+	.word	2260
+	.word	2257
+	.word	-30972
+	.word	4
+	.word	8669
+	.word	2291
+	.word	2287
+	.word	-30283
+	.word	4
+	.word	8539
+	.word	2322
+	.word	2318
+	.word	-29581
+	.word	4
+	.word	8412
+	.word	2353
+	.word	2349
+	.word	-28865
+	.word	4
+	.word	8289
+	.word	2384
+	.word	2380
+	.word	-28134
+	.word	4
+	.word	8169
+	.word	2415
+	.word	2411
+	.word	-27390
+	.word	4
+	.word	8053
+	.word	2446
+	.word	2441
+	.word	-26630
+	.word	4
+	.word	7941
+	.word	2477
+	.word	2472
+	.word	-25855
+	.word	4
+	.word	7832
+	.word	2508
+	.word	2503
+	.word	-25064
+	.word	4
+	.word	7727
+	.word	2539
+	.word	2534
+	.word	-24258
+	.word	4
+	.word	7625
+	.word	2570
+	.word	2565
+	.word	-23436
+	.word	4
+	.word	7527
+	.word	2601
+	.word	2595
+	.word	-22598
+	.word	4
+	.word	7432
+	.word	2632
+	.word	2626
+	.word	-21743
+	.word	4
+	.word	7341
+	.word	2663
+	.word	2657
+	.word	-20870
+	.word	4
+	.word	7253
+	.word	2694
+	.word	2688
+	.word	-19981
+	.word	4
+	.word	7169
+	.word	2725
+	.word	2718
+	.word	-19073
+	.word	4
+	.word	7089
+	.word	2756
+	.word	2749
+	.word	-18148
+	.word	4
+	.word	7012
+	.word	2787
+	.word	2780
+	.word	-17204
+	.word	4
+	.word	6939
+	.word	2818
+	.word	2811
+	.word	-16241
+	.word	4
+	.word	6870
+	.word	2848
+	.word	2841
+	.word	-15260
+	.word	4
+	.word	6805
+	.word	2879
+	.word	2872
+	.word	-14258
+	.word	4
+	.word	6743
+	.word	2910
+	.word	2903
+	.word	-13237
+	.word	4
+	.word	6684
+	.word	2941
+	.word	2933
+	.word	-12195
+	.word	4
+	.word	6628
+	.word	2972
+	.word	2964
+	.word	-11133
+	.word	4
+	.word	6575
+	.word	3003
+	.word	2995
+	.word	-10049
+	.word	4
+	.word	6525
+	.word	3034
+	.word	3026
+	.word	-8944
+	.word	4
+	.word	6478
+	.word	3065
+	.word	3056
+	.word	-7817
+	.word	4
+	.word	6433
+	.word	3096
+	.word	3087
+	.word	-6667
+	.word	4
+	.word	6391
+	.word	3127
+	.word	3118
+	.word	-5495
+	.word	4
+	.word	6352
+	.word	3158
+	.word	3148
+	.word	-4299
+	.word	4
+	.word	6316
+	.word	3189
+	.word	3179
+	.word	-3079
+	.word	4
+	.word	6281
+	.word	3220
+	.word	3210
+	.word	-1836
+	.word	4
+	.word	6249
+	.word	3251
+	.word	3240
+	.word	-567
+	.word	4
+	.word	6218
+	.word	3282
+	.word	3271
+	.word	-32404
+	.word	5
+	.word	6188
+	.word	3313
+	.word	3302
+	.word	-31744
+	.word	5
+	.word	6160
+	.word	3344
+	.word	3332
+	.word	-31071
+	.word	5
+	.word	6133
+	.word	3375
+	.word	3363
+	.word	-30385
+	.word	5
+	.word	6107
+	.word	3406
+	.word	3394
+	.word	-29685
+	.word	5
+	.word	6082
+	.word	3437
+	.word	3424
+	.word	-28971
+	.word	5
+	.word	6058
+	.word	3468
+	.word	3455
+	.word	-28243
+	.word	5
+	.word	6035
+	.word	3499
+	.word	3485
+	.word	-27500
+	.word	5
+	.word	6013
+	.word	3530
+	.word	3516
+	.word	-26742
+	.word	5
+	.word	5992
+	.word	3561
+	.word	3547
+	.word	-25970
+	.word	5
+	.word	5972
+	.word	3592
+	.word	3577
+	.word	-25182
+	.word	5
+	.word	5952
+	.word	3623
+	.word	3608
+	.word	-24378
+	.word	5
+	.word	5933
+	.word	3654
+	.word	3638
+	.word	-23558
+	.word	5
+	.word	5914
+	.word	3684
+	.word	3669
+	.word	-22722
+	.word	5
+	.word	5897
+	.word	3715
+	.word	3700
+	.word	-21869
+	.word	5
+	.word	5879
+	.word	3746
+	.word	3730
+	.word	-20999
+	.word	5
+	.word	5863
+	.word	3777
+	.word	3761
+	.word	-20112
+	.word	5
+	.word	5847
+	.word	3808
+	.word	3791
+	.word	-19208
+	.word	5
+	.word	5831
+	.word	3839
+	.word	3822
+	.word	-18285
+	.word	5
+	.word	5816
+	.word	3870
+	.word	3852
+	.word	-17344
+	.word	5
+	.word	5801
+	.word	3901
+	.word	3883
+	.word	-16384
+	.word	5
+	.word	5787
+	.word	3932
+	.word	3913
+	.align	2
+	.type	mk_cos, @object
+	.size	mk_cos, 240
+mk_cos:
+	.word	256
+	.word	256
+	.word	255
+	.word	253
+	.word	250
+	.word	247
+	.word	243
+	.word	239
+	.word	234
+	.word	228
+	.word	222
+	.word	215
+	.word	207
+	.word	199
+	.word	190
+	.word	181
+	.word	171
+	.word	161
+	.word	150
+	.word	139
+	.word	128
+	.word	116
+	.word	104
+	.word	92
+	.word	79
+	.word	66
+	.word	53
+	.word	40
+	.word	27
+	.word	13
+	.word	0
+	.word	-13
+	.word	-27
+	.word	-40
+	.word	-53
+	.word	-66
+	.word	-79
+	.word	-92
+	.word	-104
+	.word	-116
+	.word	-128
+	.word	-139
+	.word	-150
+	.word	-161
+	.word	-171
+	.word	-181
+	.word	-190
+	.word	-199
+	.word	-207
+	.word	-215
+	.word	-222
+	.word	-228
+	.word	-234
+	.word	-239
+	.word	-243
+	.word	-247
+	.word	-250
+	.word	-253
+	.word	-255
+	.word	-256
+	.word	-256
+	.word	-256
+	.word	-255
+	.word	-253
+	.word	-250
+	.word	-247
+	.word	-243
+	.word	-239
+	.word	-234
+	.word	-228
+	.word	-222
+	.word	-215
+	.word	-207
+	.word	-199
+	.word	-190
+	.word	-181
+	.word	-171
+	.word	-161
+	.word	-150
+	.word	-139
+	.word	-128
+	.word	-116
+	.word	-104
+	.word	-92
+	.word	-79
+	.word	-66
+	.word	-53
+	.word	-40
+	.word	-27
+	.word	-13
+	.word	0
+	.word	13
+	.word	27
+	.word	40
+	.word	53
+	.word	66
+	.word	79
+	.word	92
+	.word	104
+	.word	116
+	.word	128
+	.word	139
+	.word	150
+	.word	161
+	.word	171
+	.word	181
+	.word	190
+	.word	199
+	.word	207
+	.word	215
+	.word	222
+	.word	228
+	.word	234
+	.word	239
+	.word	243
+	.word	247
+	.word	250
+	.word	253
+	.word	255
+	.word	256
+	.type	mk_hi_crv, @object
+	.size	mk_hi_crv, 8192
+mk_hi_crv:
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\377\377\377\377\377\376\376\376\375\375\374\374\373\373\372"
+	.ascii	"\372\371\371\370\370"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\377\377\377\377\377\376\376\376\375\375\374\374\373\373\372"
+	.ascii	"\372\371\371\370\370"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\377\377\377\377\377\376\376\376\375\375\374\374\373\373\372"
+	.ascii	"\372\371\371\370\370"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\377\377\377\377\377\376\376\376\375\375\374\374\373\373\372"
+	.ascii	"\372\371\371\370\370"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\377\377\377\377\377\376\376\376\375\375\374\374\373\373\372"
+	.ascii	"\372\371\371\370\370"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\377\377\377\377\377\376\376\376\375\375\374\374\373\373\372"
+	.ascii	"\372\371\371\371\370"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\377\377\377\377\377\376\376\376\375\375\375\374\373\373\372"
+	.ascii	"\372\371\371\371\370"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\377\377\377\377\377\376\376\376\375\375\375\374\373\373\372"
+	.ascii	"\372\371\371\371\370"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\377\377\377\377\377\376\376\376\375\375\375\374\374\373\372"
+	.ascii	"\372\371\371\371\371"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\377\377\377\377\377\377\376\376\375\375\375\374\374\373\373"
+	.ascii	"\372\372\371\371\371"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\377\377\377\377\377\377\376\376\376\375\375\374\374\373\373"
+	.ascii	"\372\372\371\371\371"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\377\377\377\377\377\377\376\376\376\375\375\374\374\373\373"
+	.ascii	"\372\372\371\371\371"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\377\377\377\377\377\377\376\376\376\375\375\374\374\373\373"
+	.ascii	"\372\372\371\371\371"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\377\377\377\377\377\377\376\376\376\375\375\374\374\373\373"
+	.ascii	"\372\372\371\371\371"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\377\377\377\377\377\377\376\376\376\375\375\374\374\373\373"
+	.ascii	"\372\372\372\371\371"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\377\377\377\377\377\377\376\376\376\375\375\374\374\373\373"
+	.ascii	"\372\372\372\371\371"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\377\377\377\377\377\377\376\376\376\375\375\374\374\373\373"
+	.ascii	"\372\372\372\371\371"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\377\377\377\377\377\377\376\376\376\375\375\374\374\373\373"
+	.ascii	"\373\372\372\372\371"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\377\377\377\377\377\377\376\376\376\375\375\374\374\374\373"
+	.ascii	"\373\372\372\372\371"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\377\377\377\377\377\377\376\376\376\375\375\374\374\374\373"
+	.ascii	"\373\372\372\372\372"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\377\377\377\377\377\377\376\376\376\375\375\375\374\374\373"
+	.ascii	"\373\372\372\372\372"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\377\377\377\377\377\376\376\376\375\375\375\374\374\373\373"
+	.ascii	"\372\372\372\372"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\377\377\377\377\377\376\376\376\375\375\375\374\374\373\373"
+	.ascii	"\373\372\372\372"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\377\377\377\377\377\376\376\376\375\375\375\374\374\373\373"
+	.ascii	"\373\372\372\372"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\377\377\377\377\377\376\376\376\376\375\375\374\374\373\373"
+	.ascii	"\373\372\372\372"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\377\377\377\377\377\376\376\376\376\375\375\374\374\374\373"
+	.ascii	"\373\373\372\372"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\377\377\377\377\377\377\376\376\376\375\375\374\374\374\373"
+	.ascii	"\373\373\372\372"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\377\377\377\377\377\377\376\376\376\375\375\374\374\374\373"
+	.ascii	"\373\373\373\372"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\377\377\377\377\377\377\376\376\376\375\375\375\374\374\373"
+	.ascii	"\373\373\373\373"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\377\377\377\377\377\377\376\376\376\375\375\375\374\374\374"
+	.ascii	"\373\373\373\373"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\377\377\377\377\377\377\376\376\376\375\375\375\374\374\374"
+	.ascii	"\373\373\373\373"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\377\377\377\377\377\377\376\376\376\375\375\375\374\374\374"
+	.ascii	"\373\373\373\373"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\377\377\377\377\377\377\376\376\376\376\375\375\374\374\374"
+	.ascii	"\374\373\373\373"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\377\377\377\377\377\377\376\376\376\376\375\375\375\374\374"
+	.ascii	"\374\373\373\373"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\377\377\377\377\377\377\376\376\376\376\375\375\375\374\374"
+	.ascii	"\374\374\373\373"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\377\377\377\377\377\377\376\376\376\375\375\375\374\374\374"
+	.ascii	"\374\373\373"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\377\377\377\377\377\377\376\376\376\375\375\375\374\374\374"
+	.ascii	"\374\374\373"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\377\377\377\377\377\377\376\376\376\375\375\375\375\374\374"
+	.ascii	"\374\374\374"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\377\377\377\377\377\377\376\376\376\376\375\375\375\374\374"
+	.ascii	"\374\374\374"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\377\377\377\377\377\377\376\376\376\376\375\375\375\375\374"
+	.ascii	"\374\374\374"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\377\377\377\377\377\377\376\376\376\376\375\375\375\375\374"
+	.ascii	"\374\374\374"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\377\377\377\377\377\377\377\376\376\376\376\375\375\375\375"
+	.ascii	"\374\374\374"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\377\377\377\377\377\377\376\376\376\376\375\375\375\375\375"
+	.ascii	"\374\374"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\377\377\377\377\377\377\376\376\376\376\375\375\375\375\375"
+	.ascii	"\375\374"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\377\377\377\377\377\377\376\376\376\376\376\375\375\375\375"
+	.ascii	"\375\375"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\377\377\377\377\377\377\377\376\376\376\376\375\375\375\375"
+	.ascii	"\375\375"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\377\377\377\377\377\377\377\376\376\376\376\376\375\375\375"
+	.ascii	"\375\375"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\377\377\377\377\377\377\376\376\376\376\376\375\375\375\375"
+	.ascii	"\375"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\377\377\377\377\377\377\377\376\376\376\376\376\375\375\375"
+	.ascii	"\375"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\377\377\377\377\377\377\377\376\376\376\376\376\376\376\375"
+	.ascii	"\375"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\377\377\377\377\377\377\377\377\376\376\376\376\376\376\376"
+	.ascii	"\376"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\377\377\377\377\377\377\377\376\376\376\376\376\376\376\376"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\377\377\377\377\377\377\377\377\376\376\376\376\376\376\376"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\377\377\377\377\377\377\377\377\377\376\376\376\376\376\376"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\377\377\377\377\377\377\377\377\377\376\376\376\376\376"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\377\377\377\377\377\377\377\377\377\377\377\376\376\376"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\377\377\377\377\377\377\377\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\377\377\377\377\377\377\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\377\377\377\377\377\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\377\377\377\377\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\377\377\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\001\001\001\001\001"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\001\001\001\001\001\001\001\001\001"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\001\001\001\001\001\001\001\001\001\001\001"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\001\001\001\001\001\001\001\001\001\001\001\001"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\001\001\001\001\001\001\001\001\001\001\001\001\001"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\001\001\001\001\001\001\001\001\001\001\001\002\002\002"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\001\001\001\001\001\001\001\001\001\002\002\002\002\002\002"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\001\001\001\001\001\001\001\001\001\002\002\002\002\002\002"
+	.ascii	"\002"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\001\001\001\001\001\001\001\002\002\002\002\002\002\002\002"
+	.ascii	"\002"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\001\001\001\001\001\001\001\001\002\002\002\002\002\002\002"
+	.ascii	"\002\002"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\001\001\001\001\001\001\001\002\002\002\002\002\002\003\003"
+	.ascii	"\003\003"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\001\001\001\001\001\001\001\002\002\002\002\002\002\003\003"
+	.ascii	"\003\003\003"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\001\001\001\001\001\001\002\002\002\002\002\002\003\003\003"
+	.ascii	"\003\003\003"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\001\001\001\001\001\001\001\002\002\002\002\002\003\003\003"
+	.ascii	"\003\003\003\003"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\001\001\001\001\001\001\002\002\002\002\002\003\003\003\003"
+	.ascii	"\003\003\004\004"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\001\001\001\001\001\001\001\002\002\002\002\003\003\003\003"
+	.ascii	"\003\004\004\004\004"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\001\001\001\001\001\001\002\002\002\002\003\003\003\003\003"
+	.ascii	"\004\004\004\004\004"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\001\001\001\001\001\001\002\002\002\002\003\003\003\003\004"
+	.ascii	"\004\004\004\004\004"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\001\001\001\001\001\001\002\002\002\002\003\003\003\003\004"
+	.ascii	"\004\004\004\004\004\005"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\001\001\001\001\001\001\002\002\002\002\003\003\003\004\004"
+	.ascii	"\004\004\004\005\005\005"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\001\001\001\001\001\001\002\002\002\003\003\003\004\004\004"
+	.ascii	"\004\005\005\005\005\005"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\001\001\001\001\001\001\002\002\002\002\003\003\003\004\004"
+	.ascii	"\004\005\005\005\005\005\005"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\001\001\001\001\001\001\002\002\002\003\003\003\004\004\004"
+	.ascii	"\005\005\005\005\005\005\006"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\001\001\001\001\001\001\002\002\002\003\003\003\004\004\004"
+	.ascii	"\005\005\005\005\006\006\006"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\001\001\001\001\001\002\002\002\002\003\003\004\004\004\005"
+	.ascii	"\005\005\005\006\006\006\006"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\001\001\001\001\001\001\002\002\002\003\003\003\004\004\004"
+	.ascii	"\005\005\005\006\006\006\006\006"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\001\001\001\001\001\001\002\002\002\003\003\003\004\004\005"
+	.ascii	"\005\005\006\006\006\006\006\007"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\001\001\001\001\001\002\002\002\002\003\003\004\004\004\005"
+	.ascii	"\005\006\006\006\006\007\007\007"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\001\001\001\001\001\001\002\002\002\003\003\003\004\004\005"
+	.ascii	"\005\005\006\006\006\007\007\007\007"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\001\001\001\001\001\001\002\002\002\003\003\004\004\004\005"
+	.ascii	"\005\006\006\006\007\007\007\007\007"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\001\001\001\001\001\001\002\002\002\003\003\004\004\005\005"
+	.ascii	"\006\006\006\007\007\007\007\b\b"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\001\001\001\001\001\002\002\002\003\003\003\004\004\005\005"
+	.ascii	"\006\006\007\007\007\007\b\b\b"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\001\001\001\001\001\001\002\002\002\003\003\004\004\005\005"
+	.ascii	"\005\006\006\007\007\007\b\b\b\b"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\001\001\001\001\001\001\002\002\002\003\003\004\004\005\005"
+	.ascii	"\006\006\007\007\007\b\b\b\b\b"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\001\001\001\001\001\001\002\002\002\003\003\004\004\005\005"
+	.ascii	"\006\006\007\007\b\b\b\b\t\t"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\001\001\001\001\001\002\002\002\003\003\004\004\005\005\006"
+	.ascii	"\006\007\007\b\b\b\b\t\t\t"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\001\001\001\001\001\002\002\002\003\003\004\004\005\005\006"
+	.ascii	"\006\007\007\b\b\b\t\t\t\t"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\001\001\001\001\001\001\002\002\002\003\003\004\004\005\005"
+	.ascii	"\006\007\007\b\b\b\t\t\t\t\n"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\001\001\001\001\001\001\002\002\003\003\003\004\005\005\006"
+	.ascii	"\006\007\007\b\b\t\t\t\n\n\n"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\001\001\001\001\001\002\002\002\003\003\004\004\005\005\006"
+	.ascii	"\006\007\b\b\t\t\t\n\n\n\n"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\001\001\001\001\001\002\002\002\003\003\004\004\005\005\006"
+	.ascii	"\007\007\b\b\t\t\n\n\n\n\n"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\001\001\001\001\001\001\002\002\002\003\003\004\004\005\006"
+	.ascii	"\006\007\007\b\t\t\t\n\n\n\013\013"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\001\001\001\001\001\001\002\002\003\003\003\004\005\005\006"
+	.ascii	"\006\007\b\b\t\t\n\n\n\013\013\013"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\001\001\001\001\001\002\002\002\003\003\004\004\005\005\006"
+	.ascii	"\007\007\b\t\t\n\n\n\013\013\013\013"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\001\001\001\001\001\002\002\002\003\003\004\004\005\006\006"
+	.ascii	"\007\b\b\t\t\n\n\013\013\013\013\f"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\001\001\001\001\001\002\002\002\003\003\004\004\005\006\006"
+	.ascii	"\007\b\b\t\n\n\013\013\013\f\f\f"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\001\001\001\001\001\001\002\002\002\003\003\004\005\005\006"
+	.ascii	"\007\007\b\t\t\n\n\013\013\f\f\f\f"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\001\001\001\001\001\001\002\002\003\003\004\004\005\005\006"
+	.ascii	"\007\b\b\t\n\n\013\013\f\f\f\f\f"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\001\001\001\001\001\002\002\002\003\003\004\004\005\006\006"
+	.ascii	"\007\b\t\t\n\n\013\013\f\f\f\r\r"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\001\001\001\001\001\002\002\002\003\003\004\004\005\006\007"
+	.ascii	"\007\b\t\t\n\013\013\f\f\f\r\r\r"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\001\001\001\001\001\001\002\002\002\003\003\004\005\005\006"
+	.ascii	"\007\b\b\t\n\n\013\f\f\f\r\r\r\r"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\001\001\001\001\001\001\002\002\003\003\004\004\005\005\006"
+	.ascii	"\007\b\t\t\n\013\013\f\f\r\r\r\r\016"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\001\001\001\001\001\002\002\002\003\003\004\004\005\006\006"
+	.ascii	"\007\b\t\n\n\013\f\f\r\r\r\016\016\016"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\001\001\001\001\001\002\002\002\003\003\004\004\005\006\007"
+	.ascii	"\007\b\t\n\013\013\f\f\r\r\016\016\016\016"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\001\001\001\001\001\002\002\002\003\003\004\005\005\006\007"
+	.ascii	"\b\b\t\n\013\013\f\r\r\016\016\016\016\017"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\001\001\001\001\001\001\002\002\002\003\003\004\005\005\006"
+	.ascii	"\007\b\t\n\n\013\f\f\r\r\016\016\017\017\017"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\001\001\001\001\001\001\002\002\003\003\004\004\005\006\006"
+	.ascii	"\007\b\t\n\013\013\f\r\r\016\016\017\017\017\017"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\001\001\001\001\001\002\002\002\003\003\004\004\005\006\007"
+	.ascii	"\007\b\t\n\013\f\f\r\016\016\017\017\017\017\017"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\001\001\001\001\001\002\002\002\003\003\004\004\005\006\007"
+	.ascii	"\007\b\t\n\013\f\f\r\016\016\017\017\017\017\017"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\001\001\001\001\001\002\002\002\003\003\004\004\005\006\007"
+	.ascii	"\007\b\t\n\013\f\f\r\016\016\017\017\017\017\017"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.ascii	"\001\001\001\001\001\002\002\002\003\003\004\004\005\006\007"
+	.ascii	"\007\b\t\n\013\f\f\r\016\016\017\017\017\017\017"
+	.type	mk_lo_crv, @object
+	.size	mk_lo_crv, 8192
+mk_lo_crv:
+	.string	"\354\355\355\356\357\360\361\362\363\365\366\367\370\371\372\373\373\374\375\375\376\376\376\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\354\355\355\356\357\360\361\362\363\365\366\367\370\371\372\373\373\374\375\375\376\376\376\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\354\355\355\356\357\360\361\362\363\365\366\367\370\371\372\373\373\374\375\375\376\376\376\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\354\355\355\356\357\360\361\362\363\365\366\367\370\371\372\373\373\374\375\375\376\376\376\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\354\355\355\356\357\360\361\362\363\365\366\367\370\371\372\373\373\374\375\375\376\376\376\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\354\355\356\356\357\360\361\362\364\365\366\367\370\371\372\373\373\374\375\375\376\376\376\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\354\355\356\357\360\360\362\363\364\365\366\367\370\371\372\373\373\374\375\375\376\376\376\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\355\355\356\357\360\361\362\363\364\365\366\367\370\371\372\373\374\374\375\375\376\376\376\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\355\356\356\357\360\361\362\363\364\365\366\367\370\371\372\373\374\374\375\375\376\376\376\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\355\356\356\357\360\361\362\363\364\365\366\367\370\371\372\373\374\374\375\375\376\376\376\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\355\356\357\357\360\361\362\363\364\365\366\367\370\371\372\373\374\374\375\375\376\376\376\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\356\356\357\360\360\361\362\363\364\365\366\367\370\371\372\373\374\374\375\375\376\376\376\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\356\357\357\360\361\361\362\363\364\365\366\367\370\371\372\373\374\374\375\375\376\376\376\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\356\357\357\360\361\362\363\363\364\365\366\367\370\371\372\373\374\374\375\375\376\376\376\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\357\357\360\360\361\362\363\364\365\366\366\367\370\371\372\373\374\374\375\375\376\376\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\357\357\360\361\361\362\363\364\365\366\367\370\370\371\372\373\374\374\375\375\376\376\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\357\360\360\361\361\362\363\364\365\366\367\370\371\371\372\373\374\374\375\375\376\376\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\357\360\360\361\362\362\363\364\365\366\367\370\371\371\372\373\374\374\375\375\376\376\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\360\360\361\361\362\363\363\364\365\366\367\370\371\372\372\373\374\374\375\375\376\376\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\360\360\361\361\362\363\364\364\365\366\367\370\371\372\372\373\374\374\375\375\376\376\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\360\361\361\362\362\363\364\365\365\366\367\370\371\372\372\373\374\375\375\376\376\376\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\361\361\361\362\363\363\364\365\365\366\367\370\371\372\373\373\374\375\375\376\376\376\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\361\361\362\362\363\363\364\365\366\366\367\370\371\372\373\373\374\375\375\376\376\376\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\361\362\362\363\363\364\364\365\366\367\367\370\371\372\373\373\374\375\375\376\376\376\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\362\362\362\363\363\364\365\365\366\367\370\370\371\372\373\373\374\375\375\376\376\376\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\362\362\363\363\364\364\365\365\366\367\370\370\371\372\373\373\374\375\375\376\376\376\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\362\363\363\363\364\364\365\366\366\367\370\371\371\372\373\374\374\375\375\376\376\376\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\363\363\363\364\364\365\365\366\366\367\370\371\371\372\373\374\374\375\375\376\376\376\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\363\363\364\364\364\365\365\366\367\367\370\371\372\372\373\374\374\375\375\376\376\376\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\363\363\364\364\365\365\366\366\367\370\370\371\372\372\373\374\374\375\375\376\376\376\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\364\364\364\364\365\365\366\366\367\370\370\371\372\372\373\374\374\375\375\376\376\376\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\364\364\364\365\365\366\366\367\367\370\371\371\372\373\373\374\374\375\375\376\376\376\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\364\364\365\365\365\366\366\367\367\370\371\371\372\373\373\374\374\375\375\376\376\376\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\365\365\365\365\366\366\367\367\370\370\371\371\372\373\373\374\375\375\375\376\376\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\365\365\365\366\366\366\367\367\370\370\371\372\372\373\373\374\375\375\376\376\376\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\365\365\366\366\366\367\367\370\370\371\371\372\372\373\374\374\375\375\376\376\376\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\366\366\366\366\367\367\367\370\370\371\371\372\373\373\374\374\375\375\376\376\376\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\366\366\366\367\367\367\370\370\370\371\372\372\373\373\374\374\375\375\376\376\376\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\366\366\367\367\367\370\370\370\371\371\372\372\373\373\374\374\375\375\376\376\376\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\367\367\367\367\367\370\370\371\371\371\372\372\373\373\374\374\375\375\376\376\376\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\367\367\367\370\370\370\370\371\371\372\372\373\373\374\374\375\375\375\376\376\376\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\367\370\370\370\370\370\371\371\371\372\372\373\373\374\374\375\375\376\376\376\376\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\370\370\370\370\370\371\371\371\372\372\372\373\373\374\374\375\375\376\376\376\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\370\370\370\371\371\371\371\372\372\372\373\373\374\374\374\375\375\376\376\376\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\370\371\371\371\371\371\372\372\372\373\373\373\374\374\375\375\375\376\376\376\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\371\371\371\371\371\372\372\372\372\373\373\373\374\374\375\375\375\376\376\376\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\371\371\371\372\372\372\372\372\373\373\373\374\374\374\375\375\376\376\376\376\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\372\372\372\372\372\372\372\373\373\373\374\374\374\375\375\375\376\376\376\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\372\372\372\372\372\373\373\373\373\373\374\374\374\375\375\375\376\376\376\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\372\372\372\373\373\373\373\373\373\374\374\374\375\375\375\376\376\376\376\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\373\373\373\373\373\373\373\374\374\374\374\375\375\375\375\376\376\376\377\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\373\373\373\373\373\374\374\374\374\374\374\375\375\375\376\376\376\376\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\373\373\374\374\374\374\374\374\374\375\375\375\375\375\376\376\376\376\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\374\374\374\374\374\374\374\374\375\375\375\375\375\376\376\376\376\377\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\374\374\374\374\374\375\375\375\375\375\375\375\376\376\376\376\376\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\375\375\375\375\375\375\375\375\375\375\375\376\376\376\376\376\377\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\375\375\375\375\375\375\375\375\375\376\376\376\376\376\376\377\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\375\375\375\375\375\376\376\376\376\376\376\376\376\376\377\377\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\376\376\376\376\376\376\376\376\376\376\376\376\377\377\377\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\376\376\376\376\376\376\376\376\376\376\377\377\377\377\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\376\376\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\377\377\377\377\377\377\377\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\001\001\001\001\001\001\001\001\001\001\001\001\001"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\001\001\001\001\001\001\001\001\001\001\001\001\001\001\001\001\001"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\002\002\002\001\001\001\001\001\001\001\001\001\001\001\001\001\001\001\001"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\002\002\002\002\002\002\002\002\002\002\002\001\001\001\001\001\001\001\001\001\001"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\002\002\002\002\002\002\002\002\002\002\002\002\002\002\001\001\001\001\001\001\001\001"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\003\003\003\003\003\003\002\002\002\002\002\002\002\002\002\001\001\001\001\001\001\001\001"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\003\003\003\003\003\003\003\003\003\003\002\002\002\002\002\002\002\001\001\001\001\001\001\001"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\003\003\003\003\003\003\003\003\003\003\003\003\002\002\002\002\002\002\001\001\001\001\001\001\001"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\004\004\004\004\004\004\004\003\003\003\003\003\003\003\002\002\002\002\002\001\001\001\001\001\001"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\004\004\004\004\004\004\004\004\004\004\003\003\003\003\003\002\002\002\002\001\001\001\001\001\001\001"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\005\005\005\005\004\004\004\004\004\004\004\004\003\003\003\003\002\002\002\002\001\001\001\001\001\001\001"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\005\005\005\005\005\005\005\005\004\004\004\004\004\003\003\003\003\002\002\002\002\001\001\001\001\001\001"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\005\005\005\005\005\005\005\005\005\005\004\004\004\004\003\003\003\003\002\002\002\001\001\001\001\001\001\001"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\006\006\006\006\006\006\005\005\005\005\005\005\004\004\004\003\003\003\002\002\002\002\001\001\001\001\001\001"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\006\006\006\006\006\006\006\006\006\005\005\005\005\004\004\004\003\003\003\002\002\002\001\001\001\001\001\001\001"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\007\007\007\006\006\006\006\006\006\006\005\005\005\005\004\004\004\003\003\003\002\002\002\001\001\001\001\001\001"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\007\007\007\007\007\007\007\006\006\006\006\006\005\005\005\004\004\003\003\003\002\002\002\001\001\001\001\001\001\001"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\007\007\007\007\007\007\007\007\007\006\006\006\006\005\005\004\004\004\003\003\003\002\002\002\001\001\001\001\001\001"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\b\b\b\b\b\007\007\007\007\007\007\006\006\006\005\005\004\004\004\003\003\002\002\002\001\001\001\001\001\001"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\b\b\b\b\b\b\b\b\007\007\007\007\006\006\005\005\005\004\004\003\003\002\002\002\002\001\001\001\001\001\001"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\t\t\b\b\b\b\b\b\b\007\007\007\007\006\006\005\005\004\004\004\003\003\002\002\002\001\001\001\001\001\001"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\t\t\t\t\t\t\b\b\b\b\b\007\007\007\006\006\005\005\004\004\003\003\002\002\002\001\001\001\001\001\001\001"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\t\t\t\t\t\t\t\t\b\b\b\b\007\007\006\006\005\005\004\004\003\003\003\002\002\002\001\001\001\001\001\001"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\n\n\n\n\t\t\t\t\t\t\b\b\b\007\007\006\006\005\005\004\004\003\003\002\002\002\001\001\001\001\001\001"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\n\n\n\n\n\n\n\t\t\t\t\b\b\007\007\007\006\005\005\004\004\003\003\002\002\002\002\001\001\001\001\001\001"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\013\013\n\n\n\n\n\n\n\t\t\t\b\b\007\007\006\006\005\005\004\004\003\003\002\002\002\001\001\001\001\001\001"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\013\013\013\013\013\013\n\n\n\n\t\t\t\b\b\007\007\006\005\005\004\004\003\003\002\002\002\001\001\001\001\001\001"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\013\013\013\013\013\013\013\013\n\n\n\t\t\t\b\007\007\006\006\005\004\004\003\003\002\002\002\002\001\001\001\001\001\001"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\f\f\f\f\013\013\013\013\013\n\n\n\t\t\b\b\007\007\006\005\005\004\004\003\003\002\002\002\001\001\001\001\001\001"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\f\f\f\f\f\f\f\013\013\013\n\n\n\t\t\b\007\007\006\006\005\004\004\003\003\002\002\002\001\001\001\001\001\001\001"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\r\f\f\f\f\f\f\f\013\013\013\n\n\n\t\b\b\007\006\006\005\005\004\003\003\002\002\002\001\001\001\001\001\001\001"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\r\r\r\r\r\f\f\f\f\f\013\013\n\n\t\t\b\007\007\006\005\005\004\004\003\003\002\002\002\001\001\001\001\001\001"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\r\r\r\r\r\r\r\f\f\f\f\013\013\n\n\t\b\b\007\006\006\005\004\004\003\003\002\002\002\001\001\001\001\001\001\001"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\016\016\016\r\r\r\r\r\r\f\f\f\013\013\n\t\t\b\007\007\006\005\005\004\003\003\002\002\002\001\001\001\001\001\001\001"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\016\016\016\016\016\016\r\r\r\r\f\f\013\013\n\n\t\b\b\007\006\005\005\004\004\003\003\002\002\002\001\001\001\001\001\001"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\017\016\016\016\016\016\016\016\r\r\r\f\f\013\013\n\t\t\b\007\006\006\005\004\004\003\003\002\002\002\001\001\001\001\001\001\001"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\017\017\017\017\017\016\016\016\016\r\r\r\f\f\013\n\n\t\b\007\007\006\005\004\004\003\003\002\002\002\001\001\001\001\001\001\001"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\017\017\017\017\017\017\017\016\016\016\r\r\r\f\013\013\n\t\b\b\007\006\005\005\004\003\003\003\002\002\002\001\001\001\001\001\001"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\020\020\020\017\017\017\017\017\017\016\016\r\r\f\f\013\n\n\t\b\007\006\006\005\004\004\003\003\002\002\002\001\001\001\001\001\001\001"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\020\020\020\020\020\020\017\017\017\017\016\016\r\r\f\013\013\n\t\b\007\007\006\005\004\004\003\003\002\002\002\001\001\001\001\001\001\001"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\021\020\020\020\020\020\020\020\017\017\017\016\016\r\f\f\013\n\t\t\b\007\006\005\005\004\003\003\002\002\002\001\001\001\001\001\001\001"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\021\021\021\021\021\020\020\020\020\017\017\017\016\r\r\f\013\013\n\t\b\007\006\006\005\004\004\003\003\002\002\002\001\001\001\001\001\001\001"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\021\021\021\021\021\021\021\020\020\020\017\017\016\016\r\f\f\013\n\t\b\007\007\006\005\004\004\003\003\002\002\002\001\001\001\001\001\001\001"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\022\022\022\021\021\021\021\021\020\020\020\017\017\016\016\r\f\013\n\t\t\b\007\006\005\004\004\003\003\002\002\002\001\001\001\001\001\001\001"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\022\022\022\022\022\022\021\021\021\021\020\020\017\017\016\r\f\f\013\n\t\b\007\006\005\005\004\003\003\002\002\002\001\001\001\001\001\001\001\001"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\023\022\022\022\022\022\022\022\021\021\020\020\020\017\016\016\r\f\013\n\t\b\007\006\006\005\004\004\003\003\002\002\002\001\001\001\001\001\001\001"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\023\023\023\023\022\022\022\022\022\021\021\020\020\017\017\016\r\f\013\n\t\b\b\007\006\005\004\004\003\003\002\002\002\001\001\001\001\001\001\001\001"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\023\023\023\023\023\023\023\022\022\022\021\021\020\020\017\016\r\r\f\013\n\t\b\007\006\005\005\004\003\003\002\002\002\001\001\001\001\001\001\001\001"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\024\024\024\023\023\023\023\023\022\022\022\021\021\020\017\017\016\r\f\013\n\t\b\007\006\005\005\004\003\003\002\002\002\002\001\001\001\001\001\001\001"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\024\024\024\024\024\024\023\023\023\022\022\022\021\020\020\017\016\r\f\013\n\t\b\007\007\006\005\004\004\003\003\002\002\002\001\001\001\001\001\001\001\001"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\024\024\024\024\024\024\024\023\023\023\022\022\021\021\020\017\016\016\r\f\013\n\t\b\007\006\005\004\004\003\003\002\002\002\001\001\001\001\001\001\001\001"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\025\025\025\025\024\024\024\024\024\023\023\022\022\021\020\020\017\016\r\f\013\n\t\b\007\006\005\005\004\003\003\002\002\002\001\001\001\001\001\001\001\001\001"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\025\025\025\025\025\025\025\024\024\024\023\023\022\022\021\020\017\016\r\f\013\n\t\b\007\006\005\005\004\003\003\002\002\002\002\001\001\001\001\001\001\001\001"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\026\026\026\025\025\025\025\025\024\024\024\023\023\022\021\020\020\017\016\r\f\n\t\b\007\007\006\005\004\004\003\003\002\002\002\001\001\001\001\001\001\001\001\001"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\026\026\026\026\026\025\025\025\025\024\024\023\023\022\022\021\020\017\016\r\f\013\n\t\b\007\006\005\004\004\003\003\002\002\002\001\001\001\001\001\001\001\001\001"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\026\026\026\026\026\026\026\025\025\025\024\024\023\023\022\021\020\017\016\r\f\013\n\t\b\007\006\005\005\004\003\003\002\002\002\001\001\001\001\001\001\001\001\001"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\027\027\027\027\026\026\026\026\026\025\025\024\024\023\022\022\021\020\017\016\r\013\n\t\b\007\006\005\005\004\003\003\003\002\002\002\001\001\001\001\001\001\001\001\001"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\027\027\027\027\027\027\026\026\026\026\025\025\024\023\023\022\021\020\017\016\r\f\013\n\b\007\007\006\005\004\004\003\003\002\002\002\001\001\001\001\001\001\001\001\001\001"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\030\030\030\027\027\027\027\027\026\026\026\025\024\024\023\022\021\020\017\016\r\f\013\n\t\b\007\006\005\004\004\003\003\002\002\002\001\001\001\001\001\001\001\001\001\001"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\030\030\030\027\027\027\027\027\026\026\026\025\024\024\023\022\021\020\017\016\r\f\013\n\t\b\007\006\005\004\004\003\003\002\002\002\001\001\001\001\001\001\001\001\001\001"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\030\030\030\027\027\027\027\027\026\026\026\025\024\024\023\022\021\020\017\016\r\f\013\n\t\b\007\006\005\004\004\003\003\002\002\002\001\001\001\001\001\001\001\001\001\001"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\030\030\030\027\027\027\027\027\026\026\026\025\024\024\023\022\021\020\017\016\r\f\013\n\t\b\007\006\005\004\004\003\003\002\002\002\001\001\001\001\001\001\001\001\001\001"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.type	mk_lc_crv, @object
+	.size	mk_lc_crv, 8192
+mk_lc_crv:
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\372\373\374\375\375\376\376\376\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\372\373\374\374\375\376\376\376\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\371\373\374\374\375\376\376\376\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\371\372\373\374\375\375\376\376\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\371\372\373\374\375\375\376\376\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\371\372\373\374\375\375\376\376\376\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\371\372\373\374\374\375\376\376\376\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\370\372\373\374\374\375\376\376\376\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\370\371\372\373\374\375\375\376\376\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\370\371\372\373\374\375\375\376\376\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\367\371\372\373\374\375\375\376\376\376\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\367\371\372\373\374\374\375\376\376\376\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\367\370\372\373\374\374\375\376\376\376\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\366\370\371\372\373\374\375\375\376\376\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\366\370\371\372\373\374\375\375\376\376\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\366\367\371\372\373\374\375\375\376\376\376\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\366\367\371\372\373\374\374\375\376\376\376\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\365\367\370\372\373\374\374\375\376\376\376\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\365\367\370\371\372\373\374\375\375\376\376\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\364\366\370\371\372\373\374\375\375\376\376\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\364\366\367\371\372\373\374\375\375\376\376\376\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\364\366\367\371\372\373\374\374\375\376\376\376\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\363\365\367\370\372\373\374\374\375\376\376\376\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\363\365\367\370\371\372\373\374\375\375\376\376\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\363\364\366\370\371\372\373\374\375\375\376\376\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\362\364\366\367\371\372\373\374\375\375\376\376\376\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\362\364\366\367\371\372\373\374\375\375\376\376\376\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\361\363\365\367\370\372\373\374\374\375\376\376\376\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\361\363\365\367\370\371\372\373\374\375\375\376\376\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\360\363\365\366\370\371\372\373\374\375\375\376\376\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\360\362\364\366\367\371\372\373\374\375\375\376\376\376\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\360\362\364\366\367\371\372\373\374\375\375\376\376\376\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\357\361\363\365\367\370\372\373\374\374\375\376\376\376\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\357\361\363\365\367\370\371\372\373\374\375\375\376\376\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\356\360\363\365\366\370\371\372\373\374\375\375\376\376\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\356\360\362\364\366\370\371\372\373\374\375\375\376\376\376\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\355\360\362\364\366\367\371\372\373\374\375\375\376\376\376\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\355\357\361\363\365\367\370\372\373\374\374\375\376\376\376\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\354\357\361\363\365\367\370\371\372\373\374\375\375\376\376\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\354\356\361\363\365\366\370\371\372\373\374\375\375\376\376\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\353\356\360\362\364\366\370\371\372\373\374\375\375\376\376\376\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\353\355\360\362\364\366\367\371\372\373\374\375\375\376\376\376\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\352\355\357\361\363\365\367\370\372\373\374\374\375\376\376\376\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\352\354\357\361\363\365\367\370\371\373\373\374\375\375\376\376\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\351\354\356\361\363\365\366\370\371\372\373\374\375\375\376\376\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\350\353\356\360\362\364\366\370\371\372\373\374\375\375\376\376\376\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\350\353\355\360\362\364\366\367\371\372\373\374\375\375\376\376\376\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\347\352\355\357\361\363\365\367\370\372\373\374\374\375\376\376\376\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\347\352\354\357\361\363\365\367\370\371\373\373\374\375\375\376\376\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\346\351\354\356\361\363\365\366\370\371\372\373\374\375\375\376\376\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\346\350\353\356\360\362\364\366\370\371\372\373\374\375\375\376\376\376\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\345\350\353\355\360\362\364\366\367\371\372\373\374\375\375\376\376\376\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\344\347\352\355\357\361\364\365\367\370\372\373\374\374\375\376\376\376\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\344\347\352\354\357\361\363\365\367\370\371\373\373\374\375\375\376\376\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\343\346\351\354\356\361\363\365\366\370\371\372\373\374\375\375\376\376\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\343\346\351\353\356\360\362\364\366\370\371\372\373\374\375\375\376\376\376\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\342\345\350\353\355\360\362\364\366\367\371\372\373\374\375\375\376\376\376\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\341\344\347\352\355\357\362\364\365\367\370\372\373\374\374\375\376\376\376\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\341\344\347\352\354\357\361\363\365\367\370\371\373\373\374\375\375\376\376\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\340\343\346\351\354\356\361\363\365\366\370\371\372\373\374\375\375\376\376\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\337\343\346\351\353\356\360\362\364\366\370\371\372\373\374\375\375\376\376\376\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\337\342\345\350\353\355\360\362\364\366\367\371\372\373\374\375\375\376\376\376\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\336\341\344\347\352\355\357\362\364\365\367\370\372\373\374\374\375\376\376\376\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\336\341\344\347\352\354\357\361\363\365\367\370\371\373\373\374\375\375\376\376\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\335\340\343\346\351\354\356\361\363\365\366\370\371\372\373\374\375\375\376\376\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\334\340\343\346\351\353\356\360\362\364\366\370\371\372\373\374\375\375\376\376\376\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\334\337\342\345\350\353\355\360\362\364\366\367\371\372\373\374\375\375\376\376\376\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\333\336\341\345\347\352\355\357\362\364\365\367\370\372\373\374\374\375\376\376\376\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\332\336\341\344\347\352\354\357\361\363\365\367\370\371\373\373\374\375\375\376\376\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\332\335\340\343\346\351\354\356\361\363\365\366\370\371\372\373\374\375\375\376\376\377\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\331\334\340\343\346\351\353\356\360\362\364\366\370\371\372\373\374\375\375\376\376\376\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\330\334\337\342\345\350\353\355\360\362\364\366\367\371\372\373\374\375\375\376\376\376\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\330\333\336\341\345\350\352\355\357\362\364\365\367\370\372\373\374\374\375\376\376\376\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\327\332\336\341\344\347\352\354\357\361\363\365\367\370\371\373\373\374\375\375\376\376\377\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\326\332\335\340\343\346\351\354\356\361\363\365\366\370\371\372\373\374\375\375\376\376\377\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\326\331\334\340\343\346\351\353\356\360\362\364\366\370\371\372\373\374\375\375\376\376\376\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\325\330\334\337\342\345\350\353\355\360\362\364\366\367\371\372\373\374\375\375\376\376\376\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\324\330\333\336\342\345\350\352\355\357\362\364\365\367\370\372\373\374\374\375\376\376\376\377\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\323\327\332\336\341\344\347\352\354\357\361\363\365\367\370\371\373\373\374\375\375\376\376\377\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\323\326\332\335\340\343\346\351\354\356\361\363\365\366\370\371\372\373\374\375\375\376\376\376\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\322\326\331\334\340\343\346\351\353\356\360\362\364\366\370\371\372\373\374\375\375\376\376\376\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\321\325\330\334\337\342\345\350\353\355\360\362\364\366\367\371\372\373\374\375\375\376\376\376\377\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\321\324\330\333\336\342\345\350\352\355\357\362\364\365\367\370\372\373\374\374\375\376\376\376\377\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\320\324\327\332\336\341\344\347\352\354\357\361\363\365\367\370\371\373\373\374\375\375\376\376\377\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\317\323\326\332\335\340\343\346\351\354\356\361\363\365\366\370\371\372\373\374\375\375\376\376\376\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\317\322\326\331\334\340\343\346\351\353\356\360\362\364\366\370\371\372\373\374\375\375\376\376\376\377\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\316\321\325\330\334\337\342\345\350\353\356\360\362\364\366\367\371\372\373\374\375\375\376\376\376\377\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\315\321\324\330\333\336\342\345\350\352\355\357\362\364\365\367\370\372\373\374\374\375\376\376\376\377\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\314\320\324\327\332\336\341\344\347\352\355\357\361\363\365\367\370\371\373\373\374\375\375\376\376\377\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\314\317\323\326\332\335\340\344\346\351\354\357\361\363\365\366\370\371\372\373\374\375\375\376\376\376\377\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\313\317\322\326\331\334\340\343\346\351\354\356\360\363\364\366\370\371\372\373\374\375\375\376\376\376\377\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\312\316\321\325\330\334\337\342\345\350\353\356\360\362\364\366\367\371\372\373\374\375\375\376\376\376\377\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\312\315\321\324\330\333\336\342\345\350\352\355\357\362\364\366\367\371\372\373\374\374\375\376\376\376\377\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\311\315\320\324\327\333\336\341\344\347\352\355\357\361\363\365\367\370\371\373\373\374\375\375\376\376\377\377\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\310\314\317\323\326\332\335\340\344\347\351\354\357\361\363\365\366\370\371\372\373\374\375\375\376\376\376\377\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\307\313\317\322\326\331\335\340\343\346\351\354\356\360\363\364\366\370\371\372\373\374\375\375\376\376\376\377\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\307\312\316\322\325\331\334\337\342\345\350\353\356\360\362\364\366\367\371\372\373\374\374\375\376\376\376\377\377\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\306\312\315\321\324\330\333\337\342\345\350\352\355\357\362\364\366\367\371\372\373\374\374\375\375\376\376\377\377\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\305\311\315\320\324\327\333\336\341\344\347\352\355\357\361\363\365\367\370\371\373\373\374\375\375\376\376\376\377\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\305\310\314\317\323\326\332\335\340\344\347\351\354\357\361\363\365\366\370\371\372\373\374\375\375\376\376\376\377\377\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\304\307\313\317\322\326\331\335\340\343\346\351\354\356\360\363\364\366\370\371\372\373\374\375\375\376\376\376\377\377\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\304\307\312\316\322\325\331\334\337\342\345\350\353\356\360\362\364\366\367\371\372\373\374\374\375\376\376\376\377\377\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\304\306\312\315\321\324\330\333\337\342\345\350\353\355\360\362\364\366\367\370\372\373\374\374\375\375\376\376\377\377\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\304\305\311\315\320\324\327\333\336\341\344\347\352\355\357\361\363\365\367\370\371\373\373\374\375\375\376\376\376\377\377\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\304\305\310\314\317\323\327\332\335\340\344\347\351\354\357\361\363\365\366\370\371\372\373\374\375\375\376\376\376\377\377\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\304\304\310\313\317\322\326\331\335\340\343\346\351\354\356\360\363\364\366\370\371\372\373\374\375\375\376\376\376\377\377\377\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\304\304\307\312\316\322\325\331\334\337\342\345\350\353\356\360\362\364\366\367\371\372\373\374\374\375\376\376\376\377\377\377\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\304\304\306\312\315\321\324\330\333\337\342\345\350\353\355\360\362\364\366\367\370\372\373\374\374\375\375\376\376\376\377\377\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\304\304\305\311\315\320\324\327\333\336\341\344\347\352\355\357\361\363\365\367\370\371\373\373\374\375\375\376\376\376\377\377\377\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\304\304\305\310\314\320\323\327\332\335\341\344\347\351\354\357\361\363\365\366\370\371\372\373\374\375\375\376\376\376\377\377\377\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\304\304\304\310\313\317\322\326\331\335\340\343\346\351\354\356\360\363\364\366\370\371\372\373\374\375\375\376\376\376\377\377\377\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\304\304\304\307\312\316\322\325\331\334\337\342\345\350\353\356\360\362\364\366\367\371\372\373\374\374\375\376\376\376\377\377\377\377\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\304\304\304\306\312\315\321\324\330\333\337\342\345\350\353\355\360\362\364\366\367\370\372\373\374\374\375\375\376\376\376\377\377\377\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\304\304\304\305\311\315\320\324\327\333\336\341\344\347\352\355\357\361\363\365\367\370\371\373\373\374\375\375\376\376\376\377\377\377\377\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\304\304\304\305\310\314\320\323\327\332\335\341\344\347\351\354\357\361\363\365\366\370\371\372\373\374\375\375\376\376\376\377\377\377\377\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\304\304\304\304\310\313\317\322\326\331\335\340\343\346\351\354\356\360\363\364\366\370\371\372\373\374\375\375\376\376\376\377\377\377\377\377\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\304\304\304\304\307\313\316\322\325\331\334\337\342\345\350\353\356\360\362\364\366\367\371\372\373\374\374\375\375\376\376\376\377\377\377\377\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\304\304\304\304\306\312\315\321\325\330\333\337\342\345\350\353\355\360\362\364\366\367\370\372\373\374\374\375\375\376\376\376\377\377\377\377\377\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\304\304\304\304\305\311\315\320\324\327\333\336\341\344\347\352\355\357\361\363\365\367\370\371\372\373\374\375\375\376\376\376\377\377\377\377\377\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\304\304\304\304\305\310\314\320\323\327\332\335\341\344\347\351\354\357\361\363\365\366\370\371\372\373\374\375\375\376\376\376\377\377\377\377\377\377\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\304\304\304\304\304\310\313\317\322\326\331\335\340\343\346\351\354\356\360\363\364\366\370\371\372\373\374\375\375\376\376\376\376\377\377\377\377\377\377\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\304\304\304\304\304\307\313\316\322\325\331\334\337\342\345\350\353\356\360\362\364\366\367\371\372\373\374\374\375\375\376\376\376\377\377\377\377\377\377\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\304\304\304\304\304\306\312\315\321\325\330\333\337\342\345\350\353\355\360\362\364\365\367\370\372\373\374\374\375\375\376\376\376\377\377\377\377\377\377\377\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\304\304\304\304\304\305\311\315\320\324\327\333\336\341\344\347\352\355\357\361\363\365\367\370\371\372\373\374\375\375\376\376\376\377\377\377\377\377\377\377\377\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\304\304\304\304\304\305\310\314\320\323\327\332\335\341\344\347\351\354\357\361\363\365\366\370\371\372\373\374\375\375\376\376\376\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\304\304\304\304\304\304\310\313\317\322\326\331\335\340\343\346\351\354\356\360\363\364\366\370\371\372\373\374\374\375\375\376\376\376\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	"\304\304\304\304\304\304\307\313\316\322\325\331\334\337\342\345\350\353\356\360\362\364\366\367\371\372\373\374\374\375\375\376\376\376\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377"
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.string	""
+	.align	2
+	.type	mk_glo, @object
+	.size	mk_glo, 512
+mk_glo:
+	.long	15206845
+	.long	15206845
+	.long	15206845
+	.long	15206845
+	.long	15206845
+	.long	15219115
+	.long	15231671
+	.long	15244520
+	.long	15257668
+	.long	15271122
+	.long	15284889
+	.long	15298977
+	.long	15313394
+	.long	15328146
+	.long	15343242
+	.long	15358689
+	.long	15374496
+	.long	15390672
+	.long	15407224
+	.long	15424162
+	.long	15441494
+	.long	15459230
+	.long	15477379
+	.long	15495951
+	.long	15514955
+	.long	15534402
+	.long	15554302
+	.long	15574666
+	.long	15595504
+	.long	15616827
+	.long	15638647
+	.long	15660976
+	.long	15683824
+	.long	15707205
+	.long	15731130
+	.long	15755612
+	.long	15780665
+	.long	15806301
+	.long	15832535
+	.long	15859379
+	.long	15886849
+	.long	15914959
+	.long	15943723
+	.long	15973157
+	.long	16003277
+	.long	16034099
+	.long	16065639
+	.long	16097913
+	.long	16130939
+	.long	16164734
+	.long	16199316
+	.long	16234704
+	.long	16270916
+	.long	16307972
+	.long	16345891
+	.long	16384693
+	.long	16424399
+	.long	16465030
+	.long	16506607
+	.long	16549153
+	.long	16592689
+	.long	16637240
+	.long	16682829
+	.long	16729479
+	.long	0
+	.long	48849
+	.long	98836
+	.long	149987
+	.long	202329
+	.long	255891
+	.long	310701
+	.long	366787
+	.long	424179
+	.long	482909
+	.long	543006
+	.long	604503
+	.long	667433
+	.long	731828
+	.long	797724
+	.long	865154
+	.long	934155
+	.long	1004763
+	.long	1077016
+	.long	1150952
+	.long	1226610
+	.long	1304030
+	.long	1383254
+	.long	1464323
+	.long	1547280
+	.long	1632170
+	.long	1719037
+	.long	1807928
+	.long	1898889
+	.long	1991969
+	.long	2087216
+	.long	2184683
+	.long	2284420
+	.long	2386479
+	.long	2490917
+	.long	2597787
+	.long	2707146
+	.long	2819052
+	.long	2933565
+	.long	3050746
+	.long	3170656
+	.long	3293359
+	.long	3418920
+	.long	3547406
+	.long	3678884
+	.long	3813425
+	.long	3951100
+	.long	4091982
+	.long	4236146
+	.long	4383667
+	.long	4534625
+	.long	4689099
+	.long	4847171
+	.long	5008925
+	.long	5174447
+	.long	5343824
+	.long	5517147
+	.long	5694506
+	.long	5875998
+	.long	6061716
+	.long	6251760
+	.long	6251760
+	.long	6251760
+	.long	6251760
+	.set	mk_ghi,mk_glo
+	.align	2
+	.type	mk_klc, @object
+	.size	mk_klc, 512
+mk_klc:
+	.long	0
+	.long	491841
+	.long	502517
+	.long	513424
+	.long	524567
+	.long	535952
+	.long	547583
+	.long	559467
+	.long	571609
+	.long	584014
+	.long	596687
+	.long	609636
+	.long	622865
+	.long	636380
+	.long	650189
+	.long	664297
+	.long	678710
+	.long	693436
+	.long	708482
+	.long	723853
+	.long	739557
+	.long	755601
+	.long	771993
+	.long	788740
+	.long	805849
+	.long	823330
+	.long	841189
+	.long	859434
+	.long	878075
+	.long	897119
+	.long	916576
+	.long	936454
+	.long	956762
+	.long	977510
+	.long	998707
+	.long	1020363
+	.long	1042487
+	.long	1065090
+	.long	1088182
+	.long	1111774
+	.long	1135876
+	.long	1160500
+	.long	1185656
+	.long	1211356
+	.long	1237613
+	.long	1264436
+	.long	1291840
+	.long	1319836
+	.long	1348438
+	.long	1377657
+	.long	1407509
+	.long	1438005
+	.long	1469160
+	.long	1500988
+	.long	1533504
+	.long	1566722
+	.long	1600658
+	.long	1635326
+	.long	1670743
+	.long	1706924
+	.long	1743886
+	.long	1781646
+	.long	1820221
+	.long	1859629
+	.long	1899886
+	.long	1941011
+	.long	1983024
+	.long	2025942
+	.long	2069786
+	.long	2114575
+	.long	2160329
+	.long	2207069
+	.long	2254815
+	.long	2303591
+	.long	2353416
+	.long	2404315
+	.long	2456309
+	.long	2509422
+	.long	2563679
+	.long	2619102
+	.long	2675718
+	.long	2733551
+	.long	2792628
+	.long	2852974
+	.long	2914618
+	.long	2977586
+	.long	3041906
+	.long	3107608
+	.long	3174720
+	.long	3243273
+	.long	3313297
+	.long	3384822
+	.long	3457882
+	.long	3532509
+	.long	3608735
+	.long	3686594
+	.long	3766121
+	.long	3847351
+	.long	3930320
+	.long	4015065
+	.long	4101623
+	.long	4190032
+	.long	4280331
+	.long	4372560
+	.long	4466760
+	.long	4562971
+	.long	4661237
+	.long	4761599
+	.long	4864102
+	.long	4968791
+	.long	5075712
+	.long	5184910
+	.long	5296434
+	.long	5410332
+	.long	5526654
+	.long	5645450
+	.long	5766771
+	.long	5890670
+	.long	6017200
+	.long	6146416
+	.long	6278374
+	.long	6413130
+	.long	6550742
+	.long	6691268
+	.long	6834770
+	.long	6981309
+	.long	7130946
+	.long	7283745
 	.globl	msb_test
+	.data
 	.align	2
 	.type	msb_test, @object
 	.size	msb_test, 20
 msb_test:
-	.long	0
-	.long	0
-	.long	0
-	.long	0
-	.long	-1
+	.zero	20
 	.align	2
 	.type	msb_stash, @object
 	.size	msb_stash, 128
@@ -3429,55 +22511,55 @@ msb_stash:
 	.long	1
 	.zero	124
 	.text
-.LC40:
+.LC33:
 	.string	"ACCEL"
-.LC41:
+.LC34:
 	.string	"DECEL"
-.LC42:
+.LC35:
 	.string	"ROLL"
-.LC43:
+.LC36:
 	.string	"1/2"
-.LC44:
+.LC37:
 	.string	"1/4"
-.LC45:
+.LC38:
 	.string	"1/8"
-.LC46:
+.LC39:
 	.string	"1/16"
-.LC47:
+.LC40:
 	.string	"1/32"
-.LC48:
+.LC41:
 	.string	"1/8T"
 	.text
 	.align	2
 	.type	key_name, @object
 	.size	key_name, 64
 key_name:
-	.long	.LC22
 	.long	.LC23
 	.long	.LC24
 	.long	.LC25
+	.long	.LC26
+	.long	.LC33
+	.long	.LC34
+	.long	.LC35
+	.long	.LC8
+	.long	.LC36
+	.long	.LC37
+	.long	.LC38
+	.long	.LC39
 	.long	.LC40
 	.long	.LC41
-	.long	.LC42
-	.long	.LC7
-	.long	.LC43
-	.long	.LC44
-	.long	.LC45
-	.long	.LC46
-	.long	.LC47
-	.long	.LC48
+	.long	.LC21
 	.long	.LC20
-	.long	.LC19
 	.align	2
 	.type	len_name, @object
 	.size	len_name, 24
 len_name:
-	.long	.LC43
-	.long	.LC44
-	.long	.LC45
-	.long	.LC46
-	.long	.LC47
-	.long	.LC48
+	.long	.LC36
+	.long	.LC37
+	.long	.LC38
+	.long	.LC39
+	.long	.LC40
+	.long	.LC41
 	.type	mu_dim, @object
 	.size	mu_dim, 16
 mu_dim:
@@ -3579,7 +22661,7 @@ mu_held:
 | (Robbie's MASHUP, unchanged), [MIX]'s toggle, the page's close callback and its key layer (after MOCKTRON's).
 
         .text
-        .globl  mu_keyd, mu_ledd, mu_paneld, msb_mix, msb_closed, msb_layer
+        .globl  mu_keyd, mu_ledd, mu_paneld, msb_mix, msb_closed, msb_layer, mk_fw, mk_closed, mk_layer
 
 | ---- 0x400502c8, the trig key dispatch in DELAY CONTROL: a0 the key (0-15), d2 down (1) or up (0).
 | Displaced: move.l d2,-(sp) / move.l a0,-(sp) / jsr 0x400404b0 (stock's DELAY CONTROL key).
@@ -3600,12 +22682,15 @@ mu_paneld:
         jsr     mu_panel
         jmp     0x400453e2              | dirty, done
 
-| ---- 0x4007d468, the MIXER toggle ([MIX]'s handler). Displaced: tst.l 0x460e7424.
-| MIXER up: it closes and the page opens; the page up: closed. Else stock.
+| ---- 0x4007d468, the MIXER toggle ([MIX]'s handler; a key record's press: (code, edge) on the stack).
+| Displaced: tst.l 0x460e7424. [MIX] with the MIXER up: MOCKTRON's page; a page up: closed. Else stock
+| (NO in the MIXER reaches here too).
 msb_mix:
         lea     %sp@(-56),%sp
         movem.l %d1-%d7/%a0-%a6,%sp@
+        movel   %sp@(60),%sp@-          | the key's code
         jsr     msb_mix_c
+        addql   #4,%sp
         movem.l %sp@,%d1-%d7/%a0-%a6
         lea     %sp@(56),%sp
         tstl    %d0
@@ -3633,7 +22718,7 @@ msb_layer:
         .word   0, 0
         .endm
 MSB_KEYS:
-        KEYREC  0x31, msb_key_yes       | YES: the other effect's page
+        KEYREC  0x31, msb_key_yes       | YES: MOCKTRON's page
         KEYREC  0x32, msb_key_no        | NO: closed
         KEYREC  0x10, msb_key_trk       | TRACK 1..8: in or out of MASHUP
         KEYREC  0x11, msb_key_trk
@@ -3659,5 +22744,79 @@ MSB_ENCS:
         .long   msb_enc_c, 0, 0, 0, 0
         .byte   5, 0
         .long   msb_enc_c, 0, 0, 0, 0
+        .byte   0xff, 0
+        .long   0, 0, 0, 0, 0
+
+| ======================================================================================
+| MOCKTRON's (modules/mocktron/hooks.s, Robbie's), with YES in its key layer
+| ======================================================================================
+| ---- 0x4000d2e6, the frame builder, as it fetches the level page for its last
+| three stock halfwords ($34..$36). Displaced: movea.l 0x80003c10,a0 (the page).
+| LOAD METER's scrub is at 0x4000d310, just after.
+mk_fw:
+        moveal  0x80003c10,%a0
+        lea     %sp@(-60),%sp
+        movem.l %d0-%d7/%a0-%a6,%sp@
+        movel   %a0,%sp@-
+        jsr     mk_frame
+        addql   #4,%sp
+        movem.l %sp@,%d0-%d7/%a0-%a6
+        lea     %sp@(60),%sp
+        jmp     0x4000d2ec
+
+| the window's close callback (evicted by another window)
+mk_closed:
+        lea     %sp@(-60),%sp
+        movem.l %d0-%d7/%a0-%a6,%sp@
+        jsr     mk_closed_c
+        movem.l %sp@,%d0-%d7/%a0-%a6
+        lea     %sp@(60),%sp
+        rts
+
+| ---- the key layer while the page is open: {next, keys, encoders, 0, marker}
+        .balign 4
+mk_layer:
+        .long   0, MK_KEYS, MK_ENCS, 0, 0, -1, -1
+MK_KEYS:
+        .byte   0x31, 0                 | YES: MASHBUS's tracks page
+        .long   mk_key_yes, 0, 0, 0, 0
+        .word   0, 0
+        .byte   0x32, 0                 | NO
+        .long   mk_key_no, 0, 0, 0, 0
+        .word   0, 0
+        .byte   0x38, 0                 | knob A pressed / released
+        .long   mk_push_c, mk_push_c, 0, 0, 0
+        .word   0, 0
+        .byte   0x39, 0                 | knob B pressed / released
+        .long   mk_push_c, mk_push_c, 0, 0, 0
+        .word   0, 0
+        .byte   0x3a, 0                 | knob C pressed / released
+        .long   mk_push_c, mk_push_c, 0, 0, 0
+        .word   0, 0
+        .byte   0x3b, 0                 | knob D pressed / released
+        .long   mk_push_c, mk_push_c, 0, 0, 0
+        .word   0, 0
+        .byte   0x3c, 0                 | knob E pressed / released
+        .long   mk_push_c, mk_push_c, 0, 0, 0
+        .word   0, 0
+        .byte   0x3d, 0                 | knob F pressed / released
+        .long   mk_push_c, mk_push_c, 0, 0, 0
+        .word   0, 0
+        .byte   0xff, 0
+        .long   0, 0, 0, 0, 0
+        .word   0, 0
+MK_ENCS:
+        .byte   0, 0
+        .long   mk_enc_c, 0, 0, 0, 0
+        .byte   1, 0
+        .long   mk_enc_c, 0, 0, 0, 0
+        .byte   2, 0
+        .long   mk_enc_c, 0, 0, 0, 0
+        .byte   3, 0
+        .long   mk_enc_c, 0, 0, 0, 0
+        .byte   4, 0
+        .long   mk_enc_c, 0, 0, 0, 0
+        .byte   5, 0
+        .long   mk_enc_c, 0, 0, 0, 0
         .byte   0xff, 0
         .long   0, 0, 0, 0, 0

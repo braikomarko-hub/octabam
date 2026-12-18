@@ -1,15 +1,15 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later
- * MASHBUS for Octatrack (OS 1.40C): the master bus. MASHUP on the tracks you choose, then FET76 and VCA160,
- * on MAIN. The ColdFire half; the DSP half is mashbus.asm (core 0: P:$2d5 and P:$35d).
+ * MASHBUS for Octatrack (OS 1.40C): the master bus. MASHUP on the tracks you choose, then MOCKTRON, on MAIN.
+ * The ColdFire half; the DSP half is mashbus.asm (core 0: P:$2d5, P:$35d and P:$2ee).
  *
- * Derived from Robbie's MASHUP (ClaidArremer/octatrack-mashup, GPL-2.0-or-later): its keys, voices, LEDs and
- * panel are his, unchanged. What changed (code written by Claude, Anthropic, for MaMarko):
+ * Derived from Robbie's MASHUP and MOCKTRON (ClaidArremer/octatrack-mashup, GPL-2.0-or-later): MASHUP's keys,
+ * voices, LEDs and panel are his, unchanged; MOCKTRON's page, settings and messages are his (mocktron_page.c). What changed (code written by Claude, Anthropic, for MaMarko):
  *   - the ring takes the chosen tracks, each after its fader, as core 0 mixes them (STEM REC's read-back
  *     half and gain mirror), not MAIN: MASHUP replaces only those tracks, the others play on live;
  *   - core 0 takes MAIN through the bus and sends it out a frame late (mashbus.asm), so MAIN's read-back
  *     is already MAIN as it sounds: nothing to write back, and USB reads it where it always did;
- *   - the block carries the mask, the two stages and their knobs (mashbus.asm's header has the layout);
- *   - the page ([MIX] twice, as MOCKTRON's, whose window code this follows): FET76, VCA160, the tracks.
+ *   - the block carries the mask (mashbus.asm's header has the layout);
+ *   - [MIX] twice opens MOCKTRON's page; YES there opens the tracks page (TRACK 1-8 in or out of MASHUP).
  *
  * MASHUP is a trig mode: FUNC + UP / DOWN, where DELAY CONTROL was. Held trig keys play the ring back,
  * quantised to the 16ths as they sound; the sequencer runs on.
@@ -18,7 +18,8 @@
  *   mu_key     the trig keys in MASHUP (stock's DELAY CONTROL key path, 0x400502c8)
  *   mu_leds    the trig LEDs in MASHUP (stock's DELAY CONTROL pass, 0x40044392)
  *   mu_panel   the trig mode panel (stock's DELAY CONTROL sliders, 0x400451ee)
- *   msb_mix_c  [MIX]'s handler (0x4007d468): MIXER up -> the page, the page up -> closed
+ *   msb_mix_c  [MIX]'s handler (0x4007d468): MIXER up -> MOCKTRON's page, a page up -> closed
+ *   mk_frame   the frame builder (0x4000d2e6): MOCKTRON's message (mocktron_page.c)
  *
  * Keys (trig 1-8 top, 9-16 bottom):
  *   1 SCRAMBLE  2 SCRAMBLE 1/8  3 SCRAMBLE + REV  4 SCRAMBLE MIX  5 ACCEL  6 DECEL  7 ROLL  8 BACKSPIN
@@ -574,13 +575,13 @@ static void msb_tracks(int32_t mask)
     }
 }
 
-/* the block's tail: the mask, the stages and their knobs (mashbus.asm's header) */
+/* the block's tail: the mask and the mark (mashbus.asm's header) */
 static void msb_block(volatile uint16_t *tx);
 
 /* verify_mashbus's seam: while on, the block carries g and one sample held (l, r) instead of MASHUP's
- * voices, and stages >= 0 replaces the stages word. Never set on a unit. */
-struct msbt { int32_t on, g, l, r, stages; };
-struct msbt msb_test = { 0, 0, 0, 0, -1 };
+ * voices. Never set on a unit. (spare: unused, the gate writes five words.) */
+struct msbt { int32_t on, g, l, r, spare; };
+struct msbt msb_test = { 0, 0, 0, 0, 0 };
 
 void mu_frame(void)
 {
@@ -601,8 +602,6 @@ void mu_frame(void)
             tx[2 + 2 * i] = (uint16_t)msb_test.r;
         }
         tx[0] = (uint16_t)msb_test.g;
-        if (msb_test.stages >= 0)
-            tx[34] = (uint16_t)msb_test.stages;
         return;
     }
     if (t24 < 720) t24 = 720;
@@ -683,177 +682,81 @@ void mu_frame(void)
 }
 
 /* =====================================================================================================
- * The bus settings and the page ([MIX] twice). Window code after MOCKTRON's (Robbie, GPL-2.0-or-later).
+ * MOCKTRON (its page, settings and messages: mocktron_page.c) and the tracks page (YES on MOCKTRON's page).
  * ===================================================================================================== */
-/* the firmware returns the window in d0: declared as an integer, so no compiler reads it from a0 (the
- * m68k ABI's pointer register) */
-#define WCREATE   ((int32_t (*)(int, int, int, int, int, void *))0x4005829c)
-#define WDESTROY  ((void (*)(void *))0x40055db4)
-#define CLEAR     ((void (*)(void *))0x40035624)
-#define TEXT      ((void (*)(const void *, void *, int, int, int, const char *))0x40012bd8)
-#define LPUSH     ((void (*)(const void *))0x40031494)
-#define LPOP      ((void (*)(const void *))0x4003146c)
-#define MIX_CLOSE ((void (*)(void))0x4007d274)
-#define SCRDIRTY  (*(volatile int32_t *)0x46c7c72c)
-#define MIXER_WIN (*(volatile int32_t *)0x460e7424)
-#define FUNC_HELD (*(volatile int32_t *)0x46c7dd26)
-#define TIMER     ((int (*)(uint32_t, void (*)(void)))0x40031a0c)  /* soft timer, ~8.3 ms ticks */
-#define UNTIMER   ((void (*)(int))0x40031abc)
-#define NV        ((volatile uint8_t *)0x100f85f0)   /* battery-backed RAM (CS1), 16 bytes: the settings */
+#include "mocktron_page.c"
 
-extern const char msb_layer[];          /* hooks.s: the key layer while the page is open */
+#define WFRAME    ((void (*)(void *))0x40056f4c)
+#define INVERT    ((void (*)(void *, int, int, int, int, int))0x40012254)   /* (surface, x1, y1, x2, y2, 1 set / 0 clear) */
+#define NV_TRK    ((volatile uint8_t *)0x100f8600)   /* battery-backed RAM (CS1): 'T', the tracks, their sum */
+#define WIN_W     116
+
+extern const char msb_layer[];          /* hooks.s: the key layer while the tracks page is open */
 void msb_closed(void);                  /* hooks.s: the window's close callback */
 
-/* the knobs: FET76 INPT OUTP ATK REL RATI MIX REV (its slots 0..6), VCA160 THRS RATI OUT KEY MIX - KNEE */
-enum { F_INPT, F_OUTP, F_ATK, F_REL, F_RATI, F_MIX, F_REV };
-enum { V_THRS, V_RATI, V_OUT, V_KEY, V_MIX, V_NONE, V_KNEE };
 struct msb {
-    uint8_t f[7], v[7];                 /* the knob values as the effects' slots take them */
     int32_t mask;                       /* the tracks MASHUP replaces, bit k = track k + 1 */
     int32_t ready;
     void *win;
-    int32_t layer, page;                /* the page shown: 0 FET76, 1 VCA160 */
+    int32_t layer;
     int32_t timer;                      /* the redraw's soft timer, or -1 */
 };
-/* the effects' own defaults (their manifests), MIX 0: both stages off until a MIX is turned up */
-struct msb msb_s = {
-    { 64, 64, 100, 64, 3, 0, 0 },
-    { 96, 50, 64, 0, 0, 0, 0 },
-    0xff, 0, 0, 0, 0, -1,
-};
+struct msb msb_s = { 0xff, 0, 0, 0, -1 };
 
 static int32_t msb_mask(void) { return msb_s.mask & 0xff; }
 
-static int clampi(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : v; }
-
-/* ---- kept over a power-off: 13 of the 16 bytes ----
- * 0 'B', 1..5 FET76 INPT OUTP ATK REL MIX, 6..9 VCA160 THRS RATI OUT MIX,
- * 10 FET76 RATI (bits 0-2) | REV << 3 | VCA160 KNEE << 4, 11 the mask, 12 the sum of 0..11 */
+/* ---- the tracks, kept over a power-off: 'T', the mask, the low byte of their sum ---- */
 static void nv_save(void)
 {
-    struct msb *m = &msb_s;
-    int i, sum = 0;
-    uint8_t b[12];
-    b[0] = 'B';
-    b[1] = m->f[F_INPT]; b[2] = m->f[F_OUTP]; b[3] = m->f[F_ATK]; b[4] = m->f[F_REL]; b[5] = m->f[F_MIX];
-    b[6] = m->v[V_THRS]; b[7] = m->v[V_RATI]; b[8] = m->v[V_OUT]; b[9] = m->v[V_MIX];
-    b[10] = (uint8_t)((m->f[F_RATI] & 7) | (m->f[F_REV] & 1) << 3 | (m->v[V_KNEE] & 1) << 4);
-    b[11] = (uint8_t)m->mask;
-    for (i = 0; i < 12; i++) { NV[i] = b[i]; sum += b[i]; }
-    NV[12] = (uint8_t)sum;
+    NV_TRK[0] = 'T';
+    NV_TRK[1] = (uint8_t)msb_s.mask;
+    NV_TRK[2] = (uint8_t)('T' + (msb_s.mask & 0xff));
 }
 static void nv_load(void)
 {
-    struct msb *m = &msb_s;
-    int i, sum = 0;
-    uint8_t b[12];
-    for (i = 0; i < 12; i++) { b[i] = NV[i]; sum += b[i]; }
-    if (b[0] != 'B' || NV[12] != (uint8_t)sum)
-        return;                         /* nothing saved yet (or damaged): the starting values */
-    m->f[F_INPT] = (uint8_t)clampi(b[1], 0, 127); m->f[F_OUTP] = (uint8_t)clampi(b[2], 0, 127);
-    m->f[F_ATK] = (uint8_t)clampi(b[3], 0, 127); m->f[F_REL] = (uint8_t)clampi(b[4], 0, 127);
-    m->f[F_MIX] = (uint8_t)clampi(b[5], 0, 127);
-    m->v[V_THRS] = (uint8_t)clampi(b[6], 0, 127); m->v[V_RATI] = (uint8_t)clampi(b[7], 0, 127);
-    m->v[V_OUT] = (uint8_t)clampi(b[8], 0, 127); m->v[V_MIX] = (uint8_t)clampi(b[9], 0, 127);
-    m->f[F_RATI] = (uint8_t)clampi(b[10] & 7, 0, 4);
-    m->f[F_REV] = (uint8_t)((b[10] >> 3) & 1);
-    m->v[V_KNEE] = (uint8_t)((b[10] >> 4) & 1);
-    m->mask = b[11];
+    if (NV_TRK[0] != 'T' || NV_TRK[2] != (uint8_t)('T' + NV_TRK[1]))
+        return;                         /* nothing saved yet (or damaged): every track */
+    msb_s.mask = NV_TRK[1];
 }
 
-/* the block's tail, every frame (mashbus.asm's header): hw 33 the mask, 34 the stages, 35..41 FET76,
- * 42..48 VCA160, 49 the mark. A stage is on while its MIX is above 0 (MIX 0 is each effect's exact passthrough). */
+/* the block's tail, every frame (mashbus.asm's header): hw 33 the mask, 49 the mark */
 static void msb_block(volatile uint16_t *tx)
 {
     struct msb *m = &msb_s;
-    int i;
     if (!m->ready) {
         nv_load();
         m->ready = 1;
     }
     tx[33] = (uint16_t)(m->mask & 0xff);
-    tx[34] = (uint16_t)((m->f[F_MIX] ? 1 : 0) | (m->v[V_MIX] ? 2 : 0));
-    for (i = 0; i < 7; i++) {
-        tx[35 + i] = m->f[i];
-        tx[42 + i] = m->v[i];
-    }
-    tx[42 + V_KEY] = 0;                 /* VCA160's KEY: OFF, the bus's own signal */
     tx[49] = 0x4d42;                    /* 'MB': the block is ours (core 0 ignores SRAM as the boot left it) */
 }
 
-/* ---- drawing: the stock primitives on the window's surface (the window + 36), as FILLER's window draws:
- * a 116 x 64 TEMPO-class window framed by WFRAME, y counted from the bottom */
-#define WIN_W     116
-#define WFRAME    ((void (*)(void *))0x40056f4c)
-#define INVERT    ((void (*)(void *, int, int, int, int, int))0x40012254)   /* (surface, x1, y1, x2, y2, 1 set / 0 clear) */
+/* ---- the tracks page: the stock primitives on the window's surface (the window + 36), as FILLER's window
+ * draws: a 116 x 64 window framed by WFRAME, y counted from the bottom */
 static void *msb_surf = 0;
 
 static void text(int x, int y, const char *s) { TEXT(FONT, msb_surf, x, y, -1, s); }
-static void s_num(char *b, int v)       /* v, -999..999, at b; b ends there */
-{
-    char t[4];
-    int n = 0;
-    if (v < 0) { *b++ = '-'; v = -v; }
-    do { t[n++] = (char)('0' + v % 10); v /= 10; } while (v && n < 3);
-    while (n) *b++ = t[--n];
-    *b = 0;
-}
-
-static const char *const f_name[6] = { "INPT", "OUTP", "ATK", "REL", "RATI", "MIX" };
-static const char *const v_name[6] = { "THRS", "RATI", "OUT", "MIX", "KNEE", "" };
-static const char *const ratio[5] = { "4:1", "8:1", "12:1", "20:1", "ALL" };
-static const uint8_t v_slot[6] = { V_THRS, V_RATI, V_OUT, V_MIX, V_KNEE, V_NONE };
-
-/* knob A..F (0..5) of the shown page: the effect's slot, its count (0 = 128), its text */
-static uint8_t *knob(int k, int *count)
-{
-    struct msb *m = &msb_s;
-    if (m->page == 0) {
-        *count = k == F_RATI ? 5 : 128;
-        return &m->f[k];
-    }
-    if (k == 5)
-        return 0;
-    *count = v_slot[k] == V_KNEE ? 2 : 128;
-    return &m->v[v_slot[k]];
-}
 
 static void msb_draw(void)
 {
     struct msb *m = &msb_s;
     int i;
-    char b[8];
+    char b[2];
     if (!m->win)
         return;
     msb_surf = (char *)m->win + 36;
     CLEAR(msb_surf);
-    text(4, 52, "MASHBUS");
-    text(52, 52, m->page ? "VCA160" : "FET76");
-    if (!(m->page ? m->v[V_MIX] : m->f[F_MIX]))
-        text(92, 52, "OFF");
-    for (i = 0; i < 6; i++) {
-        int x = 4 + (i % 3) * 38, y = i < 3 ? 40 : 22, count = 128;
-        uint8_t *p = knob(i, &count);
-        if (!p)
-            continue;
-        text(x, y, m->page ? v_name[i] : f_name[i]);
-        if (m->page == 0 && i == F_RATI)
-            text(x, y - 8, ratio[clampi(*p, 0, 4)]);
-        else if (m->page == 1 && v_slot[i] == V_KNEE)
-            text(x, y - 8, *p ? "OVER" : "HARD");
-        else {
-            s_num(b, m->page == 0 && (i == F_INPT || i == F_OUTP) ? *p - 64
-                     : m->page == 1 && v_slot[i] == V_OUT ? *p - 64 : *p);
-            text(x, y - 8, b);
-        }
-    }
-    text(4, 4, "MASH");
+    text(4, 52, "MASHUP TRACKS");
+    b[1] = 0;
     for (i = 0; i < 8; i++) {
-        int x = 30 + 10 * i;
-        INVERT(msb_surf, x, 3, x + 7, 11, 1);
+        int x = 6 + 13 * i;
+        b[0] = (char)('1' + i);
+        text(x + 2, 34, b);
+        INVERT(msb_surf, x, 20, x + 9, 30, 1);
         if (!((m->mask >> i) & 1))
-            INVERT(msb_surf, x + 1, 4, x + 6, 10, 0);   /* not chosen: its inside cleared */
+            INVERT(msb_surf, x + 1, 21, x + 8, 29, 0);   /* not taken: its inside cleared */
     }
+    text(4, 4, "YES MOCKTRON  NO EXIT");
     SCRDIRTY = 1;
 }
 
@@ -872,7 +775,7 @@ static void msb_timer_off(void)
     m->timer = -1;
 }
 
-static void msb_open(void)
+void msb_trk_open(void)
 {
     struct msb *m = &msb_s;
     if (!m->win) {
@@ -915,23 +818,21 @@ void msb_closed_c(void)
     }
 }
 
-/* [MIX]'s handler (0x4007d468): 1 = ours, 0 = stock's. MIXER up: the page; the page up: closed */
-int msb_mix_c(void)
+/* the MIXER toggle (0x4007d468), called with the key's code as any key record's press handler is:
+ * 1 = ours, 0 = stock's. [MIX] (0x30): MOCKTRON's toggle (MIXER up: MOCKTRON; MOCKTRON up: closed); the
+ * tracks page up: closed. Another key reaching it (NO in the MIXER): stock's, which closes the MIXER. */
+int msb_mix_c(int code)
 {
-    struct msb *m = &msb_s;
-    if (m->win) {
+    if (msb_s.win) {
         msb_close();
         return 1;
     }
-    if (MIXER_WIN) {
-        MIX_CLOSE();
-        msb_open();
-        return 1;
-    }
-    return 0;
+    if (code != 0x30)
+        return 0;
+    return mk_mix_c();
 }
 
-/* NO: closed. YES: the other effect's page. Key handlers: (code, edge), edge 1 = press */
+/* NO: closed. YES: MOCKTRON's page again. Key handlers: (code, edge), edge 1 = press */
 void msb_key_no(int code, int edge)
 {
     (void)code;
@@ -942,8 +843,8 @@ void msb_key_yes(int code, int edge)
 {
     (void)code;
     if (edge == 1) {
-        msb_s.page ^= 1;
-        msb_draw();
+        msb_close();
+        mk_open();
     }
 }
 /* TRACK 1..8 (0x10..0x17): in or out of MASHUP */
@@ -957,19 +858,9 @@ void msb_key_trk(int code, int edge)
     msb_draw();
 }
 
-/* knob A..F (0..5) turned by delta; FUNC: by 8 */
+/* the encoders while the tracks page is open: nothing (the page has no knobs; nothing under it turns) */
 void msb_enc_c(int k, int delta)
 {
-    struct msb *m = &msb_s;
-    int count = 128, v;
-    uint8_t *p;
-    if (k < 0 || k > 5 || !delta || !m->win)
-        return;
-    p = knob(k, &count);
-    if (!p)
-        return;
-    v = *p + (FUNC_HELD && count == 128 ? 8 * delta : delta);
-    *p = (uint8_t)clampi(v, 0, count - 1);
-    nv_save();
-    msb_draw();
+    (void)k;
+    (void)delta;
 }

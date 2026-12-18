@@ -74,7 +74,7 @@ Each carries one module, or one combination, for that module's gates: `make chec
 | [`lofi-amf-fix`](lofi-amf-fix/README.md) | Reference minimal build: the LO-FI AMF mpysu->mpyuu fix, alone. |
 | [`lofi2`](lofi2/README.md) | LOFI2 beside the stock effects (all but PLATE REV and SPRING REV, whose words it takes). |
 | [`machines`](machines/README.md) | DRUMMER and ANALOG BD in one image: MACHINES gives the track's machine list seven rows, DRUMMER on row 5 and ANALOG BD on row 6, and the list scrolls. |
-| [`mashbus`](mashbus/README.md) | MASHBUS, the master bus on payload A: MASHUP on the tracks you choose, FET76 and VCA160 on MAIN, SPRING REV and DARK REV off the effect lists to make room. |
+| [`mashbus`](mashbus/README.md) | MASHBUS, the master bus on payload A: MASHUP on the tracks you choose, then MOCKTRON on MAIN, SPRING REV and DARK REV off the effect lists to make room. |
 | [`mashup`](mashup/README.md) | MASHUP with MOCKTRON (which it needs) on the stock Octatrack, SPRING REV off the effect lists to make room for MOCKTRON: a trig mode in DELAY CONTROL's place (FUNC + UP / DOWN). |
 | [`midi-follow`](midi-follow/README.md) | Per-track RFOL source selection on MIDI NOTE SETUP; Part-owned bass following. |
 | [`midi-follow-events`](midi-follow-events/README.md) | MIDI Follow with EUCLID and PLOCKS P2 sharing EVENTS notifications. |
