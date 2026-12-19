@@ -15,6 +15,14 @@ sample i is the bus of sample i - 16.
              MOCKTRON's GAIN down: the cue mix after msb_main is never late
   mash       MASHUP's block held through the gate's seam (msb_test): the chosen tracks replaced by M,
              the others exact; no tracks; half a share
+  six        the six's words held through the seam, tracks 2-8 chosen, h 1: GATE shut -> track 1
+             alone; CRUSH 1 in 1 with 8 bits, and 1 in 4 (each value held 4 samples); LP DOWN, HP BUILD
+             and WAH against a model of their filters; ECO's words added to MAIN exactly; the cost of
+             all six with MASHUP on core 0 (LOAD METER's busy over the frame)
+  eco        ECO (trig 13) held across track 1's kick, MASHUP on track 1: the kick back 3/16 later,
+             then again, quieter
+  fxkeys     LP DOWN (trig 1) held: the six's share at 1, its flag, its sweep running; WAH added: both
+             flags, the sweep going on; both let go: all back to 0
   keys       FUNC + DOWN to MASHUP, track 1 chosen, 1/8 held just after its kick: the kick again every
              11,024 samples (1/8 at 120 BPM, as Robbie's), the first a frame after the stem's
   mocktron   [MIX] twice, GAIN (knob E) 33 clicks down: MAIN a frame late is the stems' sum at -6.2 dB
@@ -252,6 +260,163 @@ def part_live(p, sym, fx_sounding):
     return scen
 
 
+SIX = struct.Struct(">11i")             # msb_test from h on (mashbus.c's struct msbt)
+
+
+def six(p, sym, h=0, flags=0, lpa=0, hpa=0, wf=0, wq=0xE666, gg=0x7FFF, cn=4, cm=0xFE00, el=0, er=0):
+    p.poke(sym["msb_test"] + 20, SIX.pack(h, flags, lpa, hpa, wf, wq, gg, cn, cm, el, er))
+
+
+def one_pole(x, a):
+    y, s = [], 0.0
+    for v in x:
+        s += a * (v - s)
+        y.append(s)
+    return y
+
+
+def svf_band(x, f, q):
+    low = band = 0.0
+    y = []
+    for v in x:
+        low += f * band
+        high = v - low - q * band
+        band += f * high
+        y.append(band / 2)
+    return y
+
+
+def part_six(p, sym, scen):
+    """tracks 2-8 chosen, g 0, h 1: MAIN = track 1 + F(the other seven)"""
+    rest = lambda f: (sum(stems(f)[0]) - stems(f)[0][0], sum(stems(f)[1]) - stems(f)[1][0])
+
+    def model(fr, fn, skip):
+        """the worst |MAIN - (track 1 + fn(the rest))| past skip samples, each side"""
+        xl = [rest(fr[i - LAG])[0] for i in range(LAG, len(fr))]
+        xr = [rest(fr[i - LAG])[1] for i in range(LAG, len(fr))]
+        yl, yr = fn(xl), fn(xr)
+        d = 0
+        for j, i in enumerate(range(LAG, len(fr))):
+            if j < skip:
+                continue
+            sl, sr = stems(fr[i - LAG])
+            d = max(d, abs(fr[i][2] - sl[0] - yl[j]), abs(fr[i][3] - sr[0] - yr[j]))
+        return round(d)
+
+    six(p, sym, h=0x7FFF, flags=0x20, gg=0)
+    fr = scen(1, 0, 0, 0, -1, 0xFE)
+    d = worst(fr, lambda sl, sr, f: (sl[0], sr[0]))
+    check(f"six: GATE shut (gain 0) -> track 1 alone (worst {d})", d <= 2)
+    six(p, sym, h=0x7FFF, flags=0x08, cn=1, cm=0xFF00)
+    fr = scen(1, 0, 0, 0, -1, 0xFE)
+    w = [(fr[i][2] - stems(fr[i - LAG])[0][0], rest(fr[i - LAG])[0]) for i in range(LAG, len(fr))]
+    off = max(min(v % 256, 256 - v % 256) for v, _ in w)        # a multiple of 256 (stems truncate apart)
+    d = max(abs(v - r) for v, r in w)
+    check(f"six: CRUSH 1 in 1, 8 bits -> track 1 + the rest's top 8 bits (off the 256 grid by {off}, "
+          f"from the rest by {d})", off <= 2 and d <= 264 and any(r for _, r in w))
+    six(p, sym, h=0x7FFF, flags=0x08, cn=4, cm=0xFFFF)
+    fr = scen(1, 0, 0, 0, -1, 0xFE)
+    w = [fr[i][2] - stems(fr[i - LAG])[0][0] for i in range(LAG, len(fr))]
+    ch = [j % 4 for j in range(1, len(w)) if abs(w[j] - w[j - 1]) > 2]
+    phases = sorted(set(ch))
+    check(f"six: CRUSH 1 in 4 -> the rest held 4 samples (changes at {len(ch)} places, phases {phases})",
+          len(ch) >= 10 and len(phases) == 1)
+    six(p, sym, h=0x7FFF, flags=0x01, lpa=4096)
+    fr = scen(1, 0, 0, 0, -1, 0xFE)
+    d = model(fr, lambda x: one_pole(one_pole(x, 4096 / 32768), 4096 / 32768), 600)
+    check(f"six: LP DOWN, a 1/8 -> track 1 + two one-poles of the rest (worst {d})", d <= 8)
+    six(p, sym, h=0x7FFF, flags=0x02, hpa=4096)
+    fr = scen(1, 0, 0, 0, -1, 0xFE)
+
+    def hp(x, a):
+        lp = one_pole(x, a)
+        return [v - w for v, w in zip(x, lp)]
+    d = model(fr, lambda x: hp(hp(x, 4096 / 32768), 4096 / 32768), 600)
+    check(f"six: HP BUILD, a 1/8 -> track 1 + two one-pole high passes of the rest (worst {d})", d <= 8)
+    six(p, sym, h=0x7FFF, flags=0x04, wf=4096)
+    fr = scen(1, 0, 0, 0, -1, 0xFE)
+    d = model(fr, lambda x: svf_band(x, 4096 / 32768, 0.4), 800)
+    check(f"six: WAH, f 1/8, q 0.4 -> track 1 + half the band of the rest (worst {d})", d <= 12)
+    six(p, sym, flags=0x10, el=1000, er=-700)
+    fr = scen(1, 0, 0, 0, -1, 0xFE)
+    d = worst(fr, lambda sl, sr, f: (sum(sl) + 1000, sum(sr) - 700))
+    check(f"six: ECO's words (1000, -700) -> MAIN + them, h 0, g 0 (worst {d})", d <= 9)
+    if "lm_dsp" not in sym:
+        print("  [info] no LOAD METER in this remix: the cost is not measured")
+        six(p, sym)
+        p.poke(sym["msb_test"], struct.pack(">iiiii", 0, 0, 0, 0, -1))
+        return
+    L = sym["lm_dsp"]
+    busy = lambda: struct.unpack(">ii", p.peek(L + 8, 8))
+    six(p, sym)
+    scen(0, 0, 0, 0, -1, 0xFE, ms=600)
+    b0, p0 = busy()
+    six(p, sym, h=0x7FFF, flags=0x3F, lpa=4096, hpa=4096, wf=4096, gg=0x4000, cn=4, el=100, er=100)
+    scen(1, 0x7FFF, 1000, -700, -1, 0xFE, ms=600)
+    b1, p1 = busy()
+    print(f"  [info] core 0 busy: idle {b0}/{p0}, MASHUP and all six {b1}/{p1}: "
+          f"+{round((b1 - b0) * 2 / 16)} cycles a sample")
+    check(f"six: core 0 with MASHUP and all six within its frame ({b1}/{p1} = {b1 / max(p1, 1):.2f})",
+          0 < b1 < 0.95 * p1)
+    six(p, sym)
+    p.poke(sym["msb_test"], struct.pack(">iiiii", 0, 0, 0, 0, -1))
+
+
+def part_eco(p, sym):
+    """MASHUP on track 1 (part_keys left it so), ECO held across the kick: MAIN - the stems is ECO alone"""
+    p.cmd("audio start tracks")
+    fr = []
+    for _ in range(80):                                      # to track 1's kick
+        p.run(50)
+        fr += p.frames(24)
+        if any(abs(f[8]) > 3000 for f in fr[-2400:]):
+            break
+    fr += p.frames(24)
+    k = next(i for i, f in enumerate(fr) if abs(f[8]) > 3000)
+    wait = (k + 88200 - len(fr)) * 1000 // 44100 - 150      # to 150 ms before the next (a bar on)
+    p.run(max(wait, 1))
+    p.key("trig13", True, 400)                               # ECO held across it
+    held = struct.unpack(">H", p.peek(sym["mu_held"], 2))[0]
+    p.key("trig13", False, 1500)
+    fr += p.frames(24)
+    res = [fr[i][2] - sum(fr[i - LAG][8 + 2 * k] for k in range(8)) for i in range(LAG, len(fr))]
+    t1 = [f[8] for f in fr]
+
+    def onsets(x, thr):
+        on, quiet = [], 3000
+        for i, v in enumerate(x):
+            if abs(v) > thr and quiet > 2000:
+                on.append(i)
+            quiet = quiet + 1 if abs(v) < thr // 4 else 0
+        return on
+    s_on = onsets(t1, 3000)
+    r_on = [i + LAG for i in onsets(res, 1500)]
+    pk = lambda a, n: max((abs(v) for v in res[a - LAG:a - LAG + n]), default=0)
+    kick = s_on[1] if len(s_on) > 1 else -1
+    e1 = [r for r in r_on if abs(r - (kick + 3 * 5512 + LAG)) <= 64]
+    before = pk(kick + LAG, 3 * 5512 - 64)                  # nothing back before 3/16
+    p1 = pk(kick + 3 * 5512 + LAG, 600)                      # the kick's start back, then again 3/16 on,
+    p2 = pk(kick + 6 * 5512 + LAG, 600)                      # quieter (the kick sounds 1 s: no onset)
+    check(f"eco: held (mu_held {held:#06x}): the kick at {kick}, MAIN - stems first at {r_on[:2]} "
+          f"(3/16 = 16536 later: {e1}); peaks before {before}, at 3/16 {p1}, at 6/16 {p2}",
+          held == 1 << 12 and kick > 0 and e1 and before <= 8 and 0 < p2 < p1)
+
+
+def part_fxkeys(p, sym):
+    """the six's ColdFire half on its keys: LP DOWN held, WAH added, both let go (mfx_s: h, flags, lp_t)"""
+    st = lambda: struct.unpack(">iii", p.peek(sym["mfx_s"], 12))
+    p.key("trig1", True, 300)
+    a = st()
+    p.key("trig5", True, 300)
+    b = st()
+    p.key("trig1", False, 80)
+    p.key("trig5", False, 200)
+    c = st()
+    check(f"fxkeys: LP DOWN held -> h, flags, sweep {a}; WAH added -> {b}; both let go -> {c}",
+          a[0] == 0x7FFF and a[1] == 1 and a[2] > 50 and b[0] == 0x7FFF and b[1] == 5 and b[2] > a[2]
+          and c == (0, 0, 0))
+
+
 def part_mocktron(p, sym, scen):
     """MOCKTRON's GAIN 33 clicks down from 0 dB (three are the detent's): -6.2 dB on the whole bus"""
     M = sym["mk_s"]
@@ -406,7 +571,10 @@ def main():
         p.run(500)
         scen = part_live(p, sym, True)
         part_mocktron(p, sym, scen)
+        part_six(p, sym, scen)
         part_keys(p, sym)
+        part_eco(p, sym)
+        part_fxkeys(p, sym)
         part_page(p, sym, lcd)
     finally:
         p.quit()

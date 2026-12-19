@@ -8,7 +8,8 @@ REMIX = Remix(
     doc="aCiDmAsH (MaMarko): the hybrid OCTA-303 (OCTA303 SEAM) + dEVILish + DISTORX (BOSS SD-1, Pro Co RAT, "
         "Turbo RAT), MORPH, ONEHANDFILL ([PAGE] alone holds FILL) with FILLER (which tracks play FILL, per "
         "pattern), MASHBUS (the master bus: Robbie's MASHUP on the tracks you choose, beat repeats, scrambles, "
-        "half time, rolls, backspin and flux in DELAY CONTROL's place, then Robbie's MOCKTRON on MAIN: [MIX] "
+        "half time, rolls, backspin and flux in DELAY CONTROL's place, with MaMarko's six: LP DOWN, HP BUILD, "
+        "WAH, GATE, ECO, CRUSH; then Robbie's MOCKTRON on MAIN: [MIX] "
         "twice, YES for the tracks), ATOMIZER, the stock DELAY, LOAD METER, USB audio out and FRAME GUARD.",
     modules=('OCTA303', 'OCTA303 SEAM', 'ONEHANDFILL', 'FILLER', 'DEVILISH', 'MORPH', 'STORE',
              'FRAME GUARD', 'USB', 'MEMORY', 'STEM REC', 'MASHBUS',

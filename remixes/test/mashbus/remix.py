@@ -6,7 +6,7 @@ from remix import stock
 REMIX = Remix(
     name="mashbus",
     family="test", evidence=(Evidence(Level.EMULATOR),),
-    doc="MASHBUS, the master bus on payload A: MASHUP on the tracks you choose, then MOCKTRON on MAIN, "
+    doc="MASHBUS, the master bus on payload A: MASHUP and the six on the tracks you choose, then MOCKTRON on MAIN, "
         "SPRING REV and DARK REV off the effect lists to make room.",
     modules=("FRAME GUARD", "USB", "MEMORY", "STEM REC", "MASHBUS",
              *(e for e in stock.EFFECTS if e not in ("SPRING REV", "DARK REV"))),

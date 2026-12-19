@@ -16,8 +16,9 @@ MODULE = Module(
     category=Category.BUS, author="MaMarko", author_url="https://github.com/braikomarko-hub",
     evidence=(Evidence(Level.EMULATOR, ref="verify_mashbus",
                        note="code by Claude (Anthropic); under the port: MAIN a frame late against the stems, "
-                            "MASHUP on chosen tracks, MOCKTRON's page and its gain on the bus"),),
-    doc="The master bus: MASHUP on the tracks you choose, then MOCKTRON on MAIN; [MIX] twice for MOCKTRON's page, "
+                            "MASHUP and the six on chosen tracks, MOCKTRON's page and its gain on the bus"),),
+    doc="The master bus: MASHUP and MaMarko's six (LP DOWN, HP BUILD, WAH, GATE, ECO, CRUSH on trig keys 1, 3, 5, "
+        "6, 13, 14) on the tracks you choose, then MOCKTRON on MAIN; [MIX] twice for MOCKTRON's page, "
         "YES there for the tracks.",
     linked=(Linked("msb", "modules/mashbus/mashbus_unit.s", cpu="5475", dram=True),),
     detours=(
@@ -35,7 +36,7 @@ MODULE = Module(
                "the frame builder, fetching the level page for its last stock halfwords: MOCKTRON's message into $37..$3f"),
     ),
     pokes=(Poke(0x400B5381, b"DELAY CTRL\0", b"MASHUP\0\0\0\0\0", "the trig mode's name"),),
-    dram_regions=(DramRegion("mu_ring", 524288 * 4),),
+    dram_regions=(DramRegion("mu_ring", 524288 * 4), DramRegion("msb_echo", 131072 * 4)),
     dsp=DspSection(
         asm="modules/mashbus/mashbus.asm",
         priority=19,

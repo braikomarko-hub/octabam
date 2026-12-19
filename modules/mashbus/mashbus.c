@@ -74,10 +74,14 @@ extern uint32_t mu_host_ring[];
 #endif
 
 /* ---- the keys (UI task) ---- */
-enum { K_SCR = 0, K_SCR8, K_SCRREV, K_SCRMIX, K_ACC, K_DEC, K_ROLL, K_SPIN,
-       K_L2, K_L4, K_L8, K_L16, K_L32, K_L8T, K_HALFT, K_FLUX };
+/* the trig keys (key k + 1). MaMarko's six (MASHUP_EFFETTI_nuovi): LP DOWN, HP BUILD, WAH, GATE, ECO and
+ * CRUSH in the places of SCRAMBLE, SCRAMBLE REV, ACCEL, DECEL, 1/32 and 1/8T */
+enum { K_LPD = 0, K_SCR8, K_HPB, K_SCRMIX, K_WAH, K_GATE, K_ROLL, K_SPIN,
+       K_L2, K_L4, K_L8, K_L16, K_ECO, K_CRUSH, K_HALFT, K_FLUX };
+#define FXKEYS     (1 << K_LPD | 1 << K_HPB | 1 << K_WAH | 1 << K_GATE | 1 << K_ECO | 1 << K_CRUSH)
+#define NLEN       4                   /* the length keys: 1/2, 1/4, 1/8, 1/16 */
 volatile uint16_t mu_held = 0;          /* bit k: trig key k + 1 is held */
-volatile int8_t mu_len = -1;            /* the length key that counts (the last pressed, 0..5), or -1 */
+volatile int8_t mu_len = -1;            /* the length key that counts (the last pressed, 0..3), or -1 */
 volatile int8_t mu_len2 = -1;           /* another length key held with it: the two alternate */
 
 /* ---- the voices (frame interrupt) ---- */
@@ -124,16 +128,21 @@ static int32_t msb_mask(void);
  * | len2 << 16 (15 none) */
 enum { C_LIVE, C_LOOP, C_FLUX, C_HALFTIME, C_BACKSPIN, C_SCRAMBLE };
 
+static int32_t mu_on(void)              /* MASHUP plays at all: its trig mode, tracks chosen, no MASTER TRACK */
+{
+    return !(MIDI_MODE || TMODE != 5 || !msb_mask() || MASTER_TRK);
+}
+
 static int32_t mu_want(void)
 {
-    int32_t h = mu_held, len = mu_len, len2 = mu_len2, rev = (h >> K_FLUX) & 1, half = (h >> K_HALFT) & 1;
-    int32_t acc = ((h >> K_ACC) & 1) | ((h >> K_DEC) & 1) << 1;
-    if (MIDI_MODE || TMODE != 5 || !msb_mask() || MASTER_TRK)
+    int32_t h = mu_held & ~FXKEYS, len = mu_len, len2 = mu_len2, rev = (h >> K_FLUX) & 1, half = (h >> K_HALFT) & 1;
+    int32_t acc = 0;                    /* ACCEL and DECEL are no longer keys (their code stays, unused) */
+    if (!mu_on())
         return C_LIVE;                  /* MASTER TRACK: MAIN is T8 alone, MASHUP plays nothing */
     if (h & (1 << K_SPIN))
         return C_BACKSPIN | rev << 8 | half << 9;
-    if (h & 15) {
-        int32_t which = (h & 1) ? 1 : (h & 2) ? 2 : (h & 4) ? 3 : 4;
+    if (h & (1 << K_SCR8 | 1 << K_SCRMIX)) {
+        int32_t which = (h & (1 << K_SCR8)) ? 2 : 4;   /* SCRAMBLE 1/8, SCRAMBLE MIX */
         return C_SCRAMBLE | which << 12 | (len >= 0 ? 1 << 15 | len << 4 : 0);
     }
     if (len < 0 && (h & (1 << K_ROLL))) {
@@ -158,13 +167,13 @@ static void mu_lens(int32_t newlen)
     if (newlen >= 0)
         mu_len = (int8_t)newlen;
     else if (mu_len < 0 || !(on & (1 << (K_L2 + mu_len)))) {
-        for (j = 0; j < 6; j++)
+        for (j = 0; j < NLEN; j++)
             if (on & (1 << (K_L2 + j)))
                 n = j;
         mu_len = (int8_t)n;
     }
     n = -1;
-    for (j = 5; j >= 0; j--)
+    for (j = NLEN - 1; j >= 0; j--)
         if ((on & (1 << (K_L2 + j))) && j != mu_len)
             n = j;
     mu_len2 = (int8_t)(mu_len >= 0 ? n : -1);
@@ -178,14 +187,14 @@ void mu_key(int32_t key, int32_t down)
         mu_held |= (uint16_t)(1u << key);
     else
         mu_held &= (uint16_t)~(1u << key);
-    mu_lens(down && key >= K_L2 && key <= K_L8T ? key - K_L2 : -1);
+    mu_lens(down && key >= K_L2 && key < K_L2 + NLEN ? key - K_L2 : -1);
 }
 
-/* ---- the lights, by family: the scrambles green, the repeat shapers (ACCEL, DECEL, ROLL, BACKSPIN)
- * yellow, the lengths red (brighter as they get shorter), the time keys (HALF-TIME, FLUX) yellow;
- * held keys full ---- */
-static const uint8_t mu_col[16] = { 2, 2, 2, 2, 3, 3, 3, 3, 1, 1, 1, 1, 1, 1, 3, 3 };   /* bit 0 red, bit 1 green */
-static const uint8_t mu_dim[16] = { 3, 3, 3, 3, 2, 2, 2, 2, 2, 2, 4, 4, 6, 6, 3, 3 };
+/* ---- the lights, by family: the scrambles and the three filters green, ROLL and BACKSPIN yellow, the
+ * lengths red (brighter as they get shorter), GATE and CRUSH red, ECO and the time keys (HALF-TIME, FLUX)
+ * yellow; held keys full ---- */
+static const uint8_t mu_col[16] = { 2, 2, 2, 2, 2, 1, 3, 3, 1, 1, 1, 1, 3, 1, 3, 3 };   /* bit 0 red, bit 1 green */
+static const uint8_t mu_dim[16] = { 3, 3, 3, 3, 3, 3, 2, 2, 2, 2, 4, 4, 3, 3, 3, 3 };
 
 void mu_leds(void)
 {
@@ -210,8 +219,8 @@ static void cat(char *d, const char *s)
         ;
 }
 
-static const char *const key_name[16] = { "SCRAMBLE", "SCRAMBLE 1/8", "SCRAMBLE REV", "SCRAMBLE MIX",
-    "ACCEL", "DECEL", "ROLL", "BACKSPIN", "1/2", "1/4", "1/8", "1/16", "1/32", "1/8T", "HALF-TIME", "FLUX" };
+static const char *const key_name[16] = { "LP DOWN", "SCRAMBLE 1/8", "HP BUILD", "SCRAMBLE MIX",
+    "WAH", "GATE", "ROLL", "BACKSPIN", "1/2", "1/4", "1/8", "1/16", "ECO", "CRUSH", "HALF-TIME", "FLUX" };
 
 static void mu_name(char *b, int32_t c)
 {
@@ -234,6 +243,7 @@ static void mu_name(char *b, int32_t c)
         break;
     case C_FLUX: cat(b, half ? "FLUX HALF" : "FLUX"); break;
     case C_HALFTIME: cat(b, "HALF-TIME"); break;
+    case C_LIVE:                        /* nothing of MASHUP's: the held keys' names, the six included */
     default: {                          /* nothing plays (yet): the held keys' names */
         int32_t k;
         for (k = 0; k < 16; k++)
@@ -241,14 +251,22 @@ static void mu_name(char *b, int32_t c)
                 if (b[0]) cat(b, " ");
                 cat(b, key_name[k]);
             }
-        break;
+        return;
     }
+    }
+    {                                   /* MASHUP plays: the six held with it, after its name */
+        int32_t k;
+        for (k = 0; k < 16; k++)
+            if (((mu_held & FXKEYS) >> k) & 1) {
+                cat(b, "+");
+                cat(b, key_name[k]);
+            }
     }
 }
 
 void mu_panel(void)
 {
-    char b[32];
+    char b[128];                        /* every key's name, spaced: 107 bytes and the NUL */
     int32_t k, c = mu_want();
     RECT(SURF, 60, 0, 127, 24, 0);
     mu_name(b, c);
@@ -579,9 +597,197 @@ static void msb_tracks(int32_t mask)
 static void msb_block(volatile uint16_t *tx);
 
 /* verify_mashbus's seam: while on, the block carries g and one sample held (l, r) instead of MASHUP's
- * voices. Never set on a unit. (spare: unused, the gate writes five words.) */
-struct msbt { int32_t on, g, l, r, spare; };
-struct msbt msb_test = { 0, 0, 0, 0, 0 };
+ * voices. Never set on a unit. (spare: unused.) */
+/* the six's words while msb_test.on: h, the flags, LP's a, HP's a, WAH's f, its -q/2, GATE's gain, CRUSH's
+ * hold and mask, and ECO's sample (L, R), each held (hw 82..90, 50..81) */
+struct msbt { int32_t on, g, l, r, spare, h, flags, lpa, hpa, wf, wq, gg, cn, cm, el, er; };
+struct msbt msb_test = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xe666, 32767, 4, 0xfe00, 0, 0 };
+
+/* =====================================================================================================
+ * The six (MaMarko's, MASHUP_EFFETTI_nuovi): LP DOWN, HP BUILD, WAH, GATE and CRUSH are core 0's F stage
+ * on the chosen tracks (mashbus.asm: T = F(S), h ramps T in over S); ECO is a delay line here, its wet
+ * sound sent to core 0, which adds it to MAIN. Block words (mashbus.asm's header): hw 50..81 ECO's 16 x
+ * (L, R); hw 82 h at the frame's end; 83 the flags; 84 LP's a; 85 HP's a; 86 WAH's f; 87 WAH's -q/2;
+ * 88 GATE's gain at the frame's end; 89 CRUSH's hold, samples; 90 CRUSH's mask (top 16 bits).
+ * ===================================================================================================== */
+enum { FX_LP = 1, FX_HP = 2, FX_WAH = 4, FX_CRUSH = 8, FX_ECO = 16, FX_GATE = 32 };
+
+/* one-pole a = 1 - exp(-2 pi fc / 44100), Q15: LP DOWN 12 kHz to 150 Hz, HP BUILD 20 Hz to 2.5 kHz;
+ * WAH's f = 2 sin(pi fc / 44100), 250 Hz to 2.5 kHz; each over 32 equal steps of log fc */
+static const uint16_t lp_tab[33] = { 26840, 25390, 23839, 22222, 20576, 18931, 17317, 15757, 14268, 12864, 11552,
+    10339, 9224, 8206, 7283, 6450, 5701, 5031, 4433, 3901, 3429, 3011, 2642, 2316, 2029, 1776, 1555, 1360, 1189,
+    1039, 908, 793, 693 };
+static const uint16_t hp_tab[33] = { 93, 108, 126, 146, 170, 198, 230, 267, 311, 361, 419, 487, 566, 657, 763, 886,
+    1027, 1192, 1382, 1601, 1854, 2146, 2482, 2868, 3311, 3818, 4396, 5054, 5800, 6642, 7588, 8645, 9819 };
+static const uint16_t wah_tab[33] = { 1167, 1254, 1348, 1448, 1556, 1672, 1797, 1931, 2075, 2230, 2396, 2575, 2767,
+    2973, 3195, 3433, 3689, 3964, 4259, 4576, 4917, 5283, 5677, 6099, 6552, 7040, 7562, 8124, 8726, 9373, 10067,
+    10812, 11610 };
+#define WAH_NQ2    0xe666              /* -q/2, q = 0.4 (Q 2.5), Q15 */
+#define CRUSH_N    4                   /* one sample in four */
+#define CRUSH_MASK 0xfe00              /* 7 bits */
+#define GATE_STEP  16384               /* GATE's edges: 2 frames */
+
+/* ECO: 2^17 stereo frames of 16 bits (DramRegion msb_echo, 3.0 s), 3/16 late, 0.6 back, its return
+ * darkened by a one-pole low pass (1/2) */
+#define EN         131072
+#define EMASK      (EN - 1)
+#define ECO_FB     19661               /* 0.6, Q15 */
+extern uint32_t msb_echo[];
+
+struct mfx {
+    int32_t h;                          /* the F stage's share sent, 0..32767 */
+    int32_t flags;                      /* the F stage's flags sent */
+    int32_t lp_t, hp_t;                 /* frames LP DOWN, HP BUILD have been held */
+    int32_t gg;                         /* GATE's gain sent */
+    uint32_t last;                      /* the last 16th that sounded, ring time */
+    int32_t last16;                     /* its pattern 16th */
+    uint32_t ew;                        /* ECO's write place */
+    uint32_t filled;                    /* ECO's samples written since the boot (the region is not cleared) */
+    int32_t ein;                        /* ECO's input, 0..256 */
+    int32_t zl, zr;                     /* ECO's return low pass */
+};
+struct mfx mfx_s = { 0, 0, 0, 0, 32767, 0, 0, 0, 0, 0, 0, 0 };
+
+static void mfx_edge(uint32_t edge, int32_t g16)    /* a 16th passed (either 16th path of mu_frame) */
+{
+    mfx_s.last = edge;
+    mfx_s.last16 = g16;
+}
+
+/* a table at progress q (0..8192 = 0..32 steps, 8 bits of fraction): linear between its steps */
+static int32_t tab_at(const uint16_t *t, int32_t q)
+{
+    int32_t i = q >> 8, f = q & 255;
+    if (i >= 32)
+        return t[32];
+    return t[i] + (((int32_t)t[i + 1] - t[i]) * f >> 8);
+}
+
+/* the place in this 16th at ring time t, 0..255 (the 16ths run on while stopped) */
+static int32_t mfx_phase(uint32_t t)
+{
+    int32_t l16 = mu_s.l16, d = (int32_t)(t - mfx_s.last);
+    if (l16 < 1)
+        l16 = 1;
+    if (d < 0)
+        d = 0;
+    d %= l16;
+    return (d << 8) / l16;              /* d < l16 <= 22050: no overflow */
+}
+
+static void mfx_eco(volatile uint16_t *tx, int32_t held, int32_t *on)
+{
+    struct mfx *f = &mfx_s;
+    int32_t i, d = 3 * mu_s.l16, peak = 0;
+    if (d > EN - 32)
+        d = EN - 32;
+    for (i = 0; i < 16; i++) {
+        uint32_t y = (f->filled >= (uint32_t)d) ? msb_echo[(f->ew - (uint32_t)d) & EMASK] : 0;
+        int32_t yl = (int16_t)(y >> 16), yr = (int16_t)y, xl, xr, vl, vr;
+        f->ein += held ? 4 : -4;
+        if (f->ein > 256) f->ein = 256;
+        if (f->ein < 0) f->ein = 0;
+        f->zl += (yl - f->zl) >> 1;
+        f->zr += (yr - f->zr) >> 1;
+        xl = (msb_stash[2 * i] * f->ein) >> 8;
+        xr = (msb_stash[2 * i + 1] * f->ein) >> 8;
+        vl = xl + ((f->zl * ECO_FB) >> 15);
+        vr = xr + ((f->zr * ECO_FB) >> 15);
+        if (vl > 32767) vl = 32767;
+        if (vl < -32768) vl = -32768;
+        if (vr > 32767) vr = 32767;
+        if (vr < -32768) vr = -32768;
+        msb_echo[f->ew & EMASK] = (uint32_t)vl << 16 | ((uint32_t)vr & 0xffffu);
+        f->ew++;
+        if (f->filled < EN)
+            f->filled++;
+        tx[50 + 2 * i] = (uint16_t)yl;
+        tx[51 + 2 * i] = (uint16_t)yr;
+        if (yl > peak) peak = yl;
+        if (-yl > peak) peak = -yl;
+        if (yr > peak) peak = yr;
+        if (-yr > peak) peak = -yr;
+    }
+    *on = held || f->ein || peak > 2;   /* the tail plays out; below 3 LSB it stops */
+}
+
+/* each frame, after MASHUP's block: the six's words */
+static void mfx_frame(volatile uint16_t *tx, uint32_t t0)
+{
+    struct mfx *f = &mfx_s;
+    int32_t on = mu_on(), h = on ? mu_held & FXKEYS : 0, now = 0, ht, eco, l16 = mu_s.l16, q, ph;
+    uint32_t te = t0 + 16;              /* the frame's end, ring time */
+    if (l16 < 1)
+        l16 = 1;
+    if (h & (1 << K_LPD)) now |= FX_LP;
+    if (h & (1 << K_HPB)) now |= FX_HP;
+    if (h & (1 << K_WAH)) now |= FX_WAH;
+    if (h & (1 << K_CRUSH)) now |= FX_CRUSH;
+    if (h & (1 << K_GATE)) now |= FX_GATE;
+    /* The flags core 0 runs change only on a frame whose h is 0 at both ends: another set of the six held
+     * (a key pressed or let go) ramps the old set out over 4 frames, then the new one in over 4, through
+     * the dry sound, so no filter appears, vanishes or restarts while it sounds. */
+    if (f->flags != now) {
+        if (!f->h)
+            f->flags = now;             /* h was 0 at the last frame's end: switch, h stays 0 this frame */
+        ht = 0;
+    } else
+        ht = now ? 32767 : 0;           /* the F stage's share: in over 4 frames, out over 4 */
+    if (f->h < ht)
+        f->h = f->h + GSTEP > ht ? ht : f->h + GSTEP;
+    else if (f->h > ht)
+        f->h = f->h - GSTEP < ht ? ht : f->h - GSTEP;
+    /* the sweeps run while their key is held, hold while the set ramps out, start again with the next */
+    if (!(f->flags & FX_LP))
+        f->lp_t = 0;
+    else if ((now & FX_LP) && f->lp_t < 100000)  /* capped: q stays in 32 bits */
+        f->lp_t++;
+    if (!(f->flags & FX_HP))
+        f->hp_t = 0;
+    else if ((now & FX_HP) && f->hp_t < 100000)
+        f->hp_t++;
+    /* GATE: the first half of each 16th sounds; the edges over 2 frames */
+    ph = mfx_phase(te);
+    q = (f->flags & FX_GATE) && ph >= 128 ? 0 : 32767;
+    if (f->gg < q)
+        f->gg = f->gg + GATE_STEP > q ? q : f->gg + GATE_STEP;
+    else if (f->gg > q)
+        f->gg = f->gg - GATE_STEP < q ? q : f->gg - GATE_STEP;
+    mfx_eco(tx, (h >> K_ECO) & 1, &eco);
+    tx[82] = (uint16_t)f->h;
+    tx[83] = (uint16_t)(f->flags | (eco ? FX_ECO : 0));
+    q = f->lp_t * 8192 / l16;           /* LP DOWN: a bar = 16 x l16 samples = l16 frames */
+    tx[84] = (uint16_t)tab_at(lp_tab, q > 8192 ? 8192 : q);
+    q = f->hp_t * 8192 / (2 * l16);     /* HP BUILD: 2 bars */
+    tx[85] = (uint16_t)tab_at(hp_tab, q > 8192 ? 8192 : q);
+    q = ((f->last16 & 1) << 8) + ph;    /* WAH: a triangle over each 1/8, closed at its start */
+    q = q < 256 ? q * 32 : (511 - q) * 32;
+    tx[86] = (uint16_t)tab_at(wah_tab, q);
+    tx[87] = WAH_NQ2;
+    tx[88] = (uint16_t)f->gg;
+    tx[89] = CRUSH_N;
+    tx[90] = CRUSH_MASK;
+}
+
+/* the gate's seam: the six's words as msb_test holds them (verify_mashbus) */
+static void mfx_test(volatile uint16_t *tx)
+{
+    struct msbt *t = &msb_test;
+    int32_t i;
+    for (i = 0; i < 16; i++) {
+        tx[50 + 2 * i] = (uint16_t)t->el;
+        tx[51 + 2 * i] = (uint16_t)t->er;
+    }
+    tx[82] = (uint16_t)t->h;
+    tx[83] = (uint16_t)t->flags;
+    tx[84] = (uint16_t)t->lpa;
+    tx[85] = (uint16_t)t->hpa;
+    tx[86] = (uint16_t)t->wf;
+    tx[87] = (uint16_t)t->wq;
+    tx[88] = (uint16_t)t->gg;
+    tx[89] = (uint16_t)t->cn;
+    tx[90] = (uint16_t)t->cm;
+}
 
 void mu_frame(void)
 {
@@ -602,6 +808,7 @@ void mu_frame(void)
             tx[2 + 2 * i] = (uint16_t)msb_test.r;
         }
         tx[0] = (uint16_t)msb_test.g;
+        mfx_test(tx);
         return;
     }
     if (t24 < 720) t24 = 720;
@@ -642,17 +849,20 @@ void mu_frame(void)
     }
     if (!m->applied && !m->g && m->cur.type == V_LIVE && mu_want() == C_LIVE) {
         if (m->have && (int32_t)(m->edge - (t0 + 16)) < 0) {
+            mfx_edge(m->edge, m->g16 + 1);
             m->n16++;
             m->g16++;
             if (m->freerun) m->edge += (uint32_t)m->l16; else m->have = 0;
         }
         tx[0] = 0;
-        return;                         /* live: core 0 reads only the tail */
+        mfx_frame(tx, t0);
+        return;                         /* MASHUP live: core 0 reads the tail and the six's words */
     }
     for (i = 0; i < 16; i++) {
         int32_t l, r;
         uint32_t t = t0 + (uint32_t)i;
         if (m->have && (int32_t)(t - m->edge) >= 0) {
+            mfx_edge(m->edge, m->g16 + 1);
             sixteenth(t);
             if (m->freerun) m->edge += (uint32_t)m->l16; else m->have = 0;
         }
@@ -679,6 +889,7 @@ void mu_frame(void)
     if (!m->g && !m->applied)
         m->cur.type = V_LIVE;           /* faded out: idle */
     tx[0] = (uint16_t)m->g;
+    mfx_frame(tx, t0);
 }
 
 /* =====================================================================================================

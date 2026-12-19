@@ -46,9 +46,23 @@ def mocktron():
     return code.rstrip() + "\n"
 
 
+def fx():
+    """The six's F stage, twice: L with its states at $7df0.., R at $7df8.."""
+    body = (HERE / "fx.tmpl.asm").read_text()
+    out = []
+    for c, base in (("l", 0x7DF0), ("r", 0x7DF8)):
+        b = body.replace("{c}", c).replace("{C}", c.upper()).replace("{p}", f"mf{c}_")
+        for k in range(7):
+            b = b.replace("{S%d}" % k, "$%04x" % (base + k))
+        if "{" in b:
+            sys.exit("fx.tmpl.asm: a placeholder is left")
+        out.append(b)
+    return "\n".join(out)
+
+
 def build():
     t = (HERE / "mashbus.tmpl.asm").read_text()
-    out = t.replace("@MOCKTRON@\n", mocktron())
+    out = t.replace("@MOCKTRON@\n", mocktron()).replace("@FX@\n", fx())
     out = out.replace("; GENERATED from mashbus.tmpl.asm by gen.py", "; GENERATED (do not edit) from mashbus.tmpl.asm by gen.py", 1)
     names = LABEL.findall(out)
     dup = {n for n in names if names.count(n) > 1}

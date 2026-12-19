@@ -1,9 +1,10 @@
 ; ---------------------------------------------------------------------------
-; MASHBUS -- the master bus of payload A (core 0): MASHUP on the tracks you
-; choose, then MOCKTRON, on MAIN. Derived from Robbie's MASHUP and MOCKTRON
+; MASHBUS -- the master bus of payload A (core 0): MASHUP and the six (LP DOWN,
+; HP BUILD, WAH, GATE, ECO, CRUSH) on the tracks you choose, then MOCKTRON, on MAIN. Derived from Robbie's MASHUP and MOCKTRON
 ; (GPL-2.0-or-later).
 ;
-; GENERATED (do not edit) from mashbus.tmpl.asm by gen.py, which appends MOCKTRON's own
+; GENERATED (do not edit) from mashbus.tmpl.asm by gen.py, which writes the six's F stage
+; (fx.tmpl.asm) twice, L and R, and appends MOCKTRON's own
 ; generated code (modules/mocktron/mocktron.asm) from its message on: its
 ; frame loop (the ring, MASHUP's blend) is replaced by msb_heavy's, its
 ; P:$2d5 replay dropped, its light's MASHUP repack dropped. Edit the template.
@@ -30,6 +31,13 @@
 ;   hw 0       g, MASHUP's share at the frame's end, 0..$7fff ($7fff = 1)
 ;   hw 1..32   MASHUP's 16 x (L, R), each a sample's top 16 bits
 ;   hw 33      the tracks MASHUP replaces, bit k = track k + 1
+;   hw 50..81  ECO's wet sound, 16 x (L, R), added to MAIN as it is
+;   hw 82      h, the F stage's share at the frame's end, 0..$7fff
+;   hw 83      the flags: bit 0 LP DOWN, 1 HP BUILD, 2 WAH, 3 CRUSH, 4 ECO, 5 GATE
+;   hw 84, 85  LP DOWN's and HP BUILD's one-pole a (Q15)
+;   hw 86, 87  WAH's f and -q/2 (Q15, signed)
+;   hw 88      GATE's gain at the frame's end, 0..$7fff
+;   hw 89, 90  CRUSH's hold (samples) and its mask (the top 16 bits)
 ;   hw 49      $4d42 ('MB'): the block is the ColdFire's; anything else,
 ;              MASHUP is idle (SRAM as the boot left it)
 ; MOCKTRON's settings come as MOCKTRON's do: halfwords $37..$3f of the level
@@ -40,6 +48,12 @@
 ; asl #2, the move's limit), so live - B holds the other tracks and the
 ; inputs exactly. MASTER TRACK (MAIN is track 8 alone): the ColdFire plays
 ; no MASHUP; B would be MAIN itself, and is.
+;
+; The six: S = B + g (M - B), what the chosen tracks play now; T = F(S), CRUSH,
+; a quarter, LP DOWN, HP BUILD, WAH, GATE's gain, four times (fx.tmpl.asm);
+; out = live + g (M - B) + h (T - S) + ECO. h and GATE's gain move a step a
+; sample from their values at the frame's start to the block's; a filter's
+; states are cleared while it is off.
 ;
 ; Registers. Free at P:$2d5: r0 n0 r1 n1 and the data ALU; m0 is $ffffff
 ; (P:$2d3). Used at P:$2d5 or P:$35d and not kept: r2 r3 r4 r5 r7 n3 n4 n7;
@@ -58,8 +72,16 @@
 ;   $7d40 magic   $7d41 g   $7d42 g's step   $7d43 the tracks' sample pointer
 ;   $7d44 the gains' pointer   $7d45 the MASHUP sample pointer
 ;   $7d46 1 when msb_main copied this frame's gains   $7d49 the mask   $7d4b g at the end
+;   $7d47 unused   $7d48 unused   $7d4a h at either end (0: no F stage)   $7d4d ECO's pointer
+;   $7d4e ECO's share ($7fffff or 0)
 ;   $7d50..$7d57  the mask a track a word (0: not chosen)   $7d5f a scratch word
-;   $7d60..$7ddf  the frame's MAIN gains, 16 x 8 (copied while MASHUP plays)
+;   $7d58..$7d5b  LP DOWN, HP BUILD, WAH, CRUSH on (0: off)   $7d5c S   $7d5e the F stage's value
+;   $7d60..$7ddf  the frame's MAIN gains, 16 x 8 (copied while MASHUP or the F stage plays)
+;   $7de0 h   $7de1 h's step   $7de2 GATE's gain   $7de3 its step   $7de4 h at the end
+;   $7de5 GATE's gain at the end   $7de6 the flags   $7de8 LP's a   $7de9 HP's a
+;   $7dea WAH's f   $7deb WAH's -q/2   $7dec CRUSH's hold   $7ded its mask
+;   $7dee CRUSH's count   $7def 1 when this sample is CRUSH's
+;   $7df0..$7df6  L's states: LP 1, 2, HP 1, 2, WAH low, band, CRUSH's sample; R's at $7df8
 ; Y:$c00..$c7f   MOCKTRON's two channel blocks (L $c00, R $c40), as MOCKTRON
 ; Y:$c22..$c29   a sample's chosen tracks' gains, the others 0: words of L's
 ;                block MOCKTRON never reads or writes (its init clears them)
@@ -78,6 +100,16 @@ msb_main:
         do      #<$20,>msb_z
         move    a,x:(r1)+
 msb_z:
+        move    #>$7de0,r1
+        nop
+        nop
+        do      #<$20,>msb_iz
+        move    a,x:(r1)+
+msb_iz:
+        move    a,x:>$7d58
+        move    a,x:>$7d59
+        move    a,x:>$7d5a
+        move    a,x:>$7d5b
         move    a,x:>$7d41
         move    #>$4d4253,x0
         move    x0,x:>$7d40
@@ -108,7 +140,11 @@ msb_swap:
 ; before the cue mix reuses Y:$40..; $7d46 tells msb_heavy whether they were copied
         clr     a
         move    a,x:>$7d46
-        move    x:>$7d41,a
+        move    x:>$7d41,x0             ; g or h at the frame's start
+        move    x:>$7de0,a
+        or      x0,a
+        move    a1,x0
+        move    x0,a
         tst     a
         bne     msb_cg
         move    x:>$207,r7
@@ -123,6 +159,10 @@ msb_swap:
         bne     msb_out
         move    x:(r7+$320),a           ; hw 0, g at the end
         and     #>$00ffff,a
+        move    a1,x0
+        move    x:(r7+$372),a           ; hw 82, h at the end
+        and     #>$00ffff,a
+        or      x0,a
         move    a1,x0
         move    x0,a
         tst     a
@@ -152,6 +192,10 @@ msb_heavy:
 ; ---- the block (r7 = this frame's bank, the block at +$320); hw 49 'MB' or idle ----
         clr     a
         move    a,x:>$7d4b              ; g's end: 0 unless the block says
+        move    a,x:>$7de4              ; h's end and the flags: the same
+        move    a,x:>$7de6
+        move    #>$7fffff,x0            ; GATE's gain: 1
+        move    x0,x:>$7de5
         move    x:>$207,r7
         nop
         nop
@@ -175,15 +219,143 @@ msb_heavy:
         move    x:(r7+$341),a           ; hw 33, the mask
         and     #>$0000ff,a
         move    a1,x:>$7d49
+        move    x:(r7+$372),a           ; hw 82, h
+        and     #>$00ffff,a
+        asl     #$8,a,a
+        move    a1,x0
+        move    x0,a
+        move    #>$7fff00,x0
+        cmp     x0,a
+        move    #>$7fffff,x0
+        teq     x0,a
+        move    a1,x:>$7de4
+        move    x:(r7+$378),a           ; hw 88, GATE's gain
+        and     #>$00ffff,a
+        asl     #$8,a,a
+        move    a1,x0
+        move    x0,a
+        move    #>$7fff00,x0
+        cmp     x0,a
+        move    #>$7fffff,x0
+        teq     x0,a
+        move    a1,x:>$7de5
+        move    x:(r7+$373),a           ; hw 83, the flags
+        and     #>$00003f,a
+        move    a1,x:>$7de6
+        move    x:(r7+$374),a           ; hw 84..87: LP's a, HP's a, WAH's f, its -q/2
+        and     #>$00ffff,a
+        asl     #$8,a,a
+        move    a1,x:>$7de8
+        move    x:(r7+$375),a
+        and     #>$00ffff,a
+        asl     #$8,a,a
+        move    a1,x:>$7de9
+        move    x:(r7+$376),a
+        and     #>$00ffff,a
+        asl     #$8,a,a
+        move    a1,x:>$7dea
+        move    x:(r7+$377),a
+        and     #>$00ffff,a
+        asl     #$8,a,a
+        move    a1,x:>$7deb
+        move    x:(r7+$379),a           ; hw 89, CRUSH's hold
+        and     #>$00ffff,a
+        move    a1,x:>$7dec
+        move    x:(r7+$37a),a           ; hw 90, its mask
+        and     #>$00ffff,a
+        asl     #$8,a,a
+        move    a1,x:>$7ded
         move    x:>$7d46,a              ; the gains not copied (the block came after msb_main read
-        tst     a                       ; it): MASHUP waits a frame, g stays 0
+        tst     a                       ; it): MASHUP and the F stage wait a frame; ECO plays
         bne     msb_dec
         clr     a
         move    a,x:>$7d4b
+        move    a,x:>$7de4
+        move    x:>$7de6,a
+        and     #>$000010,a
+        move    a1,x:>$7de6
 msb_dec:
+; ---- the six this frame: each filter on or off, cleared while off; ECO's share; the steps --------
+        move    x:>$7de6,a
+        and     #>$000001,a
+        move    a1,x0
+        move    x:>$7d58,a              ; LP DOWN was on: its states go on
+        move    x0,x:>$7d58
+        tst     a
+        bne     msb_k1
+        clr     a
+        move    a,x:>$7df0
+        move    a,x:>$7df1
+        move    a,x:>$7df8
+        move    a,x:>$7df9
+msb_k1:
+        move    x:>$7de6,a
+        and     #>$000002,a
+        move    a1,x0
+        move    x:>$7d59,a
+        move    x0,x:>$7d59
+        tst     a
+        bne     msb_k2
+        clr     a
+        move    a,x:>$7df2
+        move    a,x:>$7df3
+        move    a,x:>$7dfa
+        move    a,x:>$7dfb
+msb_k2:
+        move    x:>$7de6,a
+        and     #>$000004,a
+        move    a1,x0
+        move    x:>$7d5a,a
+        move    x0,x:>$7d5a
+        tst     a
+        bne     msb_k3
+        clr     a
+        move    a,x:>$7df4
+        move    a,x:>$7df5
+        move    a,x:>$7dfc
+        move    a,x:>$7dfd
+msb_k3:
+        move    x:>$7de6,a
+        and     #>$000008,a
+        move    a1,x0
+        move    x:>$7d5b,a              ; CRUSH comes on: its first sample is taken
+        move    x0,x:>$7d5b
+        tst     a
+        bne     msb_k4
+        clr     a
+        move    a,x:>$7dee
+msb_k4:
+        move    x:>$7de6,a              ; ECO's share
+        and     #>$000010,a
+        move    a1,x0
+        move    x0,a
+        tst     a
+        beq     msb_e0
+        move    #>$7fffff,x0
+        move    x0,a
+msb_e0:
+        move    a1,x:>$7d4e
+        move    x:>$7de0,x0             ; h at either end: the F stage runs
+        move    x:>$7de4,a
+        or      x0,a
+        move    a1,x:>$7d4a
+        move    x:>$7de4,a              ; h's step a sample
+        move    x:>$7de0,x0
+        sub     x0,a
+        asr     #$4,a,a
+        move    a1,x:>$7de1
+        move    x:>$7de5,a              ; GATE's gain's step
+        move    x:>$7de2,x0
+        sub     x0,a
+        asr     #$4,a,a
+        move    a1,x:>$7de3
 ; ---- MASHUP this frame: g at either end (msb_main copied the gains if it was last frame) --
-        move    x:>$7d41,x0
+        move    x:>$7d41,x0             ; MASHUP, the F stage or ECO
         move    x:>$7d4b,a
+        or      x0,a
+        move    x:>$7d4a,x0
+        or      x0,a
+        move    x:>$7d4e,x0
         or      x0,a
         move    a1,x0
         move    x0,a
@@ -236,6 +408,9 @@ msb_mash:
         move    x:>$207,a
         add     #>$000321,a             ; hw 1, MASHUP's first sample
         move    a1,x:>$7d45
+        move    x:>$207,a
+        add     #>$000352,a             ; hw 50, ECO's first sample
+        move    a1,x:>$7d4d
         move    #>$7d00,r3              ; the live frame
         move    #>$7d20,r2              ; the result
         nop
@@ -247,6 +422,10 @@ msb_smp:
         move    a1,x:>$7d41
 ; ---- MOCKTRON on the result, each sample, then its message ----------------------------------
 msb_mtrn:
+        move    x:>$7de4,x0             ; h and GATE's gain at the frame's end, exactly
+        move    x0,x:>$7de0
+        move    x:>$7de5,x0
+        move    x0,x:>$7de2
         move    #>$c40,r7               ; its blocks as the boot left Y: cleared, flat (mk_initQ)
         nop
         nop
@@ -281,6 +460,26 @@ msb_one:
         move    x:>$7d42,x0
         add     x0,a
         move    a1,x:>$7d41
+        move    x:>$7de0,a              ; h and GATE's gain a sample on
+        move    x:>$7de1,x0
+        add     x0,a
+        move    a1,x:>$7de0
+        move    x:>$7de2,a
+        move    x:>$7de3,x0
+        add     x0,a
+        move    a1,x:>$7de2
+        clr     a                       ; CRUSH's clock: this sample is taken when its count is 0
+        move    a,x:>$7def
+        move    x:>$7dee,a
+        tst     a
+        bne     msb_cdn
+        move    #>$000001,x0
+        move    x0,x:>$7def
+        move    x:>$7dec,a
+msb_cdn:
+        move    #>$000001,x0
+        sub     x0,a
+        move    a1,x:>$7dee
 ; this sample's chosen gains, 8 words at Y:$c22 (a track not chosen: 0)
         move    x:>$7d44,r4
         move    #>$c22,r5
@@ -296,6 +495,7 @@ msb_one:
         move    a,y:(r5)+
 msb_row:
         move    r4,x:>$7d44             ; the next sample's gains, 8 words on
+        move    x:>$7d4d,r4             ; ECO's sample
         move    x:>$7d45,r1
 ; L
         move    x:>$7d43,r0
@@ -309,6 +509,7 @@ msb_row:
 msb_bl:
         asl     #$2,a,a                 ; B, as the mixdown forms MAIN
         move    a,x1                    ; limited as the mixdown's move limits it
+        move    a,x:>$7d5c              ; and S's start
         move    x:(r3)+,x0
         move    x0,b                    ; live
         move    x:(r1)+,a               ; MASHUP's sample (the host port's high byte stale)
@@ -318,6 +519,27 @@ msb_bl:
         sub     x1,a
         move    a,x0                    ; M - B, limited
         move    x:>$7d41,y0             ; g
+        mac     y0,x0,b                 ; live + g (M - B)
+        move    x:>$7d5c,a
+        mac     y0,x0,a                 ; S = B + g (M - B)
+        move    a,x:>$7d5c
+        move    x:>$7d4a,a              ; the F stage this frame: + h (T - S)
+        tst     a
+        beq     msb_nfl
+        bsr     msb_fxl
+        move    x:>$7d5c,x0
+        sub     x0,a
+        move    a,x0
+        move    x:>$7de0,y0
+        mac     y0,x0,b
+msb_nfl:
+        move    x:(r4)+,x0              ; + ECO
+        move    x0,a
+        asl     #$8,a,a
+        move    a1,y1
+        move    y1,a
+        move    a,x0
+        move    x:>$7d4e,y0
         mac     y0,x0,b
         move    b,x:>$7d5f
         move    x:>$7d5f,x0
@@ -336,6 +558,7 @@ msb_bl:
 msb_br:
         asl     #$2,a,a
         move    a,x1
+        move    a,x:>$7d5c
         move    x:(r3)+,x0
         move    x0,b
         move    x:(r1)+,a
@@ -344,17 +567,232 @@ msb_br:
         move    y1,a
         sub     x1,a
         move    a,x0
-        move    x:>$7d41,y0
+        move    x:>$7d41,y0             ; g
+        mac     y0,x0,b                 ; live + g (M - B)
+        move    x:>$7d5c,a
+        mac     y0,x0,a                 ; S = B + g (M - B)
+        move    a,x:>$7d5c
+        move    x:>$7d4a,a              ; the F stage this frame: + h (T - S)
+        tst     a
+        beq     msb_nfr
+        bsr     msb_fxr
+        move    x:>$7d5c,x0
+        sub     x0,a
+        move    a,x0
+        move    x:>$7de0,y0
+        mac     y0,x0,b
+msb_nfr:
+        move    x:(r4)+,x0              ; + ECO
+        move    x0,a
+        asl     #$8,a,a
+        move    a1,y1
+        move    y1,a
+        move    a,x0
+        move    x:>$7d4e,y0
         mac     y0,x0,b
         move    b,x:>$7d5f
         move    x:>$7d5f,x0
         move    x0,x:(r2)+
         move    r1,x:>$7d45
+        move    r4,x:>$7d4d
         move    x:>$7d43,a              ; the next sample's track 1 L
         add     #>$000002,a
         move    a1,x:>$7d43
         rts
 
+; ---- the six's F stage, one channel (L): T = F(S), S at $7d5c, T in a on return -------------
+; gen.py writes it twice, L with its states at $7df0.., R at $7df8..; it uses a, x0, x1, y0, y1
+; and the stage's value at $7d5e; b (the channel's result) is kept
+msb_fxl:
+        move    x:>$7d5b,a              ; CRUSH: one sample in N, its top bits
+        tst     a
+        beq     mfl_01
+        move    x:>$7def,a              ; this sample is taken
+        tst     a
+        beq     mfl_02
+        move    x:>$7d5c,a
+        move    x:>$7ded,x0
+        and     x0,a
+        move    a1,x:>$7df6
+mfl_02:
+        move    x:>$7df6,a
+        bra     mfl_03
+mfl_01:
+        move    x:>$7d5c,a
+mfl_03:
+        asr     #$2,a,a                 ; a quarter: the resonance's headroom
+        move    a,x:>$7d5e
+        move    x:>$7d58,a              ; LP DOWN: two one-poles, s += a (x - s)
+        tst     a
+        beq     mfl_04
+        move    x:>$7d5e,a
+        move    x:>$7df0,x0
+        sub     x0,a
+        move    a,x0
+        move    x:>$7de8,y0
+        move    x:>$7df0,a
+        mac     y0,x0,a
+        move    a,x:>$7df0
+        move    x:>$7df1,x0
+        sub     x0,a
+        move    a,x0
+        move    x:>$7df1,a
+        mac     y0,x0,a
+        move    a,x:>$7df1
+        move    a,x:>$7d5e
+mfl_04:
+        move    x:>$7d59,a              ; HP BUILD: two one-pole high passes, x - s, s += a (x - s)
+        tst     a
+        beq     mfl_05
+        move    x:>$7d5e,a
+        move    x:>$7df2,x0
+        sub     x0,a
+        move    a,x0
+        move    x:>$7de9,y0
+        move    x:>$7df2,a
+        mac     y0,x0,a
+        move    a,x:>$7df2
+        move    a,x0
+        move    x:>$7d5e,a
+        sub     x0,a
+        move    a,x:>$7d5e
+        move    x:>$7df3,x0
+        sub     x0,a
+        move    a,x0
+        move    x:>$7df3,a
+        mac     y0,x0,a
+        move    a,x:>$7df3
+        move    a,x0
+        move    x:>$7d5e,a
+        sub     x0,a
+        move    a,x:>$7d5e
+mfl_05:
+        move    x:>$7d5a,a              ; WAH: Chamberlin's state variable filter, its band
+        tst     a
+        beq     mfl_06
+        move    x:>$7df5,x0              ; low += f band
+        move    x:>$7dea,y0
+        move    x:>$7df4,a
+        mac     y0,x0,a
+        move    a,x:>$7df4
+        move    a,x0
+        move    x:>$7d5e,a              ; high = in - low - q band
+        sub     x0,a
+        move    x:>$7df5,x0
+        move    x:>$7deb,y0
+        mac     y0,x0,a
+        mac     y0,x0,a
+        move    a,x0
+        move    x:>$7dea,y0             ; band += f high
+        move    x:>$7df5,a
+        mac     y0,x0,a
+        move    a,x:>$7df5
+        asr     #$1,a,a                 ; half the band: its peak 1.25
+        move    a,x:>$7d5e
+mfl_06:
+        move    x:>$7d5e,x0             ; GATE's gain (1 while GATE is off), the quarter back
+        move    x:>$7de2,y0
+        clr     a
+        mac     y0,x0,a
+        asl     #$2,a,a
+        rts
+
+; ---- the six's F stage, one channel (R): T = F(S), S at $7d5c, T in a on return -------------
+; gen.py writes it twice, L with its states at $7df0.., R at $7df8..; it uses a, x0, x1, y0, y1
+; and the stage's value at $7d5e; b (the channel's result) is kept
+msb_fxr:
+        move    x:>$7d5b,a              ; CRUSH: one sample in N, its top bits
+        tst     a
+        beq     mfr_01
+        move    x:>$7def,a              ; this sample is taken
+        tst     a
+        beq     mfr_02
+        move    x:>$7d5c,a
+        move    x:>$7ded,x0
+        and     x0,a
+        move    a1,x:>$7dfe
+mfr_02:
+        move    x:>$7dfe,a
+        bra     mfr_03
+mfr_01:
+        move    x:>$7d5c,a
+mfr_03:
+        asr     #$2,a,a                 ; a quarter: the resonance's headroom
+        move    a,x:>$7d5e
+        move    x:>$7d58,a              ; LP DOWN: two one-poles, s += a (x - s)
+        tst     a
+        beq     mfr_04
+        move    x:>$7d5e,a
+        move    x:>$7df8,x0
+        sub     x0,a
+        move    a,x0
+        move    x:>$7de8,y0
+        move    x:>$7df8,a
+        mac     y0,x0,a
+        move    a,x:>$7df8
+        move    x:>$7df9,x0
+        sub     x0,a
+        move    a,x0
+        move    x:>$7df9,a
+        mac     y0,x0,a
+        move    a,x:>$7df9
+        move    a,x:>$7d5e
+mfr_04:
+        move    x:>$7d59,a              ; HP BUILD: two one-pole high passes, x - s, s += a (x - s)
+        tst     a
+        beq     mfr_05
+        move    x:>$7d5e,a
+        move    x:>$7dfa,x0
+        sub     x0,a
+        move    a,x0
+        move    x:>$7de9,y0
+        move    x:>$7dfa,a
+        mac     y0,x0,a
+        move    a,x:>$7dfa
+        move    a,x0
+        move    x:>$7d5e,a
+        sub     x0,a
+        move    a,x:>$7d5e
+        move    x:>$7dfb,x0
+        sub     x0,a
+        move    a,x0
+        move    x:>$7dfb,a
+        mac     y0,x0,a
+        move    a,x:>$7dfb
+        move    a,x0
+        move    x:>$7d5e,a
+        sub     x0,a
+        move    a,x:>$7d5e
+mfr_05:
+        move    x:>$7d5a,a              ; WAH: Chamberlin's state variable filter, its band
+        tst     a
+        beq     mfr_06
+        move    x:>$7dfd,x0              ; low += f band
+        move    x:>$7dea,y0
+        move    x:>$7dfc,a
+        mac     y0,x0,a
+        move    a,x:>$7dfc
+        move    a,x0
+        move    x:>$7d5e,a              ; high = in - low - q band
+        sub     x0,a
+        move    x:>$7dfd,x0
+        move    x:>$7deb,y0
+        mac     y0,x0,a
+        mac     y0,x0,a
+        move    a,x0
+        move    x:>$7dea,y0             ; band += f high
+        move    x:>$7dfd,a
+        mac     y0,x0,a
+        move    a,x:>$7dfd
+        asr     #$1,a,a                 ; half the band: its peak 1.25
+        move    a,x:>$7d5e
+mfr_06:
+        move    x:>$7d5e,x0             ; GATE's gain (1 while GATE is off), the quarter back
+        move    x:>$7de2,y0
+        clr     a
+        mac     y0,x0,a
+        asl     #$2,a,a
+        rts
 ; ===========================================================================
 ; MOCKTRON (modules/mocktron, by Robbie), its generated code from its message on
 ; ===========================================================================
