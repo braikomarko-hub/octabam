@@ -10,12 +10,15 @@
 |   GRID RECORDING off (0x460d1736 = 0): there PAGE changes the page;
 |   FUNC not held (key 0x2d: row 5, bit 5 of the held keys 0x46100b18);
 |   the trig mode (0x460d16f0) TRACKS (0) or QUICK MUTE (4): the modes in
-|   which PAGE alone does nothing (0x4004fd74 returns at 0x4004ffba);
+|   which PAGE alone does nothing (0x4004fd74 returns at 0x4004ffba); with
+|   MASHUP in DELAY CONTROL's place (OHF_MASHUP, remix.inc) also 5, where
+|   MASHUP's trig keys leave DELAY CONTROL's pages unused;
 | and then d2 = 1 for the press, which takes stock's UP + PAGE path (FILL on,
 | 0x460d1a8c = 1), and for that press's own release (FILL off). ohf_own
 | remembers that the press was taken, so a release whose press was stock's
 | stays stock's whatever was let go in between.
 
+        .include "remix.inc"            | OHF_MASHUP: MASHUP or MASHBUS in the remix
         .text
         .global ohf_up, ohf_own
 
@@ -46,6 +49,11 @@ ohf_up:
         beq.s   2f                      | TRACKS
         moveq   #4,%d1
         cmp.l   %d1,%d0
+        .if     OHF_MASHUP
+        beq.s   2f                      | QUICK MUTE
+        moveq   #5,%d1
+        cmp.l   %d1,%d0                 | MASHUP
+        .endif
         bne.s   9f                      | a mode whose PAGE pages: stock's
 2:      moveq   #1,%d2                  | read as UP + PAGE
         tst.l   %d3

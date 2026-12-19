@@ -24,6 +24,12 @@ from remix.schema import Category, Detour, Evidence, Gate, Kind, Level, Linked, 
 
 H = bytes.fromhex
 
+
+def mashup_inc(modules, remix):
+    """OHF_MASHUP: 1 when MASHUP (or MASHBUS, which carries it) takes DELAY CONTROL's trig mode (5), whose
+    PAGE then pages nothing MASHUP uses: PAGE alone holds FILL there too. 0 assembles ohf.s's own bytes."""
+    return f"        .set    OHF_MASHUP, {int('MASHUP' in modules or 'MASHBUS' in modules)}\n"
+
 MODULE = Module(
     name="onehandfill", key="ONEHANDFILL", kind=Kind.CF_PATCH,
     category=Category.MACHINES, author="24piccolidemoni",
@@ -33,8 +39,8 @@ MODULE = Module(
                             "UP / DOWN / UP + DOWN + PAGE, GRID RECORDING, FUNC + PAGE and the trig modes "
                             "whose PAGE pages are stock's"),),
     doc="PAGE alone holds FILL while pressed (as UP + PAGE), in the TRACKS and QUICK MUTE trig modes "
-        "outside GRID RECORDING; every other PAGE gesture is stock's.",
-    linked=(Linked("ohf", "modules/onehandfill/ohf.s", cpu="54455", dram=True),),
+        "(and MASHUP's, beside MASHUP or MASHBUS) outside GRID RECORDING; every other PAGE gesture is stock's.",
+    linked=(Linked("ohf", "modules/onehandfill/ohf.s", cpu="54455", dram=True, include=mashup_inc),),
     detours=(
         Detour(0x40050002, H("243946c7ddb6"), "ohf", "ohf_up",
                "PAGE's read of UP held (move.l 0x46c7ddb6,%d2): PAGE alone, where it does nothing, reads UP "

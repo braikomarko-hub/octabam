@@ -10,7 +10,8 @@ After each gesture the gate reads the FILL word 0x46107958, the per-track
 active and pending bytes (0x46107959, 0x46107969), the momentary flag
 0x460d1a8c and ohf_own:
 
-  alone       trig mode TRACKS, then QUICK MUTE: PAGE pressed -> FILL on and
+  alone       trig mode TRACKS, then QUICK MUTE (and MASHUP, mode 5, when the
+              remix carries MASHUP or MASHBUS): PAGE pressed -> FILL on and
               momentary, still on 300 ms later; released -> FILL off
   modes       CHROMATIC, SLOTS, SLICES, DELAY CONTROL: PAGE alone leaves FILL
               off and reaches the trig mode's PAGE (0x4004fd74: pages, slot
@@ -132,7 +133,7 @@ def fill_off(p):
     p.key("up", True); p.tap("page"); p.key("up", False)
 
 
-def panel(tag, mkii, sym, check):
+def panel(tag, mkii, sym, check, mashup=False):
     own = sym["ohf_own"]
     p = Port(["--image", OUT / "image.bin", "--interactive", "--frame", "--main-level", "off",
               *(["--mkii"] if mkii else [])], OUT / f"port_{tag}.txt")
@@ -140,7 +141,7 @@ def panel(tag, mkii, sym, check):
         p.run(3000)
         p.tap("no", 300)                        # the boot's SET DATE/TIME prompt
         p.cmd(f"watch {MODE_PAGE:#x}")
-        for mode, name in ((0, "TRACKS"), (4, "QUICK MUTE")):
+        for mode, name in ((0, "TRACKS"), (4, "QUICK MUTE"), *(((5, "MASHUP"),) if mashup else ())):
             p.poke_long(TMODE, mode)
             p.hits()
             p.key("page", True)
@@ -154,7 +155,7 @@ def panel(tag, mkii, sym, check):
                   f"the mode's PAGE reached {n} time(s)",
                   held["fill"] == 1 and held["mom"] == 1 and held["own"] == 1 and later["fill"] == 1
                   and after["fill"] == 0 and after["mom"] == 0 and after["own"] == 0 and n == 0)
-        for mode, name in ((1, "CHROMATIC"), (2, "SLOTS"), (3, "SLICES"), (5, "DELAY CONTROL")):
+        for mode, name in ((1, "CHROMATIC"), (2, "SLOTS"), (3, "SLICES"), *(() if mashup else ((5, "DELAY CONTROL"),))):
             p.poke_long(TMODE, mode)
             p.hits()
             p.key("page", True)
@@ -251,8 +252,10 @@ def main():
         if not ok:
             fails.append(what)
 
-    panel("MKI", False, sym, check)
-    panel("MKII", True, sym, check)
+    mods = registry.remix(remix).modules
+    mashup = "MASHUP" in mods or "MASHBUS" in mods
+    panel("MKI", False, sym, check, mashup)
+    panel("MKII", True, sym, check, mashup)
     print(f"verify_onehandfill: {len(fails)} failure(s)" + (": " + "; ".join(fails) if fails else ""))
     return 1 if fails else 0
 

@@ -16,6 +16,7 @@ Hold **[PAGE]** on its own to play FILL, and let go to stop it. It is the same a
 
 - in GRID RECORDING it changes the pattern page;
 - with the trig keys in CHROMATIC, SLOTS, SLICES or DELAY CONTROL mode it does what stock does there, such as stepping the slot or slice pages.
+- in a remix with MASHUP (or MASHBUS), MASHUP's trig mode takes DELAY CONTROL's place and **[PAGE]** alone holds FILL there too, as in TRACKS.
 
 **[PAGE]** alone also ends a latched FILL, at its release, as **[UP]** + **[PAGE]** does.
 
