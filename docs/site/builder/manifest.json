@@ -1,56 +1,36 @@
 {
- "version": "v0.6.4",
- "commit": "03d2eacc6d2e06b24158c02ed04326838486b2d3",
+ "version": "v0.7.1",
+ "commit": "f8b907c5dd57bdce24d4466fe079be5dbc0e3fd0",
  "dev": false,
- "build": "64",
- "date": "2026-12-12",
+ "build": "71",
+ "date": "2026-12-19",
  "remixes": [
   {
    "name": "octabam",
    "title": "octabam",
-   "version": "OCTABAM64",
-   "imageName": "OCTABAM 64",
+   "version": "OCTABAM71",
+   "imageName": "OCTABAM 71",
    "patch": "patches/octabam.obp",
-   "patchBytes": 353210,
-   "sha256": "3482025584487b4459cd8d16943466d96adc6d893682e0debbd9b76b90522b0c"
+   "patchBytes": 358434,
+   "sha256": "257cc49c4bc3472c987ffc7f0287277eea82ddc1a2a8783ffbf0e5487f7013fd"
   },
   {
    "name": "octabam-verbs",
    "title": "octabam-verbs",
-   "version": "OCTABAM64",
-   "imageName": "OCTABAM-VRB 64",
+   "version": "OCTABAM71",
+   "imageName": "OCTABAM-VRB 71",
    "patch": "patches/octabam-verbs.obp",
-   "patchBytes": 341219,
-   "sha256": "965890c0b922ac3b8fe8b4cf3af4557e7331e41ac36fb89e7e1a95465a512f27"
+   "patchBytes": 348617,
+   "sha256": "76f239f68cfdb7854b21234be66c7f77d98994f76fa0cff3f823f0cf81cf6a22"
   },
   {
    "name": "octabam-bus",
    "title": "octabam-bus",
-   "version": "OCTABAM64",
-   "imageName": "OCTABAM-BUS 64",
+   "version": "OCTABAM71",
+   "imageName": "OCTABAM-BUS 71",
    "patch": "patches/octabam-bus.obp",
-   "patchBytes": 267474,
-   "sha256": "8f28c9d487da60c1d397870912089e6637456bf6700bb6574fb6f4097b01528e"
-  },
-  {
-   "name": "acidtrack",
-   "title": "acidtrack",
-   "version": "OCTABAM64",
-   "imageName": "ACIDTRACK 64",
-   "patch": "patches/acidtrack.obp",
-   "patchBytes": 219284,
-   "sha256": "c24fe890e9cf23938a5d53d1810346e96c6df7dba9c9af82bb06ec21ed4a29a7",
-   "community": true
-  },
-  {
-   "name": "cxosc-core",
-   "title": "cxosc-core",
-   "version": "OCTABAM64",
-   "imageName": "CXOSC-CORE 64",
-   "patch": "patches/cxosc-core.obp",
-   "patchBytes": 119818,
-   "sha256": "1fdf149e4c321fffe440a1abdc3f633bc07a3643f5992c7f0599da06a5ec9caa",
-   "community": true
+   "patchBytes": 341256,
+   "sha256": "4acd6297c04c2cb0b72957155d17202f58dfb7e81c7492b8152314e61a659657"
   }
  ]
 }

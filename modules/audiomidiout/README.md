@@ -1,6 +1,6 @@
 # `audiomidiout` -- AUDIO MIDI OUT
 
-Audio tracks T1..T8 play MIDI notes on the DIN MIDI OUT. Each audio trig sends a note-on, and a note-off follows a fixed gate later. The channel is set per pattern and per track. A track set to OFF, the default, sends nothing.
+Audio tracks T1..T8 play MIDI notes on the DIN MIDI OUT and, in a remix with USB, on USB MIDI too. Each audio trig sends a note-on, and a note-off follows a fixed gate later. The channel is set per pattern and per track. A track set to OFF, the default, sends nothing.
 
 ## Use
 
@@ -18,6 +18,8 @@ Each note is:
 - **pitch:** 60 (C4) plus the whole semitones the PTCH display shows. PTCH is the pitch on the PLAYBACK page, including a lock or a chromatic trig. PTCH 0.0 is note 60, -12.0 is 48 and +12.0 is 72. A fraction is dropped as the display drops it: +3.4 plays 63 and -3.4 plays 57. In the parameter's raw value (64 + 5 per step of a semitone, a tenth of 0.2 per raw step) the note is `60 + (raw - 64) / 5`, truncated toward zero. That is the conversion stock's PTCH formatter `0x4003b4b0` prints (`%c%d.%d`: the sign, `|raw - 64| / 5`, then `(|raw - 64| mod 5) * 2`).
 - **velocity:** 100.
 - **length:** 160 frames, about 58 ms.
+
+A muted track sends no new note-on, whichever way it is muted: stock's mute, a PATTERN MUTE layer, or another track soloed (the track is soloed out). The module reads stock's mute/solo word (`0x80000008`: bits 8-15 mute, bits 0-7 solo), which PATTERN MUTE republishes as GLOBAL or PATTERN, so it needs neither PATTERN MUTE nor MUTE MODES in the remix and follows MUTE MODES' silenced set in every mode (including OTFX and DT, where the sequencer keeps running). A note already sounding when the track is muted still ends at its gate; unmuting sends notes again from the next trig. The check sits in the note-on only, after the fast exit, so a track with MIDI OUT on OFF pays nothing for it.
 
 A repeat (retrig) closes the note and sends it again. A new trig on the track closes the previous note first. A pattern change closes every note at once. So does a track that stops being rendered, after a machine, Part or project change.
 

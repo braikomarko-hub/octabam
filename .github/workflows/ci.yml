@@ -25,13 +25,15 @@ permissions:
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
+# Each PR job compares the checked-out merge commit to its event base.
+# origin/main can move between planning and a queued worker starting.
 jobs:
   classify:
     # Which of the jobs below this diff can reach; a skipped job is a grey
     # check, not a pass. No usable diff (workflow_dispatch) -> everything.
     name: 🔍 Classify Changes
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     outputs:
       coldfire: ${{ steps.map.outputs.coldfire }}
       dsp: ${{ steps.map.outputs.dsp }}
@@ -54,11 +56,20 @@ jobs:
         id: map
         run: |
           if [ "${{ github.event_name }}" = "pull_request" ]; then
-            base="origin/${{ github.base_ref }}"
+            base="${{ github.event.pull_request.base.sha }}"
           else
             base="${{ github.event.before }}"
           fi
           python3 tools/verify/ci_paths.py --base "$base" --github-output >> "$GITHUB_OUTPUT"
+
+      # Fills and saves the run's git mirror of the submodules and vendored pins once, so every later job restores it
+      # and fetches nothing (.github/actions/submodules). A failure here only costs the later jobs their own fetch.
+      - name: 📥 Fill the Pins Mirror
+        continue-on-error: true
+        uses: ./.github/actions/submodules
+        with:
+          save: 'true'
+          checkout: 'false'
 
   plan:
     # The units this diff reaches (tools/verify/reach.py --json: `matrix`), one per gate job, without the ones whose
@@ -96,9 +107,9 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
 
-      # actions/checkout updates submodules one at a time; these are 16 clones
+      # from the run's git mirror, which classify saved (.github/actions/submodules)
       - name: 📥 Submodules
-        run: git submodule update --init --force --depth 1 --jobs 16
+        uses: ./.github/actions/submodules
 
       - name: 🧰 Setup
         uses: ./.github/actions/gates-setup
@@ -140,7 +151,7 @@ jobs:
         id: plan
         run: |
           if [ "${{ github.event_name }}" = "pull_request" ]; then
-            base="origin/${{ github.base_ref }}"
+            base="${{ github.event.pull_request.base.sha }}"
           else
             base="${{ github.event.before }}"
           fi
@@ -268,9 +279,9 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
 
-      # actions/checkout updates submodules one at a time; these are 16 clones
+      # from the run's git mirror, which classify saved (.github/actions/submodules)
       - name: 📥 Submodules
-        run: git submodule update --init --force --depth 1 --jobs 16
+        uses: ./.github/actions/submodules
 
       - name: 🧰 Setup
         uses: ./.github/actions/gates-setup
@@ -284,7 +295,7 @@ jobs:
         if: matrix.name == 'refhash'
         run: |
           if [ "${{ github.event_name }}" = "pull_request" ]; then
-            base="origin/${{ github.base_ref }}"
+            base="${{ github.event.pull_request.base.sha }}"
           else
             base="${{ github.event.before }}"
           fi
@@ -343,10 +354,11 @@ jobs:
           REACH_PACK: ${{ matrix.pack }}
         run: |
           if [ "${{ github.event_name }}" = "pull_request" ]; then
-            base="origin/${{ github.base_ref }}"
+            base="${{ github.event.pull_request.base.sha }}"
           else
             base="${{ github.event.before }}"
           fi
+          export REFHASH_BASE="$base"
           touch "$RUNNER_TEMP/unit-start"
           set -o pipefail
           make reach RUN=1 KEEP=1 JOBS=3 BASE="$base" REACHARGS='--only "'"$UNIT"'"' 2>&1 | tee "$RUNNER_TEMP/reach.log"
@@ -504,9 +516,9 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
 
-      # actions/checkout updates submodules one at a time; these are 16 clones
+      # from the run's git mirror, which classify saved (.github/actions/submodules)
       - name: 📥 Submodules
-        run: git submodule update --init --force --depth 1 --jobs 16
+        uses: ./.github/actions/submodules
 
       - name: 🐍 Setup Python
         uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
@@ -517,6 +529,12 @@ jobs:
       # they must exist before the doclinks scan of the tracked pages
       - name: 📝 Generate Pages
         run: python3 tools/site/gen_pages.py
+
+      - name: Check new module screenshots
+        if: github.event_name == 'pull_request'
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+        run: python3 tools/verify/verify_new_screenshots.py "$PR_BASE"
 
       - name: 🔗 Verify Docs
         run: make verify-docs

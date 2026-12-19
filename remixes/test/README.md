@@ -5,11 +5,15 @@ Each carries one module, or one combination, for that module's gates: `make chec
 | remix | contains |
 |---|---|
 | [`analog-bassdrum`](analog-bassdrum/README.md) | Analog BD source machine, switchable 808/909, stock AMP and FX. |
+| [`apply-scene`](apply-scene/README.md) | APPLY SCENE with BRAIN, KITS and SCENES P2 on the stock effects. |
 | [`arr-row-cap`](arr-row-cap/README.md) | stock effects with ARR ROW CAP: the arranger's append stops at 256 rows. |
 | [`ata-write-guard`](ata-write-guard/README.md) | Stock effects with the first PIO card write guarded through bookkeeping. |
 | [`atomizer`](atomizer/README.md) | AtoMizer resident in the stock reverbs' words, beside the other stock effects. |
 | [`audiomidiout`](audiomidiout/README.md) | smoke: AUDIOMIDIOUT alone, with STORE (audiomidi.work) |
 | [`audiomidiout-usb`](audiomidiout-usb/README.md) | AUDIOMIDIOUT with USB and USB MIDI TRACKS: the shared retrig operand chains both |
+| [`aux-control`](aux-control/README.md) | Edit independent delay and reverb returns per Part in TEMPO. |
+| [`aux-frame`](aux-frame/README.md) | One delay and one reverb per frame with independent controls and stereo mixer returns. |
+| [`aux-returns`](aux-returns/README.md) | Stereo delay and reverb returns at the mixer, with T1 and T5 as send sources. |
 | [`bar-led`](bar-led/README.md) | stock effects with BAR LED: the tempo LED flashes green on the pattern's 1 while playing. |
 | [`batch-bugfixes`](batch-bugfixes/README.md) | stock effects with BATCH_BUGFIXES: the MIDI Plays-Free trig, empty-pattern LED and Part-change carryover fixes. |
 | [`bbd`](bbd/README.md) | BBD beside the stock effects (all but SPRING REV and PLATE REV, whose words it takes). |
@@ -20,6 +24,9 @@ Each carries one module, or one combination, for that module's gates: `make chec
 | [`bus`](bus/README.md) | The plain two-server image: BusVerb + BusDelay + send bus + tempo sync. |
 | [`bus-notempo`](bus-notempo/README.md) | bus with TEMPO SYNC's CAVE pinned OFF (diagnostic). |
 | [`bus-tempo-replay`](bus-tempo-replay/README.md) | bus with TEMPO SYNC's CAVE pinned REPLAY (diagnostic). |
+| [`cfm-cal`](cfm-cal/README.md) | LOAD METER + USB + CF CALIB with the stock effects except PHASER. |
+| [`cfm-calf`](cfm-calf/README.md) | LOAD METER + USB + CF CALIB FLEX, with REMIX SWITCH and REMOTE so the unit tools reach it, and the stock effects except PHASER. |
+| [`cfm-swf`](cfm-swf/README.md) | LOAD METER + USB + CF STOPWATCH, with REMIX SWITCH and REMOTE so the unit tools reach it, and the stock effects except PHASER. |
 | [`cfmeter`](cfmeter/README.md) | octatrick (less TUNER and the USB input) + CF METER on T8's FX2: ColdFire idle time and frame-interrupt duration, over USB. |
 | [`cfmeter-port`](cfmeter-port/README.md) | cfmeter without the idle loop: the port gate for the readout chain and the interrupt timing. |
 | [`cfmeter-post`](cfmeter-post/README.md) | octatrick (less TUNER and the USB input) + CF METER on T8's FX2, with USB TRACKS POST in place of TRACKS MAIN CUE: POST's ColdFire cost, over USB. |
@@ -51,8 +58,13 @@ Each carries one module, or one combination, for that module's gates: `make chec
 | [`ext-probe`](ext-probe/README.md) | octabam's core and stock effects (EQUALIZER's id is the probe's) with EXTPROBE on FX1: the highest window word a reverb writes. |
 | [`fet76`](fet76/README.md) | FET76 (modelled on the UREI 1176LN FET limiter) on FX1 and FX2, beside the stock effects but CHORUS, SPATIALIZER, PLATE REV and SPRING REV. |
 | [`filler`](filler/README.md) | smoke: FILLER (and ONEHANDFILL, whose PAGE alone it lets choose tracks for) |
+| [`filler-amo`](filler-amo/README.md) | smoke: FILLER with AUDIOMIDIOUT and STORE: STORE's clients 12 and 13 in one image (their tables, both files refused and saved) |
 | [`frame-guard`](frame-guard/README.md) | Stock effects with a late frame interrupt held out of the DSP's stall window. |
+| [`frame-recovery`](frame-recovery/README.md) | FRAME GUARD with the repeated audio bank probe. |
 | [`free-loop`](free-loop/README.md) | stock effects with FREE LOOP: a loop pedal per track, the first free loop sets the tempo. |
+| [`granular`](granular/README.md) | The four-grain FLEX source engine and stock effects. |
+| [`granular-bus`](granular-bus/README.md) | Standard octabam-bus's utilities, delay/reverb hosts, SEND and FX1 effects, with GRANULAR replacing OCTA303 and CX OSC. |
+| [`granular-octabam`](granular-octabam/README.md) | Standard octabam's utilities, stock and demand-loaded effects, with GRANULAR replacing OCTA303, WAVE CF and CX OSC. |
 | [`hooks`](hooks/README.md) | REC THRESHOLD and FREE LOOP together (HOOKS bridges the status icons) with STORE and the stock effects. |
 | [`hooks-boot`](hooks-boot/README.md) | BOOT TRACE beside STORE and MIDI LOOPBACK: HOOKS runs both at the boot's post-loader call. |
 | [`hooks-chrom-303`](hooks-chrom-303/README.md) | OCTA303 (the OCTA-303 machine) beside SCALE QUANTIZER: HOOKS gives a 303 track's CHROMATIC keys to OCTA303 and every other track's to SCALE QUANTIZER. |
@@ -71,11 +83,14 @@ Each carries one module, or one combination, for that module's gates: `make chec
 | [`kyoti-mute-sidechain`](kyoti-mute-sidechain/README.md) | stock effects with MUTE_MODES and SIDECHAIN_COMPRESSOR together: a muted KEY track keeps feeding the compressor (SC_KEY). |
 | [`lazy-chop`](lazy-chop/README.md) | stock effects with LAZY CHOP (tap TRIG 1..16 to slice a take) and BUFFER SAVER. |
 | [`lock-edit`](lock-edit/README.md) | stock effects with LOCK EDIT ([TRIG]+[BANK] in grid recording opens the audio editor on the step's sample and slice). |
+| [`locks-neighbor-link`](locks-neighbor-link/README.md) | LOCKS playable audio parameter snapshots and NEIGHBOR LINK, with KITS and all stock effects. |
 | [`lofi-amf-fix`](lofi-amf-fix/README.md) | Reference minimal build: the LO-FI AMF mpysu->mpyuu fix, alone. |
 | [`lofi2`](lofi2/README.md) | LOFI2 beside the stock effects (all but PLATE REV and SPRING REV, whose words it takes). |
 | [`machines`](machines/README.md) | DRUMMER and ANALOG BD in one image: MACHINES gives the track's machine list seven rows, DRUMMER on row 5 and ANALOG BD on row 6, and the list scrolls. |
 | [`mashbus`](mashbus/README.md) | MASHBUS, the master bus on payload A: MASHUP and the six on the tracks you choose, then MOCKTRON on MAIN, SPRING REV and DARK REV off the effect lists to make room. |
 | [`mashup`](mashup/README.md) | MASHUP with MOCKTRON (which it needs) on the stock Octatrack, SPRING REV off the effect lists to make room for MOCKTRON: a trig mode in DELAY CONTROL's place (FUNC + UP / DOWN). |
+| [`masterless-pickup`](masterless-pickup/README.md) | BRAIN, STORE, and MASTERLESS PICKUP (8 independent Pickup loops). |
+| [`microtuning`](microtuning/README.md) | MICROTUNING (Just Intonation, 7-limit harmonic, Pythagorean, Maqam Rast/Bayati, Bohlen-Pierce, Carlos Alpha in BRAIN > SETTINGS) with BRAIN, STORE and the stock effects. |
 | [`midi-follow`](midi-follow/README.md) | Per-track RFOL source selection on MIDI NOTE SETUP; Part-owned bass following. |
 | [`midi-follow-events`](midi-follow-events/README.md) | MIDI Follow with EUCLID and PLOCKS P2 sharing EVENTS notifications. |
 | [`midi-loopback`](midi-loopback/README.md) | Stock effects plus the Part-scoped per-track MIDI loopback routing. |
@@ -97,6 +112,8 @@ Each carries one module, or one combination, for that module's gates: `make chec
 | [`pattern-mute-modes`](pattern-mute-modes/README.md) | smoke: PATTERN MUTE and MUTE_MODES together, stock effects |
 | [`persistent-buffers`](persistent-buffers/README.md) | Recorder buffers BUFFERS/REC1.wav..REC8.wav under the project on SAVE / LOAD. |
 | [`pext-probe`](pext-probe/README.md) | PEXT PROBE on FX1 and USB audio out (TRACKS) beside the stock effects (all but EQUALIZER, whose id it takes, and PLATE REV and SPRING REV, whose words it takes). |
+| [`pickup-window`](pickup-window/README.md) | PICKUP WINDOW (live 18-step DIV + [FUNC] even snap + SHFT 0..127 window scanner on Pickup SRC). |
+| [`pickup-xfade`](pickup-xfade/README.md) | stock effects with PICKUP XFADE: seamless loop-boundary and overdub crossfades on Pickup Machines. |
 | [`plocks-p2`](plocks-p2/README.md) | Page-2 parameter locks (PLOCKS P2) and page-2 scene locks (SCENES P2), stock effects. |
 | [`quantize-live-rec-toggle`](quantize-live-rec-toggle/README.md) | stock effects with QUANTIZE_LIVE_REC_TOGGLE: QUANTIZE LIVE REC from [REC] + [PLAY]. |
 | [`rec-cs1-skip`](rec-cs1-skip/README.md) | stock effects with REC CS1 SKIP: the recorder's control-record update without its redundant CS1 writes. |
@@ -110,6 +127,8 @@ Each carries one module, or one combination, for that module's gates: `make chec
 | [`rig`](rig/README.md) | octabam-bus's delay and reverb bus and FX1 stations, without USB, Octakit or the scene modules: the fixture of the CC MAP, Character and one-aux gates. |
 | [`rnd-name`](rnd-name/README.md) | smoke: RND NAME alone |
 | [`rs64`](rs64/README.md) | remix-switch with id_space=64 and BBD on FX2 id 0x25 in the shared window: the gate for REMIX SWITCH's DSP upload in a grown image. |
+| [`sawww`](sawww/README.md) | the SAWWW machine (a super saw: seven detuned saws a note, chords, on the DSP at the track's source) with the stock effects but DJ EQ and LO-FI. |
+| [`sawww-octa303`](sawww-octa303/README.md) | SAWWW and OCTA303 (the ColdFire voice) in one image: HOOKS gives the track's machine list seven rows, OCTA-303 on row 5 and SAWWW on row 6; a Part holds two machines of either kind. |
 | [`scales`](scales/README.md) | SCALES alone, on the 14 stock effects: ARP SETUP's KEY, the chooser, the snapped notes and the CHROMATIC keys. |
 | [`scales-quantizer`](scales-quantizer/README.md) | SCALES beside SCALE QUANTIZER: the audio tracks' CHROMATIC keys light SCALE on ROOT. |
 | [`scenes-midisc`](scenes-midisc/README.md) | MIDI SCENES + KITS + page-2 scene locks (SCENES P2) + page-2 parameter locks (PLOCKS P2), stock effects. |

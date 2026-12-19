@@ -49,6 +49,8 @@ build time.
    you wrote several modules together, submit each as its own PR so it can be
    reviewed, tested, and reverted independently. A custom remix combining them
    belongs in a separate PR after the modules merge ([Remixes](#remixes)).
+   Add its changelog entry as `changelog.d/<topic>.md` (not an edit to
+   `CHANGELOG.md`; see [Before you open a PR](#before-you-open-a-pr)).
    Fill out the PR template with the gates you ran and any measurements. CI
    runs automatically on PRs, though a first-time contributor's first CI run
    waits for maintainer approval.
@@ -280,6 +282,13 @@ maintainers only rebase a PR if `main` has changed a file the PR touches or a
 module, hook, cave, or remix that its gates depend on; otherwise it merges as
 is.
 
+Write the change's changelog entry in a new file, `changelog.d/<topic>.md`,
+not in `CHANGELOG.md`. Each pull request adding its own file means two PRs in
+flight never conflict over the changelog. The entry is one list item in
+`CHANGELOG.md`'s style; [changelog.d/README.md](changelog.d/README.md) has the
+rules, and `python3 tools/changelog.py --check` checks the file. The entries
+are moved into `CHANGELOG.md` when an image is released.
+
 If your change alters what a remix does—its modules, effects, menus, or memory
 and DSP costs—update the hand-written manual pages under `docs/site/` in the
 same PR. Generated reference pages update automatically from manifests.
@@ -297,6 +306,9 @@ when editing them:
 - Do not use the section sign symbol, bare repository paths, or nested snippet
   includes.
 - Write for musicians: omit CLI commands, source filenames, and test status.
+
+New modules include captures of each new screen or a no-screen reason in the
+module README. See [the screenshot rules](docs/contributing/SCREENSHOTS.md#new-modules).
 
 Screenshots are captured from the emulator's LCD output using
 `tools/site/capture_manual.py` (with probe scripts in `tools/emu/live_shots.py`

@@ -7,7 +7,7 @@ CORE = ("BRAIN", "STORE", "KITS", "MIDI SCENES", "SCENES P2", "PLOCKS P2",
         "QUANTIZE_LIVE_REC_TOGGLE", "REC_TRIG_MUTE", "MUTE_MODES", "PATTERN MUTE",
         "SCALE QUANTIZER", "TUNER", "SCOPE", "DIRECT_JUMP_KYOTI", "RELOAD_FROM_PROJECT", "RLEN PLEN",
         "ATA WRITE GUARD", "ARR ROW CAP", "BROWSE PATH GUARD", "USB RESET FIX", "EVENTS",
-        "LOAD METER", "FRAME GUARD", "PART SRAM", "DELAY REST", "REMOTE")
+        "LOAD METER", "FRAME GUARD", "FRAME RECOVERY", "PART SRAM", "DELAY REST", "REMOTE")
 # COMPRESSOR's row is SIDECHAIN_COMPRESSOR's: stock COMPRESSOR with a side-chain KEY on page 2, its DSP
 # loaded on demand while a track uses COMPRESSOR (docs/contributing/DEMAND_LOADER.md). Out 1 Nov 2026 (433e22e)
 # with TRANSIENT and DISTORX, back 4 Nov 2026: KEY reads "--" while the side-chain is not loaded (#934).
@@ -47,7 +47,7 @@ COLDFIRE = ("SCALES", "OCTA303", "CX OSC", "MORPH", "REC THRESHOLD", "BUFFER SAV
             "CHORDS FACTORY", "PAGES", "SCREEN", "SLOW LFO", "BAR LED", "REC CS1 SKIP",
             "LAZY CHOP", "LAZY CHOP TEMPO", "LOCK EDIT", "SRC3 KEY",
             "TRACK TRIG MODE", "XF CURVE", "ZOOM KEEP",
-            "MIDI LOOPBACK", "MIDI LOOPBACK SCENES", "STEM REC", "ONEHANDFILL")
+            "MIDI LOOPBACK", "MIDI LOOPBACK SCENES", "STEM REC", "ONEHANDFILL", "APPLY SCENE")
 STOCK_FX1 = ("FILTER", "EQUALIZER", "DJ EQ", "PHASER", "FLANGER", "CHORUS", "SPATIALIZER",
              "COMB FILTER", "SIDECHAIN_COMPRESSOR", "LO-FI")
 
@@ -83,7 +83,7 @@ REMIX = Remix(
                      "DELAY", "VERBERATION", "SHATTER"),
     name_tag=False,   # names as the manifests spell them; NAMETAG=1 puts the build number back
     # DLCOPY follows the five demand entries (x:$33da3 + 8 k, k = 0..4).
-    window=(("DLCOPY", 0x33DCB), ("KEYBUS", 0x33E55), ("LOAD METER", 0x37DA3), ("LOAD METER:B", 0x37E50),
+    window=(("DLCOPY", 0x33DCB), ("KEYBUS", 0x33E55), ("LOAD METER", 0x37DA3),
             ("SPECTRUM", 0x33820), ("CHARACTER", 0x37820), ("MODULATION", 0x3B820),
             ("SIDECHAIN_COMPRESSOR", 0x3F820), ("SHATTER", 0x3BE00)),
     # DLPUMP loads in this order, and the first free home wins: SIDECHAIN_COMPRESSOR has one home, the fourth

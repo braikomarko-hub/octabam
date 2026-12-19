@@ -6,6 +6,7 @@ A module is one contribution: an effect, a machine, a sequencer or MIDI feature,
 
 | module | author | what it does |
 |---|---|---|
+| [**AUX CONTROL**](aux-control/README.md) | [Sam Banks](https://github.com/sambanks) | Edit the bus engines in TEMPO, with scene locks and the crossfader; saved with each bank and Part. |
 | [**DELAY SERVER**](busdelay/README.md) | [Sam Banks](https://github.com/sambanks) | Multi-mode delay: CLEAN / pitched GRAIN cloud / REVERSE, tape wow. |
 | [**REVERB SERVER**](busverb/README.md) | [Sam Banks](https://github.com/sambanks) | Eight-line FDN reverb: ROOM/PLATE/BIG, shimmer, gate, mid/side width. |
 | [**FX2 LOCK**](fx2-lock/README.md) | [Sam Banks](https://github.com/sambanks) | Locks each track's FX2 effect: the FX2 chooser cannot change it. |
@@ -69,13 +70,19 @@ A module is one contribution: an effect, a machine, a sequencer or MIDI feature,
 | [**DRUMMER**](drummer/README.md) | [djib](https://github.com/Djibdjib) | DRUMMER machine: a sliced FLEX drum loop played as a drummer (styles, humanisation, BRK breaks on the crossfader). |
 | [**ERASE_EMPTY_TRIGLESS_LOCKS**](erase-empty-trigless-locks/README.md) | [Zac Kyoti](https://github.com/Zac-Kyoti) | Bug fix: a trigless lock whose last parameter lock is erased stops staying lit on the trig row (audio and MIDI tracks). |
 | [**FILLER**](filler/README.md) | [MaMarko](https://github.com/braikomarko-hub) | In GRID RECORDING hold PAGE ~1 s: a window of the eight tracks; TRACK 1-8 chooses which play FILL in this pattern (the others carry on, NOT FILL trigs included). Saved per pattern in filler.work. |
+| [**GRANULAR**](granular/README.md) | [TWildberger](https://github.com/TWildberger) | Four-grain sample source on FLEX tracks whose sample name begins GRAN. |
+| [**LOCKS**](locks/README.md) | [bkkbrls-del2](https://github.com/bkkbrls-del2) | Sixteen audio parameter-lock pads with CUE editing, live recording and project/Part storage. |
 | [**MACHINES**](machines/README.md) | [djib](https://github.com/Djibdjib) | Platform: the machine list and SRC SETUP, held once for every added machine. |
+| [**MASTERLESS PICKUP**](masterless-pickup/README.md) | [8thmyth](https://github.com/8thmyth) | 8 independent Pickup machines with arbitrary loop lengths that never change Master Tempo. Toggle live via BRAIN > SETTINGS > MASTERLESS PICKUP > ENABLED. |
+| [**MICROTUNING**](microtuning/README.md) | [TWildberger](https://github.com/TWildberger) | Microtonal and psychoacoustic pitch tables for audio tracks (STATIC, FLEX, PICKUP), chosen live in BRAIN > SETTINGS: 12-TET (stock), 5-LIM JI, 7-LIM HARM, PYTHAG, MAQAM RAST, MAQAM BAYT, BOHLEN-PRC (13-step 3:1 tritave) and CARLOS ALP (~78c non-octave), with ROOT C..B. |
 | [**MUTE_MODES**](mute-modes/README.md) | [Zac Kyoti](https://github.com/Zac-Kyoti) | PERSONALIZE -> MUTE MODE: OT (stock) / OTFX / OTFX-T / DT-T -- dry cut with FX tails, trig suppression, or a Digitakt-style sequencer mute. |
+| [**NEIGHBOR LINK**](neighbour-link/README.md) | [bkkbrls-del2](https://github.com/bkkbrls-del2) | NEIGHBOR SRC SETUP LINK switch: share the preceding track sequencer while retaining independent neighbour parameters. |
 | [**OCTA303**](octa303/README.md) | [MaMarko](https://github.com/braikomarko-hub) | A TB-303 voice: the OCTA-303 machine. Accent is an ACC lock, slide a trigless PTCH lock; dEVILish on FX1 or FX2 adds the Devil Fish mods. With OCTA303 SEAM in the remix, the voice after the VCO runs on the DSP. |
 | [**OCTA303 SEAM**](octa303-seam/README.md) | [MaMarko](https://github.com/braikomarko-hub) | The hybrid OCTA-303: the voice's filter, FM, VCA, MUFF, DIST and output stage (DRIV) run on the DSP at the track's source, the rest on the ColdFire. |
 | [**ONEHANDFILL**](onehandfill/README.md) | [24piccolidemoni](https://github.com/24piccolidemoni) | PAGE alone holds FILL while pressed (as UP + PAGE), in the TRACKS and QUICK MUTE trig modes (and MASHUP's, beside MASHUP or MASHBUS) outside GRID RECORDING; every other PAGE gesture is stock's. |
 | [**PAGE LOOP**](page-loop/README.md) | [Hteah](https://github.com/Hteah) | GRID REC: PAGE + trig 1-4 loops that page of the current track, in time; again to stop. |
 | [**PATTERN MUTE**](pattern-mute/README.md) | [Sam Banks](https://github.com/sambanks) | Double-press FUNC: mute edits go to a PATTERN layer kept per pattern, beside the GLOBAL layer (Digitakt II PATTERN MUTE / GLOBAL MUTE). Off until BRAIN > SETTINGS > PATTERN MUTE > ENABLED is on. |
+| [**PICKUP WINDOW**](pickup-window/README.md) | [8thmyth](https://github.com/8thmyth) | Repurposes Pickup SRC Encoder C as DIV (18-step 1/1..1/128 live loop divider with [FUNC] even snap) and unlocks Encoder D as SHFT (0..127 window scanner). |
 | [**PLOCKS P2**](plocks-p2/README.md) | [Sam Banks](https://github.com/sambanks) | Parameter locks on FX1/FX2 page 2 (hold trigs, turn a knob on the SETUP page). |
 | [**QUANTIZE_LIVE_REC_TOGGLE**](quantize-live-rec-toggle/README.md) | [Zac Kyoti](https://github.com/Zac-Kyoti) | QUANTIZE LIVE REC from the front panel: hold [REC], tap [PLAY] to see it, tap again while the toast is up to invert it. |
 | [**SCALE QUANTIZER**](quantizer/README.md) | [timhastie](https://github.com/timhastie) | PROJECT > CONTROL > SEQUENCER > SCALE: the PTCH knob and CHROMATIC trig keys quantize to a scale (24 scales, OFF = stock); > ROOT: the note the scale is built on (C..B; key 1 of the CHROMATIC keyboard sounds it); > GLIDE: the synth's glide time (OFF, 1..127; the legato switch is the synth track's LEG setting); polyphonic chromatic keys on a synth track whose VOIC is 2..4; on a synth track PTCH is semitones (-64..+63) and the CHROMATIC octave runs -4..+4. |
@@ -83,6 +90,7 @@ A module is one contribution: an effect, a machine, a sequencer or MIDI feature,
 | [**REC_TRIG_MUTE**](rec-trig-mute/README.md) | [Zac Kyoti](https://github.com/Zac-Kyoti) | [TRACK]+[REC] mutes/unmutes the held tracks' recorder trigs; MIDI CC 80; '..' beside a muted track's tab letter. |
 | [**RELOAD_FROM_PROJECT**](reload-from-project/README.md) | [Zac Kyoti](https://github.com/Zac-Kyoti) | Reload from the card without stopping the transport: [PTN]+[TRACK n] a track's sequence, [BANK]+[TRACK n] with its machine and effects too, [PTN]+[BANK]+trig a whole pattern (then the OT goes to it). |
 | [**RLEN PLEN**](rlen-plen/README.md) | [Sam Banks](https://github.com/sambanks) | Adds PLEN to RLEN: a recording lasts one loop of the track's pattern, so TRIG ONE with QREC PLEN records the next pass and stops. |
+| [**SAWWW**](sawww/README.md) | [MaMarko](https://github.com/braikomarko-hub) | SAWWW: a super saw machine, a row of the track's machine list. Seven detuned saws a note (DETN, MIX), CHRD one of 16 chords of up to three notes, a filter that follows the note (FILT, FTYP), SPRD, glide, octave, vibrato and a pitch envelope. The voice runs on the DSP at the track's source; the Octatrack's AMP page and FX follow. |
 | [**SEQ**](seq/README.md) | [ilia-murzinov](https://github.com/ilia-murzinov) | TRACK + PAGE opens SEQ: Euclidean rhythms, lock rhythms, and generated melodies and chords, for audio and MIDI tracks. |
 | [**SLOW LFO**](slow-lfo/README.md) | [nathangroth](https://github.com/nathangroth) | LFO MULT gains 1/2X, 1/4X and 1/8X on audio and MIDI tracks: LFOs up to eight times slower. |
 | [**STEM REC**](stems/README.md) | [yvesrosius](https://github.com/yvesrosius) | Multitrack recording to the card: each track (after its fader), MAIN, CUE and the inputs as separate WAV files, 16 or 24 bits, up to 60 minutes. UP + REC opens STEMS. |
@@ -98,6 +106,7 @@ A module is one contribution: an effect, a machine, a sequencer or MIDI feature,
 
 | module | author | what it does |
 |---|---|---|
+| [**APPLY SCENE**](apply-scene/README.md) | [Skalskis](https://github.com/Skalskis) | SCENE A / B (or both) + YES: the scene's locks (or the crossfader's blend) become the Part's own, and those locks leave the assigned scenes. With SCENES P2, FX1 and FX2 page 2 as well. GRID RECORDING: SCENE pressed with trigs held writes them as step locks. TRACKS: the edited track or ALL for SCENE + YES. SCENE A + SCENE B + trig: the blend saved into that scene. |
 | [**EVENTS**](events/README.md) | [radiohagen](https://github.com/radiohagen) | System: transport and MIDI notifications, held-step ownership and copy notifications. |
 | [**KITS**](kits/README.md) | [Sam Banks](https://github.com/sambanks), [Em](https://github.com/emuyia) | 255 Kits per project: PART = LOAD KIT, FUNC+PART = SAVE KIT (MKI: FUNC+MIDI, then FUNC+BANK); each pattern plays its Kit through the stock Part slots. |
 | [**MIDI SCENES**](midi-scenes/README.md) | [bkkbrls-del](https://github.com/bkkbrls-del) | Scene locks for the MIDI tracks (hold-to-lock, readout, unlock, lock LEDs, XF morph, scene clear / copy / paste), kept per Part in scenes.work and CS1. Port of bkkbrls-del's midisc project. |
@@ -111,7 +120,7 @@ A module is one contribution: an effect, a machine, a sequencer or MIDI feature,
 
 | module | author | what it does |
 |---|---|---|
-| [**AUDIOMIDIOUT**](audiomidiout/README.md) | [24piccolidemoni](https://github.com/24piccolidemoni) | PATTERN SETTINGS > T1..T8 > MIDI OUT (OFF, 1-16, per pattern): the track's trigs as notes on the DIN MIDI OUT, the note from PTCH (0 = C4, 60), velocity 100, a fixed gate. |
+| [**AUDIOMIDIOUT**](audiomidiout/README.md) | [24piccolidemoni](https://github.com/24piccolidemoni) | PATTERN SETTINGS > T1..T8 > MIDI OUT (OFF, 1-16, per pattern): the track's trigs as notes on the DIN MIDI OUT and, with USB in the remix, on USB MIDI, the note from PTCH (0 = C4, 60), velocity 100, a fixed gate. |
 | [**CC FEEDBACK**](cc-feedback/README.md) | [Sam Banks](https://github.com/sambanks) | Every knob value change is transmitted as its CC (page 1: 16-45; page 2: CC MAP's 102-111, 14, 15), so a controller's encoders follow the unit. |
 | [**CC MAP**](cc-map/README.md) | [Sam Banks](https://github.com/sambanks) | MIDI CC 102-107 drive the FX2 engine's page-2 slots 6-11; CC 108-111, 14 and 15 the FX1 station's. |
 | [**CHORDS FACTORY**](chords/README.md) | [djib](https://github.com/Djibdjib) | Chord progressions for a MIDI track: sixteen slots per bank on the trig keys, each chord built (root, type, inversion, spread, octave), typed on the trig keys (FUNC) or voiced from the slot before by voice leading (the smoothest first, then the next ones); a voice moved by hand (FUNC + A-D); the bass free or the root; the scale's chords from SCALES (FUNC + F). Heard on the track's channel while a trig key is held. Saved in chords.work (a STORE client). The page: SRC again on MIDI NOTE (a PAGES client). CHORDS is also a MIDI trig mode (FUNC + DOWN): the trig keys play the slots, green, through stock's CHROMATIC note (the arpeggiator follows); live recording or TRIG + UP (a chooser window) puts a chord on a trig. |
@@ -137,6 +146,7 @@ A module is one contribution: an effect, a machine, a sequencer or MIDI feature,
 | [**FRAME GUARD**](frame-guard/README.md) | [Sam Banks](https://github.com/sambanks) | A late frame interrupt waits out the window in which the DSP's frame exchange stalls at START and at a program change. |
 | [**LOFI AMF FIX**](lofi-amf-fix/README.md) | [Bryan T](https://github.com/bryantysinger) | Fixes stock LO-FI's AMF knob. Ported from bryantysinger/octa-bt-pt. |
 | [**PART SRAM**](part-sram/README.md) | [Sam Banks](https://github.com/sambanks) | The frame interrupt's 16 per-track recorder calls read the current Part from SRAM, not CS1: less ColdFire time every frame. |
+| [**PICKUP XFADE**](pickup-xfade/README.md) | [TWildberger](https://github.com/TWildberger) | Crossfades the Pickup Machine loop seam (`END -> 0`) and overdub punches so Pickup loops play and overdub without boundary clicks. |
 | [**REC CS1 SKIP**](rec-cs1-skip/README.md) | [Bryan T](https://github.com/bryantysinger) | The recorder's per-frame control-record update without its redundant CS1 writes: less ColdFire time per recording track. |
 | [**RECORDER LOOP FIX**](recorder-loop-fix/README.md) | [Sam Banks](https://github.com/sambanks) | Fixes the recorder's loop click: a re-bound sample keeps its place, a take is exactly the arm spacing, and sound-on-sound no longer plays a zero at the seam. |
 | [**USB RESET FIX**](usb-reset-fix/README.md) | [xynta](https://github.com/xynta) | Fixes stock's USB bus reset leaving the last mass-storage transfer slot active, which hung the unit when a computer reset it with a reply unread (a Mac waking from sleep). |
@@ -171,12 +181,18 @@ A module is one contribution: an effect, a machine, a sequencer or MIDI feature,
 
 | module | author | what it does |
 |---|---|---|
+| [**AUX FRAME**](aux-frame/README.md) | [Sam Banks](https://github.com/sambanks) | Run each bus engine once per frame with independent state and parameters. |
+| [**AUX RETURNS**](aux-returns/README.md) | [Sam Banks](https://github.com/sambanks) | Mix delay and reverb into MAIN or the master input independently of track levels. |
 | [**BOOT TRACE**](boot-trace/) | [sanderlegit](https://github.com/sanderlegit) | Probe: a MIDI note on MIDI OUT at each boot stage, the DSP upload's record echoes and any stall, for finding where a boot hangs. |
+| [**CF CALIB**](cf-calib/README.md) | [Sam Banks](https://github.com/sambanks) | Times ten ColdFire kernels (ALU, branch, cache hit/miss, uncached, SRAM) on the unit, read over USB (measurement only). |
+| [**CF CALIB FLEX**](cf-calib-flex/README.md) | [Sam Banks](https://github.com/sambanks) | CF CALIB's kernels timed inside the FLEX renderer's first call each frame, read over USB (measurement only). |
+| [**CF STOPWATCH**](cf-stopwatch/README.md) | [Sam Banks](https://github.com/sambanks) | Times five calls of the frame interrupt on the unit, read over USB (measurement only). |
 | [**CF METER**](cfmeter/README.md) | [Sam Banks](https://github.com/sambanks) | Probe: frame-interrupt duration and (with CF METER IDLE) idle time, plus core 0's frame spin count, ESAI underrun/overrun frames and frame period, printed as audio on T8's FX2. |
 | [**CF METER IDLE**](cfmeter-idle/README.md) | [Sam Banks](https://github.com/sambanks) | Probe: main's idle loop timed, for CF METER's idle-time slot. |
 | [**DLCOPY**](dlcopy/README.md) | [Sam Banks](https://github.com/sambanks) | Frame hook on payload B: copies a staged block into the shared window (demand loader). |
 | [**DLPUMP**](dlpump/README.md) | [Sam Banks](https://github.com/sambanks) | Host-writes a staged block to a DSP core, a chunk per frame interrupt (demand loader). |
 | [**DRUMMER PROBE**](drummer-probe/) | [djib](https://github.com/Djibdjib) | DRUMMER phase 2 probe: trigs added and moved after the step builder, the FLEX start's slice forced (measurement only). |
+| [**FRAME RECOVERY**](frame-recovery/README.md) | [Sam Banks](https://github.com/sambanks) | Skip the audio join of a bank the ColdFire did not refill after a missed frame, so it plays a repeated frame instead of a full-scale one. |
 | [**KEYBUS**](keybus/README.md) | [Sam Banks](https://github.com/sambanks) | Every track's key level (block peak of \|mono\| and block mean square) each block, in shared words for DSP readers on either core. |
 | [**LOAD METER**](load-meter/README.md) | [Sam Banks](https://github.com/sambanks) | The frame interrupt's share of the ColdFire, each DSP core's busy time per frame and each effect call's cost, for BRAIN's OTOP screen. |
 | [**REMOTE**](remote/README.md) | [Sam Banks](https://github.com/sambanks) | Project loads, saves, transport, pattern changes and screen redraws as timestamped records a host reads over USB. |

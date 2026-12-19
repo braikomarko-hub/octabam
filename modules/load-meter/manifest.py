@@ -15,6 +15,7 @@ frame_entry and frame_tail). meter.s has the arithmetic.
 
 import os
 import pathlib
+from dataclasses import replace
 
 from remix.schema import (Category, Claims, Detour, DspHook, DspRange, DspSection, Gate, Kind, Linked,
                           Module, Evidence, Level, YBase)
@@ -58,6 +59,26 @@ def _dsp_asm():
     return str(out.relative_to(ROOT))
 
 
+def _select(keys):
+    """Beside AUX FRAME, which hooks the frame-end instruction on both cores: the
+    end stamp moves to the next one (`move #>$426,r7`), after the bus engine, so
+    busy includes it."""
+    if "AUX FRAME" not in keys:
+        return {}
+    old = "        move    #>$421,r6               ; the displaced instruction\n"
+    src = (ROOT / MODULE.dsp.asm).read_text()
+    assert src.count(old) == 1
+    out = ROOT / "out/lm_variant/dsp_meter_aux.asm"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    text = src.replace(old, old + "        move    #>$426,r7               ; the displaced instruction\n")
+    if not out.exists() or out.read_text() != text:
+        out.write_text(text)
+    moved = {"qea": {"A": 0x54D}, "qeb": {"B": 0x342}}
+    hooks = tuple(replace(h, site=moved[h.label], stock=(0x67F400, 0x000426))
+                  if h.label in moved else h for h in MODULE.dsp.hooks)
+    return {"dsp": replace(MODULE.dsp, asm=str(out.relative_to(ROOT)), hooks=hooks)}
+
+
 def _hooks_inc(modules, remix):
     """HOOKS's flags (modules/hooks): beside another module on one of its
     frame interrupt or boot sites, the routine returns and HOOKS replays the
@@ -66,6 +87,7 @@ def _hooks_inc(modules, remix):
     return hooks_flags.inc("LOAD METER", modules)
 
 MODULE = Module(
+    select=_select,
     name="load-meter", key="LOAD METER", kind=Kind.HYBRID,
     category=Category.REFERENCE, author="sambanks", author_url="https://github.com/sambanks",
     evidence=(Evidence(Level.UNIT, unit="MKII", who="sambanks", date="2026-10-16",
@@ -79,23 +101,37 @@ MODULE = Module(
         asm=_dsp_asm(),
         priority=21,
         payloads=frozenset({"A", "B"}),
-        ybase=YBase.ALWAYS,                 # the per-payload base literal is the core switch
-        hooks=(DspHook({"A": 0x8C, "B": 0x74}, (0x657000, 0x000206), "lm_start",
+        ybase=YBase.NEVER,                  # one copy for both cores: each hook has an entry per core
+        # Each hook names its core's entry (dsp_meter.asm): the entry loads that core's block, so
+        # the two payloads jump into one copy of the code.
+        hooks=(DspHook({"A": 0x8C}, (0x657000, 0x000206), "qsa",
                        "frame start, just after the frame wait: the timer-0 start stamp and the period"),
-               DspHook({"A": 0x54B, "B": 0x340}, (0x66F400, 0x000421), "lm_end",
+               DspHook({"B": 0x74}, (0x657000, 0x000206), "qsb",
+                       "frame start, just after the frame wait: the timer-0 start stamp and the period"),
+               DspHook({"A": 0x54B}, (0x66F400, 0x000421), "qea",
+                       "frame end, before the jump back to the wait: busy"),
+               DspHook({"B": 0x340}, (0x66F400, 0x000421), "qeb",
                        "frame end, before the jump back to the wait: busy"),
                DspHook({"A": 0x2EC}, (0x60F000, 0x000205), "lm_pub",
                        "core 0, after the MAIN pack and before the pull: the bytes into MAIN's low bytes"),
                # OTOP: each effect slot's calls timed (dsp_meter.asm). The FX1 and
                # FX2 starts replay `move a,x:>$20a`, the ends `move x:>$213,b`
                # and `move x:>$206,r0`
-               DspHook({"A": 0x4B2, "B": 0x2A7}, (0x567000, 0x00020A), "otop_s1",
+               DspHook({"A": 0x4B2}, (0x567000, 0x00020A), "qta",
                        "FX1 slot, before its calls: the start stamp"),
-               DspHook({"A": 0x4D8, "B": 0x2CD}, (0x57F000, 0x000213), "otop_e1",
+               DspHook({"B": 0x2A7}, (0x567000, 0x00020A), "qtb",
+                       "FX1 slot, before its calls: the start stamp"),
+               DspHook({"A": 0x4D8}, (0x57F000, 0x000213), "qxa",
                        "FX1 slot, after its process call: the cost"),
-               DspHook({"A": 0x4E8, "B": 0x2DD}, (0x567000, 0x00020A), "otop_s2",
+               DspHook({"B": 0x2CD}, (0x57F000, 0x000213), "qxb",
+                       "FX1 slot, after its process call: the cost"),
+               DspHook({"A": 0x4E8}, (0x567000, 0x00020A), "qta",
                        "FX2 slot, before its calls: the start stamp"),
-               DspHook({"A": 0x50E, "B": 0x303}, (0x60F000, 0x000206), "otop_e2",
+               DspHook({"B": 0x2DD}, (0x567000, 0x00020A), "qtb",
+                       "FX2 slot, before its calls: the start stamp"),
+               DspHook({"A": 0x50E}, (0x60F000, 0x000206), "qya",
+                       "FX2 slot, after its process call: the cost"),
+               DspHook({"B": 0x303}, (0x60F000, 0x000206), "qyb",
                        "FX2 slot, after its process call: the cost")),
     ),
     claims=Claims(dsp_ranges=(DspRange("x", 0x37F10, 0x20, "both cores' meter figures and core 0's publish"),
