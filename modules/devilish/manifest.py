@@ -78,7 +78,7 @@ MODULE = Module(
     ),
     dsp=DspSection(
         asm="modules/devilish/devilish.asm",
-        priority=22,                  # 20 is REMIX SWITCH's (both payloads)
+        priority=34,                  # 20 is REMIX SWITCH's; 22 is DLCOPY's (beside AtoMizer on demand), so 34: free in every module
         bus_role=BusRole.NONE,        # an insert; never on the bus
         ybase=YBase.NEVER,            # no buffers
         r7_latch_slot=None,

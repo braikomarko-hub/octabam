@@ -1,4 +1,4 @@
-"""acidmash -- MaMarko's acid rig with MASHBUS: two hybrid OCTA-303 tracks with dEVILish and DISTORX, MORPH, ONEHANDFILL with FILLER, and the master bus: MASHUP on the tracks you choose, then MOCKTRON on MAIN."""
+"""acidmash -- MaMarko's acid rig with MASHBUS and CLYPS: two hybrid OCTA-303 tracks with dEVILish and DISTORX, MORPH, ONEHANDFILL with FILLER, CLYPS, the master bus (MASHUP on the tracks you choose, then MOCKTRON on MAIN), FILTER and DARK REV, ATOMIZER loaded on demand."""
 from remix.schema import Remix
 
 REMIX = Remix(
@@ -7,16 +7,28 @@ REMIX = Remix(
     family="mods",
     doc="aCiDmAsH (MaMarko): the hybrid OCTA-303 (OCTA303 SEAM) + dEVILish + DISTORX (BOSS SD-1, Pro Co RAT, "
         "Turbo RAT), MORPH, ONEHANDFILL ([PAGE] alone holds FILL) with FILLER (which tracks play FILL, per "
-        "pattern), MASHBUS (the master bus: Robbie's MASHUP on the tracks you choose, beat repeats, scrambles, "
-        "half time, rolls, backspin and flux in DELAY CONTROL's place, with MaMarko's six: LP DOWN, HP BUILD, "
-        "WAH, GATE, ECO, CRUSH; then Robbie's MOCKTRON on MAIN: [MIX] "
-        "twice, YES for the tracks), ATOMIZER, the stock DELAY, LOAD METER, USB audio out and FRAME GUARD.",
+        "pattern), Zac Kyoti's CLYPS (clip launcher: [PTN] + [BANK]) with DIRECT JUMP KYOTI, MASHBUS (the master "
+        "bus: Robbie's MASHUP on the tracks you choose, beat repeats, scrambles, half time, rolls, backspin and "
+        "flux in DELAY CONTROL's place, with MaMarko's six: LP DOWN, HP BUILD, WAH, GATE, ECO, CRUSH; then "
+        "Robbie's MOCKTRON on MAIN: [MIX] twice, YES for the tracks), the stock FILTER, DARK REV and DELAY, "
+        "ATOMIZER loaded on demand, LOAD METER, USB audio out and FRAME GUARD.",
     modules=('OCTA303', 'OCTA303 SEAM', 'ONEHANDFILL', 'FILLER', 'DEVILISH', 'MORPH', 'STORE',
+             'CLYPS', 'DIRECT_JUMP_KYOTI', 'BATCH_BUGFIXES',
              'FRAME GUARD', 'USB', 'MEMORY', 'STEM REC', 'MASHBUS',
-             'DELAY', 'ATOMIZER', 'DISTORX', 'LOAD METER', 'DELAY REST', 'PART SRAM'),
-    fx1=('DEVILISH', 'DISTORX'),
+             'FILTER', 'DARK REV', 'DELAY', 'ATOMIZER', 'DLPUMP', 'DLCOPY',
+             'DISTORX', 'LOAD METER', 'DELAY REST', 'PART SRAM'),
+    fx1=('FILTER', 'DEVILISH', 'DISTORX'),
     # the ids MaMarko's saved projects use (aCiDwAvE)
     ids={"DISTORX": 0x06},
+    # FILTER and DARK REV keep their stock DSP words, so AtoMizer's 1,758 words no longer fit payload A's
+    # donor run beside MASHBUS (ACIDMASH 5: FREE 673). It goes back to the shared window, loaded on demand,
+    # as in aCiDtRacK ACIDV80-90 (branch acidtrack12): DLCOPY, the stub and DARK REV's guard at the top of
+    # T7's FX2 slot, AtoMizer's code at +$1000 of T8's (on T8 itself an AtoMizer stays dry, and a DARK REV
+    # on T8's FX2 waits while it is loaded).
+    window=(("DLCOPY", 0x33DC3), ("ATOMIZER", 0x35000)),
+    window_demand=("ATOMIZER",),
+    window_guard=("DARK REV",),
+    window_loader=0x33E56,
     fallback='NONE',
     settings={("octabam.usb", "TRACKS"): "OFF", ("octabam.usb", "MAIN"): 1,
               ("octabam.usb", "CUE"): 0, ("octabam.usb", "MASTER"): 0,
