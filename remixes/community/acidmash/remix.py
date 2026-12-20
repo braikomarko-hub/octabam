@@ -11,12 +11,14 @@ REMIX = Remix(
         "bus: Robbie's MASHUP on the tracks you choose, beat repeats, scrambles, half time, rolls, backspin and "
         "flux in DELAY CONTROL's place, with MaMarko's six: LP DOWN, HP BUILD, WAH, GATE, ECO, CRUSH; then "
         "Robbie's MOCKTRON on MAIN: [MIX] twice, YES for the tracks), the stock FILTER, DARK REV and DELAY, "
-        "ATOMIZER loaded on demand, LOAD METER, USB audio out and FRAME GUARD.",
+        "ATOMIZER loaded on demand, LOAD METER, USB audio out, FRAME GUARD, and Sam's ColdFire fixes: DELAY REST, "
+        "PART SRAM, PART SWITCH FIX, REC CS1 SKIP and RECORDER LOOP FIX.",
     modules=('OCTA303', 'OCTA303 SEAM', 'ONEHANDFILL', 'FILLER', 'DEVILISH', 'MORPH', 'STORE',
              'CLYPS', 'DIRECT_JUMP_KYOTI', 'BATCH_BUGFIXES',
              'FRAME GUARD', 'USB', 'MEMORY', 'STEM REC', 'MASHBUS',
              'FILTER', 'DARK REV', 'DELAY', 'ATOMIZER', 'DLPUMP', 'DLCOPY',
-             'DISTORX', 'LOAD METER', 'DELAY REST', 'PART SRAM'),
+             'DISTORX', 'LOAD METER', 'DELAY REST', 'PART SRAM',
+             'PART SWITCH FIX', 'REC CS1 SKIP', 'RECORDER LOOP FIX'),
     fx1=('FILTER', 'DEVILISH', 'DISTORX'),
     # the ids MaMarko's saved projects use (aCiDwAvE)
     ids={"DISTORX": 0x06},
