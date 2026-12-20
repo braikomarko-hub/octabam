@@ -113,7 +113,11 @@ def own_dump(key, tag):
     return path, recs
 
 
-def run(memfile, init, proc, tag, vals, slot="fx1"):
+REF_SLOT = "fx1"          # where the reference renders run; "fx2" for an effect whose buffer an FX1 slot cannot hold
+
+
+def run(memfile, init, proc, tag, vals, slot=None):
+    slot = slot or REF_SLOT
     r7, alloc = {"fx1": ("1", "0"), "fx2": ("2", "1")}[slot]
     out = TMP / f"{tag}.raw"
     cmd = [HOST, "-mem", str(memfile), "-init", f"{init:x}", "-proc", f"{proc:x}", "-inst", "1", "-r7", r7, "-alloc", alloc,
@@ -138,6 +142,12 @@ for k, key in enumerate(R.window_demand):
     init_s, proc_s = send_probe.entry_points(mem, BOUND[key].menu.fx2_id)   # its id in this remix dispatches to the stub
     entry = ENTRY + 8 * k
     code_at, n = rec["addr"], len(rec["words"])
+    # An effect whose Y buffer is bigger than an FX1 slot's 3,072 words (ATOMIZER: 15,779, FX2 only) does not render on
+    # FX1: every reference render runs at the FX2 position, and there is no FX1 render to compare it with.
+    claims = BOUND[key].claims
+    REF_SLOT = "fx2" if (claims is not None and claims.stock_instance_buffer and claims.buffer_words > 3072) else "fx1"
+    if REF_SLOT == "fx2":
+        print(f"  (FX2 only: its buffer is {claims.buffer_words:,} words, an FX1 slot holds 3,072; every render at FX2)")
     vals = [(p.default or 0) if p.name else 0 for p in mod.params]
     direct = run(kmem, init_m, proc_m, f"direct{k}", vals)
     dry = run(kmem, init_n, proc_n, f"null{k}", vals)
@@ -204,9 +214,10 @@ for k, key in enumerate(R.window_demand):
                                                      (1, STAGE, staged)])
     check("bound at another destination, the code absent: the block is copied and the stub runs it",
           run(TMP / f"elsewhere{k}.mem", DLC, proc_s, f"elsewhere{k}", vals) == direct)
-    claims = BOUND[key].claims
     if claims is not None and claims.fx1_only:
         print("  (FX1 only here: no FX2 render)")
+    elif REF_SLOT == "fx2":
+        print("  (FX2 only: the renders above are the FX2 ones)")
     else:
         direct2 = run(kmem, init_m, proc_m, f"direct2_{k}", vals, "fx2")
         dry2 = run(kmem, init_n, proc_n, f"null2_{k}", vals, "fx2")
