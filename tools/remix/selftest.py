@@ -1150,6 +1150,8 @@ def main():
              "mashbus": ("SPRING REV", "DARK REV"),   # MASHBUS takes SPRING REV's and DARK REV's DSP room
              "acidmash": ("SPATIALIZER", "EQUALIZER", "PHASER", "FLANGER", "CHORUS",   # MASHBUS: FILTER, DARK REV, DELAY stay
                           "PLATE REV", "SPRING REV", "COMPRESSOR", "LO-FI", "DJ EQ", "COMB FILTER"),
+             "acidkits": ("SPATIALIZER", "EQUALIZER", "PHASER", "FLANGER", "CHORUS",   # acidmash with KITS (ColdFire only)
+                          "PLATE REV", "SPRING REV", "COMPRESSOR", "LO-FI", "DJ EQ", "COMB FILTER"),
              "acidwave": ("FILTER", "SPATIALIZER", "EQUALIZER", "PHASER", "FLANGER", "CHORUS",   # acidtrack + WAVE CF
                           "PLATE REV", "SPRING REV", "DARK REV", "COMPRESSOR", "LO-FI", "DJ EQ", "COMB FILTER"),   # (ColdFire: no DSP words)
              "sawww": ("LO-FI", "DJ EQ"),   # SAWWW's 336 words in LO-FI's run; its tables in the curve bank (DJ EQ out)
