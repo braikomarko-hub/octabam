@@ -23,10 +23,13 @@ REMIX = Remix(
     # FILTER and DARK REV keep their stock DSP words, so AtoMizer's 1,758 words no longer fit payload A's
     # donor run beside MASHBUS (ACIDMASH 5: FREE 673). It goes back to the shared window, loaded on demand,
     # as in aCiDtRacK ACIDV80-90 (branch acidtrack12): DLCOPY, the stub and DARK REV's guard at the top of
-    # T7's FX2 slot, AtoMizer's code at +$1000 of T8's (on T8 itself an AtoMizer stays dry, and a DARK REV
-    # on T8's FX2 waits while it is loaded).
+    # T7's FX2 slot, AtoMizer's code at +$1000 of T8's.
     window=(("DLCOPY", 0x33DC3), ("ATOMIZER", 0x35000)),
     window_demand=("ATOMIZER",),
+    # a second home, at the top of T4's FX2 slot (the fourth block: 0x3f820..0x3ff28, under the 0x3fff0 floor): when a
+    # DARK REV sits on T8's FX2, the loader puts AtoMizer there instead, and moves it when a DARK REV arrives on either
+    # track (docs/contributing/DEMAND_LOADER.md). An AtoMizer on the track whose block holds the code stays dry.
+    window_homes=(("ATOMIZER", 0x3F820),),
     window_guard=("DARK REV",),
     window_loader=0x33E56,
     fallback='NONE',

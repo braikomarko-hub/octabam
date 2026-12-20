@@ -43,6 +43,12 @@ if not R.window_guard:
     print(f"  [N/A] {REMIX} has no Remix.window_guard: no reverb guard is built")
     print("PASS")
     sys.exit(0)
+# OCTA303 SEAM hooks P:0x39C (payload A) / P:0x1A2 (payload B), inside the frame-context setup dsp_host finds by
+# pattern: give it the stock range (as verify_dirty_state, verify_keybus and verify_mushrm do).
+SEAM = "OCTA303 SEAM" in R.modules
+SEAM_CTX = {"A": ["-ctx", "372,39b,53e"], "B": ["-ctx", "17a,1a1,333"]} if SEAM else {"A": [], "B": []}
+if SEAM:
+    print("the source seam carries a hook: dsp_host's frame setup stops before it (-ctx 372,39b,53e / 17a,1a1,333)")
 IMAGE = dlbuild.build(REMIX, "dlwrap")
 g_all = json.loads(pathlib.Path("out/dsp/guard_records.json").read_text())
 d_all = json.loads(pathlib.Path("out/dsp/demand_records.json").read_text())
@@ -68,11 +74,11 @@ def published(mem, name, lo, hi, k=0):
     return TMP / f"{name}.mem"
 
 
-def run(memfile, init, proc, alloc, tag):
+def run(memfile, init, proc, alloc, tag, pay="A"):
     out, ydump = TMP / f"{tag}.raw", TMP / f"{tag}.y"
     cmd = [HOST, "-mem", str(memfile), "-init", f"{init:x}", "-proc", f"{proc:x}", "-inst", "1", "-alloc", str(alloc),
            "-r7", "1", "-inmask", "1", "-frames", str(FRAMES), "-blocks", str(BLOCKS), "-in", str(TMP / "in.raw"),
-           "-out", str(out), "-params", "64,64,64,64,64,64", "-dumpy", f"4000,40000,{ydump}"]
+           "-out", str(out), "-params", "64,64,64,64,64,64", "-dumpy", f"4000,40000,{ydump}"] + SEAM_CTX[pay]
     r = subprocess.run(cmd, capture_output=True, text=True)
     if r.returncode != 0:
         sys.exit(f"dsp_host failed ({tag}):\n{r.stdout[-600:]}\n{r.stderr[-600:]}")
@@ -88,6 +94,7 @@ def wrote(y, lo, hi):
 # the code is published inside the slot at 0x34000 (payload A) or 0x38000 (payload B): the allocator's fifth and
 # seventh entries are those slots' bases on the payload that has them
 for key, sid, tag, bases, (lo, hi) in [(k, i, t, b, w) for k, i in (("PLATE REV", 0x14), ("SPRING REV", 0x15), ("DARK REV", 0x16))
+                                       if k in R.window_guard                       # only the reverbs this remix keeps and guards
                                        for t, b, w in (("A", (0x4000, 0x8000, 0x30000, 0x34000), (0x35000, 0x35619)),
                                                        ("B", (0x4000, 0x8000, 0x38000, 0x3C000), (0x39000, 0x39619)))]:
     print(f"{key}, payload {tag}:")
@@ -98,10 +105,10 @@ for key, sid, tag, bases, (lo, hi) in [(k, i, t, b, w) for k, i in (("PLATE REV"
     init_n, proc_n = send_probe.entry_points(mem, 0x08)           # the null stub
     # the published spans to try: each demand effect's own, and a synthetic one inside this payload's window slot
     cases = list(SPANS) + [("syn", lo, hi, 0)]
-    dry_out, _ = run(mem, init_n, proc_n, 1, f"null{tag}")
+    dry_out, _ = run(mem, init_n, proc_n, 1, f"null{tag}", pay=tag)
     for alloc, base in zip((1, 3, 5, 7), bases):
-        d_out, d_y = run(mem, init_p, proc_p, alloc, f"direct{key[:2]}{tag}{alloc}")
-        w_out, w_y = run(mem, init_w, proc_w, alloc, f"clear{key[:2]}{tag}{alloc}")
+        d_out, d_y = run(mem, init_p, proc_p, alloc, f"direct{key[:2]}{tag}{alloc}", pay=tag)
+        w_out, w_y = run(mem, init_w, proc_w, alloc, f"clear{key[:2]}{tag}{alloc}", pay=tag)
         check(f"no code loaded, buffer at Y:0x{base:05x}: the wrapper equals the stock render", w_out == d_out and w_y == d_y)
         check(f"no code loaded, buffer at Y:0x{base:05x}: the reverb really wrote its buffer", wrote(d_y, base, base + 0x400) > 0)
         # a dry instance whose init never ran resumes when the range is clear: seed state 2 and the base,
@@ -111,12 +118,12 @@ for key, sid, tag, bases, (lo, hi) in [(k, i, t, b, w) for k, i in (("PLATE REV"
         end = blob.rindex(b"\xff")
         rec = b"".join(struct.pack("<BII", 1, a_, 1) + struct.pack("<I", v_) for a_, v_ in ((0x3DC0 + IDX, 2), (0x3E00 + IDX, base)))
         seeded.write_bytes(blob[:end] + rec + blob[end:])
-        r_out, r_y = run(seeded, init_n, proc_w, alloc, f"resume{key[:2]}{tag}{alloc}")
+        r_out, r_y = run(seeded, init_n, proc_w, alloc, f"resume{key[:2]}{tag}{alloc}", pay=tag)
         check(f"dry before its init, range clear, buffer at Y:0x{base:05x}: the proc runs the stock init and then equals the stock render",
               r_out == d_out and r_y == d_y)
         for cname, c_lo, c_hi, c_k in cases:
             loaded = published(mem, f"loaded{key[:2]}{tag}{cname}", c_lo, c_hi, c_k)
-            w_out, w_y = run(loaded, init_w, proc_w, alloc, f"loaded{key[:2]}{tag}{alloc}{cname}")
+            w_out, w_y = run(loaded, init_w, proc_w, alloc, f"loaded{key[:2]}{tag}{alloc}{cname}", pay=tag)
             covers = base < c_hi and base + g["extent"] > c_lo
             what = f"span {cname} (P:0x{c_lo:05x}..0x{c_hi:05x})"
             if covers:

@@ -209,8 +209,17 @@ def regions(s):
     from remix import platform_build
     lay = json.loads((LAYOUT_DIR / platform_build.LAYOUT).read_text())
     ring, stack, buf = s["stems_ring"], s["stems_stack"], s["stems_buf"]
-    check(f"ring is {RING_SIZE >> 20} MiB ending at the reserve ceiling", ring + RING_SIZE == lay["ceiling"],
-          f"0x{ring:08x} + {RING_SIZE >> 20} MiB vs ceiling 0x{lay['ceiling']:08x}")
+    # Other modules' DramRegions (CLYPS's cl_bss, 10.6 MB) can be stacked above the ring: the ring then ends where the
+    # lowest of them starts (platform_build.place_regions stacks them down from the ceiling, in order).
+    regs = {k: v for k, v in lay.get("regions", {}).items() if k != "stems_ring"}
+    above = sorted(a for a, _n in regs.values() if a >= ring + RING_SIZE)
+    top = above[0] if above else lay["ceiling"]
+    what = (f"the DRAM region above it ({next(k for k, v in regs.items() if v[0] == top)})" if above
+            else "the reserve ceiling")
+    check(f"ring is {RING_SIZE >> 20} MiB ending at {what}", ring + RING_SIZE == top,
+          f"0x{ring:08x} + {RING_SIZE >> 20} MiB vs 0x{top:08x}")
+    check("the ring overlaps no other DRAM region", not [k for k, (a, n) in regs.items() if a < ring + RING_SIZE and ring < a + n],
+          ", ".join(f"{k} 0x{a:08x}+{n}" for k, (a, n) in regs.items() if a < ring + RING_SIZE and ring < a + n))
     check("stack sits just below the ring", stack + 0x2000 <= ring, f"0x{stack:08x}")
     check("the sector-0 copies sit below the stack, 512-aligned", buf + 14 * 512 <= stack and buf % 512 == 0,
           f"0x{buf:08x}")

@@ -51,6 +51,11 @@ def check(label, ok, detail=""):
 
 REMIX = sys.argv[1] if len(sys.argv) > 1 else "test/dlspike"
 R = registry.remix(REMIX)
+# OCTA303 SEAM hooks P:0x39C, inside the frame-context setup dsp_host finds by pattern: give it the stock range
+# (as verify_dirty_state, verify_keybus and verify_mushrm do). This gate runs payload A only.
+SEAM_CTX = ["-ctx", "372,39b,53e"] if "OCTA303 SEAM" in R.modules else []
+if SEAM_CTX:
+    print("the source seam carries a hook: dsp_host's frame setup stops before it (-ctx 372,39b,53e)")
 DLC = dict(R.window)["DLCOPY"]           # DLCOPY's hook entry, called as an init
 IMAGE = dlbuild.build(REMIX, "dlstub")
 BOUND = registry.bound(R)
@@ -113,7 +118,7 @@ def run(memfile, init, proc, tag, vals, slot="fx1"):
     out = TMP / f"{tag}.raw"
     cmd = [HOST, "-mem", str(memfile), "-init", f"{init:x}", "-proc", f"{proc:x}", "-inst", "1", "-r7", r7, "-alloc", alloc,
            "-inmask", "1", "-frames", str(FRAMES), "-blocks", str(BLOCKS), "-in", str(TMP / "in.raw"),
-           "-out", str(out), "-params", ",".join(str(v) for v in vals)]
+           "-out", str(out), "-params", ",".join(str(v) for v in vals)] + SEAM_CTX
     r = subprocess.run(cmd, capture_output=True, text=True)
     if r.returncode != 0:
         sys.exit(f"dsp_host failed ({tag}):\n{r.stdout[-600:]}\n{r.stderr[-600:]}")
