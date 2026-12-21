@@ -34,10 +34,11 @@
 ;   hw 50..81  ECO's wet sound, 16 x (L, R), added to MAIN as it is
 ;   hw 82      h, the F stage's share at the frame's end, 0..$7fff
 ;   hw 83      the flags: bit 0 LP DOWN, 1 HP BUILD, 2 WAH, 3 CRUSH, 4 ECO, 5 GATE
-;   hw 84, 85  LP DOWN's and HP BUILD's one-pole a (Q15)
+;   hw 84, 85  LP DOWN's and HP BUILD's a1 (Q15; the state variable filters, fx.tmpl.asm)
 ;   hw 86, 87  WAH's f and -q/2 (Q15, signed)
 ;   hw 88      GATE's gain at the frame's end, 0..$7fff
 ;   hw 89, 90  CRUSH's hold (samples) and its mask (the top 16 bits)
+;   hw 91, 92  LP DOWN's a2, a3   hw 93, 94  HP BUILD's a2, a3   hw 95  HP BUILD's -k/2 (signed)
 ;   hw 49      $4d42 ('MB'): the block is the ColdFire's; anything else,
 ;              MASHUP is idle (SRAM as the boot left it)
 ; MOCKTRON's settings come as MOCKTRON's do: halfwords $37..$3f of the level
@@ -50,7 +51,7 @@
 ; no MASHUP; B would be MAIN itself, and is.
 ;
 ; The six: S = B + g (M - B), what the chosen tracks play now; T = F(S), CRUSH,
-; a quarter, LP DOWN, HP BUILD, WAH, GATE's gain, four times (fx.tmpl.asm);
+; an eighth, LP DOWN, HP BUILD, WAH, GATE's gain, eight times (fx.tmpl.asm);
 ; out = live + g (M - B) + h (T - S) + ECO. h and GATE's gain move a step a
 ; sample from their values at the frame's start to the block's; a filter's
 ; states are cleared while it is off.
@@ -72,16 +73,17 @@
 ;   $7d40 magic   $7d41 g   $7d42 g's step   $7d43 the tracks' sample pointer
 ;   $7d44 the gains' pointer   $7d45 the MASHUP sample pointer
 ;   $7d46 1 when msb_main copied this frame's gains   $7d49 the mask   $7d4b g at the end
-;   $7d47 unused   $7d48 unused   $7d4a h at either end (0: no F stage)   $7d4d ECO's pointer
+;   $7d47, $7d48  LP's a2, a3   $7d4c, $7d4f  HP's a2, a3   $7de7  HP's -k/2
+;   $7d5d, $7df7, $7dff  the filters' v1, v2, v3   $7d4a h at either end (0: no F stage)   $7d4d ECO's pointer
 ;   $7d4e ECO's share ($7fffff or 0)
 ;   $7d50..$7d57  the mask a track a word (0: not chosen)   $7d5f a scratch word
 ;   $7d58..$7d5b  LP DOWN, HP BUILD, WAH, CRUSH on (0: off)   $7d5c S   $7d5e the F stage's value
 ;   $7d60..$7ddf  the frame's MAIN gains, 16 x 8 (copied while MASHUP or the F stage plays)
 ;   $7de0 h   $7de1 h's step   $7de2 GATE's gain   $7de3 its step   $7de4 h at the end
-;   $7de5 GATE's gain at the end   $7de6 the flags   $7de8 LP's a   $7de9 HP's a
+;   $7de5 GATE's gain at the end   $7de6 the flags   $7de8 LP's a1   $7de9 HP's a1
 ;   $7dea WAH's f   $7deb WAH's -q/2   $7dec CRUSH's hold   $7ded its mask
 ;   $7dee CRUSH's count   $7def 1 when this sample is CRUSH's
-;   $7df0..$7df6  L's states: LP 1, 2, HP 1, 2, WAH low, band, CRUSH's sample; R's at $7df8
+;   $7df0..$7df6  L's states: LP ic1, ic2, HP ic1, ic2, WAH low, band, CRUSH's sample; R's at $7df8
 ; Y:$c00..$c7f   MOCKTRON's two channel blocks (L $c00, R $c40), as MOCKTRON
 ; Y:$c22..$c29   a sample's chosen tracks' gains, the others 0: words of L's
 ;                block MOCKTRON never reads or writes (its init clears them)
@@ -242,7 +244,7 @@ msb_heavy:
         move    x:(r7+$373),a           ; hw 83, the flags
         and     #>$00003f,a
         move    a1,x:>$7de6
-        move    x:(r7+$374),a           ; hw 84..87: LP's a, HP's a, WAH's f, its -q/2
+        move    x:(r7+$374),a           ; hw 84..87: LP's a1, HP's a1, WAH's f, its -q/2
         and     #>$00ffff,a
         asl     #$8,a,a
         move    a1,x:>$7de8
@@ -258,6 +260,26 @@ msb_heavy:
         and     #>$00ffff,a
         asl     #$8,a,a
         move    a1,x:>$7deb
+        move    x:(r7+$37b),a           ; hw 91..95: LP's a2, a3, HP's a2, a3, its -k/2
+        and     #>$00ffff,a
+        asl     #$8,a,a
+        move    a1,x:>$7d47
+        move    x:(r7+$37c),a
+        and     #>$00ffff,a
+        asl     #$8,a,a
+        move    a1,x:>$7d48
+        move    x:(r7+$37d),a
+        and     #>$00ffff,a
+        asl     #$8,a,a
+        move    a1,x:>$7d4c
+        move    x:(r7+$37e),a
+        and     #>$00ffff,a
+        asl     #$8,a,a
+        move    a1,x:>$7d4f
+        move    x:(r7+$37f),a
+        and     #>$00ffff,a
+        asl     #$8,a,a
+        move    a1,x:>$7de7
         move    x:(r7+$379),a           ; hw 89, CRUSH's hold
         and     #>$00ffff,a
         move    a1,x:>$7dec
@@ -620,51 +642,83 @@ mfl_02:
 mfl_01:
         move    x:>$7d5c,a
 mfl_03:
-        asr     #$2,a,a                 ; a quarter: the resonance's headroom
+        asr     #$3,a,a                 ; an eighth: the resonances' headroom (LP's states reach 4.8 near 16 kHz)
         move    a,x:>$7d5e
-        move    x:>$7d58,a              ; LP DOWN: two one-poles, s += a (x - s)
+        ; LP DOWN and HP BUILD: each a 2-pole state variable filter (the topology-preserving form,
+        ; 12 dB/oct, its resonance from the ColdFire's a1..a3); its states ic1, ic2; v1..v3 in
+        ; $7d5d, $7df7, $7dff
+        move    x:>$7d58,a
         tst     a
         beq     mfl_04
-        move    x:>$7d5e,a
-        move    x:>$7df0,x0
-        sub     x0,a
-        move    a,x0
-        move    x:>$7de8,y0
-        move    x:>$7df0,a
-        mac     y0,x0,a
-        move    a,x:>$7df0
+        move    x:>$7d5e,a              ; v3 = in - ic2
         move    x:>$7df1,x0
         sub     x0,a
-        move    a,x0
-        move    x:>$7df1,a
+        move    a,x:>$7dff
+        clr     a                       ; v1 = a1 ic1 + a2 v3
+        move    x:>$7df0,x0
+        move    x:>$7de8,y0
         mac     y0,x0,a
+        move    x:>$7dff,x0
+        move    x:>$7d47,y0
+        mac     y0,x0,a
+        move    a,x:>$7d5d
+        move    x:>$7df1,a              ; v2 = ic2 + a2 ic1 + a3 v3
+        move    x:>$7df0,x0
+        mac     y0,x0,a
+        move    x:>$7dff,x0
+        move    x:>$7d48,y0
+        mac     y0,x0,a
+        move    a,x:>$7df7
+        asl     #$1,a,a                 ; ic2 = 2 v2 - ic2
+        move    x:>$7df1,x0
+        sub     x0,a
         move    a,x:>$7df1
-        move    a,x:>$7d5e
+        move    x:>$7d5d,a              ; ic1 = 2 v1 - ic1
+        asl     #$1,a,a
+        move    x:>$7df0,x0
+        sub     x0,a
+        move    a,x:>$7df0
+        move    x:>$7df7,x0             ; low = v2
+        move    x0,x:>$7d5e
 mfl_04:
-        move    x:>$7d59,a              ; HP BUILD: two one-pole high passes, x - s, s += a (x - s)
+        move    x:>$7d59,a
         tst     a
         beq     mfl_05
-        move    x:>$7d5e,a
-        move    x:>$7df2,x0
-        sub     x0,a
-        move    a,x0
-        move    x:>$7de9,y0
-        move    x:>$7df2,a
-        mac     y0,x0,a
-        move    a,x:>$7df2
-        move    a,x0
-        move    x:>$7d5e,a
-        sub     x0,a
-        move    a,x:>$7d5e
+        move    x:>$7d5e,a              ; v3 = in - ic2
         move    x:>$7df3,x0
         sub     x0,a
-        move    a,x0
-        move    x:>$7df3,a
+        move    a,x:>$7dff
+        clr     a                       ; v1 = a1 ic1 + a2 v3
+        move    x:>$7df2,x0
+        move    x:>$7de9,y0
         mac     y0,x0,a
-        move    a,x:>$7df3
-        move    a,x0
-        move    x:>$7d5e,a
+        move    x:>$7dff,x0
+        move    x:>$7d4c,y0
+        mac     y0,x0,a
+        move    a,x:>$7d5d
+        move    x:>$7df3,a              ; v2 = ic2 + a2 ic1 + a3 v3
+        move    x:>$7df2,x0
+        mac     y0,x0,a
+        move    x:>$7dff,x0
+        move    x:>$7d4f,y0
+        mac     y0,x0,a
+        move    a,x:>$7df7
+        asl     #$1,a,a                 ; ic2 = 2 v2 - ic2
+        move    x:>$7df3,x0
         sub     x0,a
+        move    a,x:>$7df3
+        move    x:>$7d5d,a              ; ic1 = 2 v1 - ic1
+        asl     #$1,a,a
+        move    x:>$7df2,x0
+        sub     x0,a
+        move    a,x:>$7df2
+        move    x:>$7d5e,a              ; high = in - k v1 - v2
+        move    x:>$7df7,x0
+        sub     x0,a
+        move    x:>$7d5d,x0
+        move    x:>$7de7,y0
+        mac     y0,x0,a
+        mac     y0,x0,a
         move    a,x:>$7d5e
 mfl_05:
         move    x:>$7d5a,a              ; WAH: Chamberlin's state variable filter, its band
@@ -690,11 +744,11 @@ mfl_05:
         asr     #$1,a,a                 ; half the band: its peak 1.25
         move    a,x:>$7d5e
 mfl_06:
-        move    x:>$7d5e,x0             ; GATE's gain (1 while GATE is off), the quarter back
+        move    x:>$7d5e,x0             ; GATE's gain (1 while GATE is off), the eighth back
         move    x:>$7de2,y0
         clr     a
         mac     y0,x0,a
-        asl     #$2,a,a
+        asl     #$3,a,a
         rts
 
 ; ---- the six's F stage, one channel (R): T = F(S), S at $7d5c, T in a on return -------------
@@ -717,51 +771,83 @@ mfr_02:
 mfr_01:
         move    x:>$7d5c,a
 mfr_03:
-        asr     #$2,a,a                 ; a quarter: the resonance's headroom
+        asr     #$3,a,a                 ; an eighth: the resonances' headroom (LP's states reach 4.8 near 16 kHz)
         move    a,x:>$7d5e
-        move    x:>$7d58,a              ; LP DOWN: two one-poles, s += a (x - s)
+        ; LP DOWN and HP BUILD: each a 2-pole state variable filter (the topology-preserving form,
+        ; 12 dB/oct, its resonance from the ColdFire's a1..a3); its states ic1, ic2; v1..v3 in
+        ; $7d5d, $7df7, $7dff
+        move    x:>$7d58,a
         tst     a
         beq     mfr_04
-        move    x:>$7d5e,a
-        move    x:>$7df8,x0
-        sub     x0,a
-        move    a,x0
-        move    x:>$7de8,y0
-        move    x:>$7df8,a
-        mac     y0,x0,a
-        move    a,x:>$7df8
+        move    x:>$7d5e,a              ; v3 = in - ic2
         move    x:>$7df9,x0
         sub     x0,a
-        move    a,x0
-        move    x:>$7df9,a
+        move    a,x:>$7dff
+        clr     a                       ; v1 = a1 ic1 + a2 v3
+        move    x:>$7df8,x0
+        move    x:>$7de8,y0
         mac     y0,x0,a
+        move    x:>$7dff,x0
+        move    x:>$7d47,y0
+        mac     y0,x0,a
+        move    a,x:>$7d5d
+        move    x:>$7df9,a              ; v2 = ic2 + a2 ic1 + a3 v3
+        move    x:>$7df8,x0
+        mac     y0,x0,a
+        move    x:>$7dff,x0
+        move    x:>$7d48,y0
+        mac     y0,x0,a
+        move    a,x:>$7df7
+        asl     #$1,a,a                 ; ic2 = 2 v2 - ic2
+        move    x:>$7df9,x0
+        sub     x0,a
         move    a,x:>$7df9
-        move    a,x:>$7d5e
+        move    x:>$7d5d,a              ; ic1 = 2 v1 - ic1
+        asl     #$1,a,a
+        move    x:>$7df8,x0
+        sub     x0,a
+        move    a,x:>$7df8
+        move    x:>$7df7,x0             ; low = v2
+        move    x0,x:>$7d5e
 mfr_04:
-        move    x:>$7d59,a              ; HP BUILD: two one-pole high passes, x - s, s += a (x - s)
+        move    x:>$7d59,a
         tst     a
         beq     mfr_05
-        move    x:>$7d5e,a
-        move    x:>$7dfa,x0
-        sub     x0,a
-        move    a,x0
-        move    x:>$7de9,y0
-        move    x:>$7dfa,a
-        mac     y0,x0,a
-        move    a,x:>$7dfa
-        move    a,x0
-        move    x:>$7d5e,a
-        sub     x0,a
-        move    a,x:>$7d5e
+        move    x:>$7d5e,a              ; v3 = in - ic2
         move    x:>$7dfb,x0
         sub     x0,a
-        move    a,x0
-        move    x:>$7dfb,a
+        move    a,x:>$7dff
+        clr     a                       ; v1 = a1 ic1 + a2 v3
+        move    x:>$7dfa,x0
+        move    x:>$7de9,y0
         mac     y0,x0,a
-        move    a,x:>$7dfb
-        move    a,x0
-        move    x:>$7d5e,a
+        move    x:>$7dff,x0
+        move    x:>$7d4c,y0
+        mac     y0,x0,a
+        move    a,x:>$7d5d
+        move    x:>$7dfb,a              ; v2 = ic2 + a2 ic1 + a3 v3
+        move    x:>$7dfa,x0
+        mac     y0,x0,a
+        move    x:>$7dff,x0
+        move    x:>$7d4f,y0
+        mac     y0,x0,a
+        move    a,x:>$7df7
+        asl     #$1,a,a                 ; ic2 = 2 v2 - ic2
+        move    x:>$7dfb,x0
         sub     x0,a
+        move    a,x:>$7dfb
+        move    x:>$7d5d,a              ; ic1 = 2 v1 - ic1
+        asl     #$1,a,a
+        move    x:>$7dfa,x0
+        sub     x0,a
+        move    a,x:>$7dfa
+        move    x:>$7d5e,a              ; high = in - k v1 - v2
+        move    x:>$7df7,x0
+        sub     x0,a
+        move    x:>$7d5d,x0
+        move    x:>$7de7,y0
+        mac     y0,x0,a
+        mac     y0,x0,a
         move    a,x:>$7d5e
 mfr_05:
         move    x:>$7d5a,a              ; WAH: Chamberlin's state variable filter, its band
@@ -787,11 +873,11 @@ mfr_05:
         asr     #$1,a,a                 ; half the band: its peak 1.25
         move    a,x:>$7d5e
 mfr_06:
-        move    x:>$7d5e,x0             ; GATE's gain (1 while GATE is off), the quarter back
+        move    x:>$7d5e,x0             ; GATE's gain (1 while GATE is off), the eighth back
         move    x:>$7de2,y0
         clr     a
         mac     y0,x0,a
-        asl     #$2,a,a
+        asl     #$3,a,a
         rts
 ; ===========================================================================
 ; MOCKTRON (modules/mocktron, by Robbie), its generated code from its message on

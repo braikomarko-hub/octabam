@@ -18,51 +18,83 @@ msb_fx{c}:
 {p}01:
         move    x:>$7d5c,a
 {p}03:
-        asr     #$2,a,a                 ; a quarter: the resonance's headroom
+        asr     #$3,a,a                 ; an eighth: the resonances' headroom (LP's states reach 4.8 near 16 kHz)
         move    a,x:>$7d5e
-        move    x:>$7d58,a              ; LP DOWN: two one-poles, s += a (x - s)
+        ; LP DOWN and HP BUILD: each a 2-pole state variable filter (the topology-preserving form,
+        ; 12 dB/oct, its resonance from the ColdFire's a1..a3); its states ic1, ic2; v1..v3 in
+        ; $7d5d, $7df7, $7dff
+        move    x:>$7d58,a
         tst     a
         beq     {p}04
-        move    x:>$7d5e,a
-        move    x:>{S0},x0
-        sub     x0,a
-        move    a,x0
-        move    x:>$7de8,y0
-        move    x:>{S0},a
-        mac     y0,x0,a
-        move    a,x:>{S0}
+        move    x:>$7d5e,a              ; v3 = in - ic2
         move    x:>{S1},x0
         sub     x0,a
-        move    a,x0
-        move    x:>{S1},a
+        move    a,x:>$7dff
+        clr     a                       ; v1 = a1 ic1 + a2 v3
+        move    x:>{S0},x0
+        move    x:>$7de8,y0
         mac     y0,x0,a
+        move    x:>$7dff,x0
+        move    x:>$7d47,y0
+        mac     y0,x0,a
+        move    a,x:>$7d5d
+        move    x:>{S1},a              ; v2 = ic2 + a2 ic1 + a3 v3
+        move    x:>{S0},x0
+        mac     y0,x0,a
+        move    x:>$7dff,x0
+        move    x:>$7d48,y0
+        mac     y0,x0,a
+        move    a,x:>$7df7
+        asl     #$1,a,a                 ; ic2 = 2 v2 - ic2
+        move    x:>{S1},x0
+        sub     x0,a
         move    a,x:>{S1}
-        move    a,x:>$7d5e
+        move    x:>$7d5d,a              ; ic1 = 2 v1 - ic1
+        asl     #$1,a,a
+        move    x:>{S0},x0
+        sub     x0,a
+        move    a,x:>{S0}
+        move    x:>$7df7,x0             ; low = v2
+        move    x0,x:>$7d5e
 {p}04:
-        move    x:>$7d59,a              ; HP BUILD: two one-pole high passes, x - s, s += a (x - s)
+        move    x:>$7d59,a
         tst     a
         beq     {p}05
-        move    x:>$7d5e,a
-        move    x:>{S2},x0
-        sub     x0,a
-        move    a,x0
-        move    x:>$7de9,y0
-        move    x:>{S2},a
-        mac     y0,x0,a
-        move    a,x:>{S2}
-        move    a,x0
-        move    x:>$7d5e,a
-        sub     x0,a
-        move    a,x:>$7d5e
+        move    x:>$7d5e,a              ; v3 = in - ic2
         move    x:>{S3},x0
         sub     x0,a
-        move    a,x0
-        move    x:>{S3},a
+        move    a,x:>$7dff
+        clr     a                       ; v1 = a1 ic1 + a2 v3
+        move    x:>{S2},x0
+        move    x:>$7de9,y0
         mac     y0,x0,a
-        move    a,x:>{S3}
-        move    a,x0
-        move    x:>$7d5e,a
+        move    x:>$7dff,x0
+        move    x:>$7d4c,y0
+        mac     y0,x0,a
+        move    a,x:>$7d5d
+        move    x:>{S3},a              ; v2 = ic2 + a2 ic1 + a3 v3
+        move    x:>{S2},x0
+        mac     y0,x0,a
+        move    x:>$7dff,x0
+        move    x:>$7d4f,y0
+        mac     y0,x0,a
+        move    a,x:>$7df7
+        asl     #$1,a,a                 ; ic2 = 2 v2 - ic2
+        move    x:>{S3},x0
         sub     x0,a
+        move    a,x:>{S3}
+        move    x:>$7d5d,a              ; ic1 = 2 v1 - ic1
+        asl     #$1,a,a
+        move    x:>{S2},x0
+        sub     x0,a
+        move    a,x:>{S2}
+        move    x:>$7d5e,a              ; high = in - k v1 - v2
+        move    x:>$7df7,x0
+        sub     x0,a
+        move    x:>$7d5d,x0
+        move    x:>$7de7,y0
+        mac     y0,x0,a
+        mac     y0,x0,a
         move    a,x:>$7d5e
 {p}05:
         move    x:>$7d5a,a              ; WAH: Chamberlin's state variable filter, its band
@@ -88,9 +120,9 @@ msb_fx{c}:
         asr     #$1,a,a                 ; half the band: its peak 1.25
         move    a,x:>$7d5e
 {p}06:
-        move    x:>$7d5e,x0             ; GATE's gain (1 while GATE is off), the quarter back
+        move    x:>$7d5e,x0             ; GATE's gain (1 while GATE is off), the eighth back
         move    x:>$7de2,y0
         clr     a
         mac     y0,x0,a
-        asl     #$2,a,a
+        asl     #$3,a,a
         rts

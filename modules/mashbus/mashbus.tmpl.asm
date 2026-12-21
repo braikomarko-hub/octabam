@@ -34,10 +34,11 @@
 ;   hw 50..81  ECO's wet sound, 16 x (L, R), added to MAIN as it is
 ;   hw 82      h, the F stage's share at the frame's end, 0..$7fff
 ;   hw 83      the flags: bit 0 LP DOWN, 1 HP BUILD, 2 WAH, 3 CRUSH, 4 ECO, 5 GATE
-;   hw 84, 85  LP DOWN's and HP BUILD's one-pole a (Q15)
+;   hw 84, 85  LP DOWN's and HP BUILD's a1 (Q15; the state variable filters, fx.tmpl.asm)
 ;   hw 86, 87  WAH's f and -q/2 (Q15, signed)
 ;   hw 88      GATE's gain at the frame's end, 0..$7fff
 ;   hw 89, 90  CRUSH's hold (samples) and its mask (the top 16 bits)
+;   hw 91, 92  LP DOWN's a2, a3   hw 93, 94  HP BUILD's a2, a3   hw 95  HP BUILD's -k/2 (signed)
 ;   hw 49      $4d42 ('MB'): the block is the ColdFire's; anything else,
 ;              MASHUP is idle (SRAM as the boot left it)
 ; MOCKTRON's settings come as MOCKTRON's do: halfwords $37..$3f of the level
@@ -50,7 +51,7 @@
 ; no MASHUP; B would be MAIN itself, and is.
 ;
 ; The six: S = B + g (M - B), what the chosen tracks play now; T = F(S), CRUSH,
-; a quarter, LP DOWN, HP BUILD, WAH, GATE's gain, four times (fx.tmpl.asm);
+; an eighth, LP DOWN, HP BUILD, WAH, GATE's gain, eight times (fx.tmpl.asm);
 ; out = live + g (M - B) + h (T - S) + ECO. h and GATE's gain move a step a
 ; sample from their values at the frame's start to the block's; a filter's
 ; states are cleared while it is off.
@@ -72,16 +73,17 @@
 ;   $7d40 magic   $7d41 g   $7d42 g's step   $7d43 the tracks' sample pointer
 ;   $7d44 the gains' pointer   $7d45 the MASHUP sample pointer
 ;   $7d46 1 when msb_main copied this frame's gains   $7d49 the mask   $7d4b g at the end
-;   $7d47 unused   $7d48 unused   $7d4a h at either end (0: no F stage)   $7d4d ECO's pointer
+;   $7d47, $7d48  LP's a2, a3   $7d4c, $7d4f  HP's a2, a3   $7de7  HP's -k/2
+;   $7d5d, $7df7, $7dff  the filters' v1, v2, v3   $7d4a h at either end (0: no F stage)   $7d4d ECO's pointer
 ;   $7d4e ECO's share ($7fffff or 0)
 ;   $7d50..$7d57  the mask a track a word (0: not chosen)   $7d5f a scratch word
 ;   $7d58..$7d5b  LP DOWN, HP BUILD, WAH, CRUSH on (0: off)   $7d5c S   $7d5e the F stage's value
 ;   $7d60..$7ddf  the frame's MAIN gains, 16 x 8 (copied while MASHUP or the F stage plays)
 ;   $7de0 h   $7de1 h's step   $7de2 GATE's gain   $7de3 its step   $7de4 h at the end
-;   $7de5 GATE's gain at the end   $7de6 the flags   $7de8 LP's a   $7de9 HP's a
+;   $7de5 GATE's gain at the end   $7de6 the flags   $7de8 LP's a1   $7de9 HP's a1
 ;   $7dea WAH's f   $7deb WAH's -q/2   $7dec CRUSH's hold   $7ded its mask
 ;   $7dee CRUSH's count   $7def 1 when this sample is CRUSH's
-;   $7df0..$7df6  L's states: LP 1, 2, HP 1, 2, WAH low, band, CRUSH's sample; R's at $7df8
+;   $7df0..$7df6  L's states: LP ic1, ic2, HP ic1, ic2, WAH low, band, CRUSH's sample; R's at $7df8
 ; Y:$c00..$c7f   MOCKTRON's two channel blocks (L $c00, R $c40), as MOCKTRON
 ; Y:$c22..$c29   a sample's chosen tracks' gains, the others 0: words of L's
 ;                block MOCKTRON never reads or writes (its init clears them)
@@ -242,7 +244,7 @@ msb_heavy:
         move    x:(r7+$373),a           ; hw 83, the flags
         and     #>$00003f,a
         move    a1,x:>$7de6
-        move    x:(r7+$374),a           ; hw 84..87: LP's a, HP's a, WAH's f, its -q/2
+        move    x:(r7+$374),a           ; hw 84..87: LP's a1, HP's a1, WAH's f, its -q/2
         and     #>$00ffff,a
         asl     #$8,a,a
         move    a1,x:>$7de8
@@ -258,6 +260,26 @@ msb_heavy:
         and     #>$00ffff,a
         asl     #$8,a,a
         move    a1,x:>$7deb
+        move    x:(r7+$37b),a           ; hw 91..95: LP's a2, a3, HP's a2, a3, its -k/2
+        and     #>$00ffff,a
+        asl     #$8,a,a
+        move    a1,x:>$7d47
+        move    x:(r7+$37c),a
+        and     #>$00ffff,a
+        asl     #$8,a,a
+        move    a1,x:>$7d48
+        move    x:(r7+$37d),a
+        and     #>$00ffff,a
+        asl     #$8,a,a
+        move    a1,x:>$7d4c
+        move    x:(r7+$37e),a
+        and     #>$00ffff,a
+        asl     #$8,a,a
+        move    a1,x:>$7d4f
+        move    x:(r7+$37f),a
+        and     #>$00ffff,a
+        asl     #$8,a,a
+        move    a1,x:>$7de7
         move    x:(r7+$379),a           ; hw 89, CRUSH's hold
         and     #>$00ffff,a
         move    a1,x:>$7dec

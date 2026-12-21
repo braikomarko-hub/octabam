@@ -21,6 +21,8 @@ sample i is the bus of sample i - 16.
              all six with MASHUP on core 0 (LOAD METER's busy over the frame)
   eco        ECO (trig 13) held across track 1's kick, MASHUP on track 1: the kick back 3/16 later,
              then again, quieter
+  hold       ECO held 3.2 s: HOLD after a bar, MAIN - the stems repeating exactly at HOLD's delay; let go,
+             its tail dies away to nothing
   fxkeys     LP DOWN (trig 1) held: the six's share at 1, its flag, its sweep running; WAH added: both
              flags, the sweep going on; both let go: all back to 0
   keys       FUNC + DOWN to MASHUP, track 1 chosen, 1/8 held just after its kick: the kick again every
@@ -34,6 +36,7 @@ SKIPs without the port, the module or OT_PROJECT.
 """
 from __future__ import annotations
 
+import math
 import os
 import pathlib
 import shutil
@@ -260,18 +263,36 @@ def part_live(p, sym, fx_sounding):
     return scen
 
 
-SIX = struct.Struct(">11i")             # msb_test from h on (mashbus.c's struct msbt)
+SIX = struct.Struct(">16i")             # msb_test from h on (mashbus.c's struct msbt)
 
 
-def six(p, sym, h=0, flags=0, lpa=0, hpa=0, wf=0, wq=0xE666, gg=0x7FFF, cn=4, cm=0xFE00, el=0, er=0):
-    p.poke(sym["msb_test"] + 20, SIX.pack(h, flags, lpa, hpa, wf, wq, gg, cn, cm, el, er))
+def six(p, sym, h=0, flags=0, lp=(0, 0, 0), hp=(0, 0, 0, 0), wf=0, wq=0xE666, gg=0x7FFF, cn=4, cm=0xFE00,
+        el=0, er=0):
+    p.poke(sym["msb_test"] + 20, SIX.pack(h, flags, lp[0], hp[0], wf, wq, gg, cn, cm, el, er,
+                                          lp[1], lp[2], hp[1], hp[2], hp[3]))
 
 
-def one_pole(x, a):
-    y, s = [], 0.0
-    for v in x:
-        s += a * (v - s)
-        y.append(s)
+def svf_coefs(fc, q):
+    """LP DOWN's and HP BUILD's a1, a2, a3 and -k/2 as mashbus.c's tables hold them (Q15)"""
+    g = math.tan(math.pi * fc / 44100)
+    k = 1 / q
+    a1 = 1 / (1 + g * (g + k))
+    q15 = lambda v: min(32767, round(v * 32768))
+    return q15(a1), q15(g * a1), q15(g * g * a1), (-round(k / 2 * 32768)) & 0xFFFF
+
+
+def svf(x, c, hp):
+    """the 2-pole state variable filter of fx.tmpl.asm with the Q15 coefficients c"""
+    a1, a2, a3 = (v / 32768 for v in c[:3])
+    k = -2 * ((c[3] ^ 0x8000) - 0x8000) / 32768
+    ic1 = ic2 = 0.0
+    y = []
+    for v0 in x:
+        v3 = v0 - ic2
+        v1 = a1 * ic1 + a2 * v3
+        v2 = ic2 + a2 * ic1 + a3 * v3
+        ic1, ic2 = 2 * v1 - ic1, 2 * v2 - ic2
+        y.append(v0 - k * v1 - v2 if hp else v2)
     return y
 
 
@@ -321,18 +342,17 @@ def part_six(p, sym, scen):
     phases = sorted(set(ch))
     check(f"six: CRUSH 1 in 4 -> the rest held 4 samples (changes at {len(ch)} places, phases {phases})",
           len(ch) >= 10 and len(phases) == 1)
-    six(p, sym, h=0x7FFF, flags=0x01, lpa=4096)
+    c = svf_coefs(2000, 1.6)
+    six(p, sym, h=0x7FFF, flags=0x01, lp=c[:3])
     fr = scen(1, 0, 0, 0, -1, 0xFE)
-    d = model(fr, lambda x: one_pole(one_pole(x, 4096 / 32768), 4096 / 32768), 600)
-    check(f"six: LP DOWN, a 1/8 -> track 1 + two one-poles of the rest (worst {d})", d <= 8)
-    six(p, sym, h=0x7FFF, flags=0x02, hpa=4096)
+    d = model(fr, lambda x: svf(x, c[:3] + (0,), False), 600)
+    check(f"six: LP DOWN at 2 kHz, Q 1.6 -> track 1 + the state variable low pass of the rest (worst {d})", d <= 10)
+    c = svf_coefs(500, 1.6)
+    six(p, sym, h=0x7FFF, flags=0x02, hp=c)
     fr = scen(1, 0, 0, 0, -1, 0xFE)
-
-    def hp(x, a):
-        lp = one_pole(x, a)
-        return [v - w for v, w in zip(x, lp)]
-    d = model(fr, lambda x: hp(hp(x, 4096 / 32768), 4096 / 32768), 600)
-    check(f"six: HP BUILD, a 1/8 -> track 1 + two one-pole high passes of the rest (worst {d})", d <= 8)
+    d = model(fr, lambda x: svf(x, c, True), 600)
+    check(f"six: HP BUILD at 500 Hz, Q 1.6 -> track 1 + the state variable high pass of the rest (worst {d})",
+          d <= 10)
     six(p, sym, h=0x7FFF, flags=0x04, wf=4096)
     fr = scen(1, 0, 0, 0, -1, 0xFE)
     d = model(fr, lambda x: svf_band(x, 4096 / 32768, 0.4), 800)
@@ -351,7 +371,8 @@ def part_six(p, sym, scen):
     six(p, sym)
     scen(0, 0, 0, 0, -1, 0xFE, ms=600)
     b0, p0 = busy()
-    six(p, sym, h=0x7FFF, flags=0x3F, lpa=4096, hpa=4096, wf=4096, gg=0x4000, cn=4, el=100, er=100)
+    six(p, sym, h=0x7FFF, flags=0x3F, lp=svf_coefs(2000, 1.6)[:3], hp=svf_coefs(500, 1.6), wf=4096, gg=0x4000,
+        cn=4, el=100, er=100)
     scen(1, 0x7FFF, 1000, -700, -1, 0xFE, ms=600)
     b1, p1 = busy()
     print(f"  [info] core 0 busy: idle {b0}/{p0}, MASHUP and all six {b1}/{p1}: "
@@ -383,11 +404,19 @@ def part_eco(p, sym):
     t1 = [f[8] for f in fr]
 
     def onsets(x, thr):
+        """each first sample over thr with 2000 quiet ones before it, a rising edge of up to 16 samples apart
+        (ECO's read between samples gives its repeat an edge a few samples long)"""
         on, quiet = [], 3000
         for i, v in enumerate(x):
             if abs(v) > thr and quiet > 2000:
                 on.append(i)
-            quiet = quiet + 1 if abs(v) < thr // 4 else 0
+                quiet = 0
+            elif abs(v) < thr // 4:
+                quiet += 1
+            elif quiet > 2000 and not any(abs(w) > thr // 4 for w in x[max(0, i - 2016):i - 16]):
+                pass                                         # on the edge: keep the quiet before it
+            else:
+                quiet = 0
         return on
     s_on = onsets(t1, 3000)
     r_on = [i + LAG for i in onsets(res, 1500)]
@@ -400,6 +429,43 @@ def part_eco(p, sym):
     check(f"eco: held (mu_held {held:#06x}): the kick at {kick}, MAIN - stems first at {r_on[:2]} "
           f"(3/16 = 16536 later: {e1}); peaks before {before}, at 3/16 {p1}, at 6/16 {p2}",
           held == 1 << 12 and kick > 0 and e1 and before <= 8 and 0 < p2 < p1)
+
+
+def part_hold(p, sym):
+    """ECO held past a bar: HOLD, the line going round unchanged (MAIN - the stems repeats exactly)"""
+    p.cmd("audio start tracks")
+    fr = []
+    for _ in range(80):                                      # to track 1's kick
+        p.run(50)
+        fr += p.frames(24)
+        if any(abs(f[8]) > 3000 for f in fr[-2400:]):
+            break
+    fr += p.frames(24)
+    k = next(i for i, f in enumerate(fr) if abs(f[8]) > 3000)
+    wait = (k + 88200 - len(fr)) * 1000 // 44100 - 150
+    p.run(max(wait, 1))
+    p.key("trig13", True, 3200)                              # held 3.2 s: HOLD from 2 s (a bar at 120 BPM)
+    held = struct.unpack(">i", p.peek(sym["mfx_s"] + 4 * 16, 4))[0]
+    fr += p.frames(24)
+    p.key("trig13", False, 300)
+    fr += p.frames(24)
+    res = [fr[i][2] - sum(fr[i - LAG][8 + 2 * k] for k in range(8)) for i in range(LAG, len(fr))]
+    end = len(res) - int(0.35 * 44100)                       # the held window's end: before the release
+    lo = end - 9000
+    best = None
+    for d in range(3 * 5512 - 40, 3 * 5512 + 41):          # HOLD's delay: 3/16 and the VCO's offset
+        e = max(abs(res[i] - res[i - d]) for i in range(lo, end))
+        if best is None or e < best[0]:
+            best = (e, d)
+    pk = max(abs(v) for v in res[lo:end])
+    check(f"hold: ECO held 3.2 s (HOLD's delay {held}): MAIN - stems repeats every {best[1]} samples "
+          f"within {best[0]} (peak {pk})", held > 0 and pk > 200 and best[0] <= 4)
+    p.run(7000)                                              # let go: the tail dies away to nothing
+    p.cmd("audio start tracks")
+    p.run(500)
+    tail = p.frames(24)
+    rest = max(abs(tail[i][2] - sum(tail[i - LAG][8 + 2 * k] for k in range(8))) for i in range(LAG, len(tail)))
+    check(f"hold: 7 s after it is let go ECO is silent (MAIN - stems at most {rest})", len(tail) > 1000 and rest <= 2)
 
 
 def part_fxkeys(p, sym):
@@ -574,6 +640,7 @@ def main():
         part_six(p, sym, scen)
         part_keys(p, sym)
         part_eco(p, sym)
+        part_hold(p, sym)
         part_fxkeys(p, sym)
         part_page(p, sym, lcd)
     finally:

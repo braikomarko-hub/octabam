@@ -598,27 +598,42 @@ static void msb_block(volatile uint16_t *tx);
 
 /* verify_mashbus's seam: while on, the block carries g and one sample held (l, r) instead of MASHUP's
  * voices. Never set on a unit. (spare: unused.) */
-/* the six's words while msb_test.on: h, the flags, LP's a, HP's a, WAH's f, its -q/2, GATE's gain, CRUSH's
- * hold and mask, and ECO's sample (L, R), each held (hw 82..90, 50..81) */
-struct msbt { int32_t on, g, l, r, spare, h, flags, lpa, hpa, wf, wq, gg, cn, cm, el, er; };
-struct msbt msb_test = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xe666, 32767, 4, 0xfe00, 0, 0 };
+/* the six's words while msb_test.on: h, the flags, LP's a1, HP's a1, WAH's f, its -q/2, GATE's gain,
+ * CRUSH's hold and mask, ECO's sample (L, R), then LP's a2, a3, HP's a2, a3, -k/2, each held (hw 50..95) */
+struct msbt { int32_t on, g, l, r, spare, h, flags, lp1, hp1, wf, wq, gg, cn, cm, el, er, lp2, lp3, hp2, hp3, hpk; };
+struct msbt msb_test = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xe666, 32767, 4, 0xfe00, 0, 0, 0, 0, 0, 0, 0 };
 
 /* =====================================================================================================
  * The six (MaMarko's, MASHUP_EFFETTI_nuovi): LP DOWN, HP BUILD, WAH, GATE and CRUSH are core 0's F stage
  * on the chosen tracks (mashbus.asm: T = F(S), h ramps T in over S); ECO is a delay line here, its wet
  * sound sent to core 0, which adds it to MAIN. Block words (mashbus.asm's header): hw 50..81 ECO's 16 x
- * (L, R); hw 82 h at the frame's end; 83 the flags; 84 LP's a; 85 HP's a; 86 WAH's f; 87 WAH's -q/2;
- * 88 GATE's gain at the frame's end; 89 CRUSH's hold, samples; 90 CRUSH's mask (top 16 bits).
+ * (L, R); hw 82 h at the frame's end; 83 the flags; 84 LP's a1; 85 HP's a1; 86 WAH's f; 87 WAH's -q/2;
+ * 88 GATE's gain at the frame's end; 89 CRUSH's hold, samples; 90 CRUSH's mask (top 16 bits); 91, 92
+ * LP's a2, a3; 93, 94 HP's a2, a3; 95 HP's -k/2.
  * ===================================================================================================== */
 enum { FX_LP = 1, FX_HP = 2, FX_WAH = 4, FX_CRUSH = 8, FX_ECO = 16, FX_GATE = 32 };
 
-/* one-pole a = 1 - exp(-2 pi fc / 44100), Q15: LP DOWN 12 kHz to 150 Hz, HP BUILD 20 Hz to 2.5 kHz;
- * WAH's f = 2 sin(pi fc / 44100), 250 Hz to 2.5 kHz; each over 32 equal steps of log fc */
-static const uint16_t lp_tab[33] = { 26840, 25390, 23839, 22222, 20576, 18931, 17317, 15757, 14268, 12864, 11552,
-    10339, 9224, 8206, 7283, 6450, 5701, 5031, 4433, 3901, 3429, 3011, 2642, 2316, 2029, 1776, 1555, 1360, 1189,
-    1039, 908, 793, 693 };
-static const uint16_t hp_tab[33] = { 93, 108, 126, 146, 170, 198, 230, 267, 311, 361, 419, 487, 566, 657, 763, 886,
-    1027, 1192, 1382, 1601, 1854, 2146, 2482, 2868, 3311, 3818, 4396, 5054, 5800, 6642, 7588, 8645, 9819 };
+/* LP DOWN and HP BUILD: 2-pole state variable filters (the topology-preserving form; fx.tmpl.asm), as a DJ
+ * mixer's (Allen & Heath Xone:92's are state variable, with resonance): a1 = 1 / (1 + g (g + k)), a2 = g a1,
+ * a3 = g a2, g = tan(pi fc / 44100), k = 1 / Q; Q15. LP DOWN 16 kHz to 300 Hz, Q 1.6; HP BUILD 20 Hz to
+ * 1.5 kHz (Union Orbit's HPF top), Q 1.6, eased to 0.75 below 120 Hz so the bass does not swell (the Orbit's
+ * HPF limits its low boost the same way), its -k/2 last; each over 32 equal steps of log fc */
+static const uint16_t lp_svf[33][3] = { {4622, 10053, 21863}, {7306, 11546, 18246}, {9966, 12279, 15128}, {12490,
+    12483, 12476}, {14828, 12322, 10239}, {16958, 11911, 8366}, {18877, 11335, 6807}, {20592, 10657, 5516}, {22114,
+    9923, 4452}, {23458, 9166, 3581}, {24640, 8411, 2871}, {25675, 7676, 2295}, {26580, 6973, 1829}, {27370, 6310,
+    1455}, {28057, 5691, 1154}, {28656, 5118, 914}, {29176, 4591, 722}, {29629, 4110, 570}, {30023, 3673, 449},
+    {30366, 3277, 354}, {30665, 2920, 278}, {30925, 2599, 218}, {31152, 2311, 171}, {31350, 2053, 134}, {31523,
+    1823, 105}, {31675, 1617, 83}, {31807, 1434, 65}, {31923, 1271, 51}, {32025, 1126, 40}, {32114, 997, 31},
+    {32192, 882, 24}, {32261, 781, 19}, {32321, 691, 15} };
+static const uint16_t hp_svf[33][4] = { {32706, 47, 0, 43691}, {32699, 53, 0, 44383}, {32692, 61, 0, 45124}, {32684,
+    70, 0, 45910}, {32676, 80, 0, 46739}, {32668, 91, 0, 47606}, {32659, 105, 0, 48504}, {32650, 120, 0, 49428},
+    {32641, 137, 1, 50370}, {32631, 157, 1, 51321}, {32622, 179, 1, 52272}, {32613, 205, 1, 53216}, {32603, 235, 2,
+    54144}, {32594, 268, 2, 55048}, {32573, 307, 3, 55296}, {32545, 351, 4, 55296}, {32512, 401, 5, 55296}, {32475,
+    459, 6, 55296}, {32432, 524, 8, 55296}, {32383, 599, 11, 55296}, {32326, 684, 14, 55296}, {32261, 782, 19,
+    55296}, {32185, 893, 25, 55296}, {32099, 1019, 32, 55296}, {31999, 1162, 42, 55296}, {31884, 1326, 55, 55296},
+    {31752, 1511, 72, 55296}, {31598, 1722, 94, 55296}, {31421, 1960, 122, 55296}, {31216, 2229, 159, 55296},
+    {30978, 2533, 207, 55296}, {30702, 2875, 269, 55296}, {30382, 3259, 350, 55296} };
+/* WAH's f = 2 sin(pi fc / 44100), 250 Hz to 2.5 kHz, over 32 equal steps of log fc */
 static const uint16_t wah_tab[33] = { 1167, 1254, 1348, 1448, 1556, 1672, 1797, 1931, 2075, 2230, 2396, 2575, 2767,
     2973, 3195, 3433, 3689, 3964, 4259, 4576, 4917, 5283, 5677, 6099, 6552, 7040, 7562, 8124, 8726, 9373, 10067,
     10812, 11610 };
@@ -627,11 +642,19 @@ static const uint16_t wah_tab[33] = { 1167, 1254, 1348, 1448, 1556, 1672, 1797, 
 #define CRUSH_MASK 0xfe00              /* 7 bits */
 #define GATE_STEP  16384               /* GATE's edges: 2 frames */
 
-/* ECO: 2^17 stereo frames of 16 bits (DramRegion msb_echo, 3.0 s), 3/16 late, 0.6 back, its return
- * darkened by a one-pole low pass (1/2) */
+/* ECO, after the Lexicon PCM42 (and PSP 42): 2^17 stereo frames of 16 bits (DramRegion msb_echo, 3.0 s), 3/16
+ * late, 0.6 back. Its return goes through a 2.5 kHz low pass, a 150 Hz high pass and a soft limit (the PCM42's
+ * limiter: each repeat a little darker and rounder); the delay time wobbles +-0.6 ms at 0.5 Hz (its VCO), read
+ * between samples. HOLD (the PCM42's infinite repeat): ECO held a bar, its input closes and what is in the
+ * line goes round unchanged, at the delay it had, until the key is let go. The wet sound goes out at 0.8. */
 #define EN         131072
 #define EMASK      (EN - 1)
 #define ECO_FB     19661               /* 0.6, Q15 */
+#define ECO_LP     9821                /* 1 - exp(-2 pi 2500 / 44100), Q15 */
+#define ECO_HP     692                 /* 1 - exp(-2 pi 150 / 44100), Q15 */
+#define ECO_OUT    26214               /* 0.8, Q15 */
+#define VCO_DEPTH  6774                /* 0.6 ms = 26.46 samples, Q8 */
+#define VCO_STEP   190                 /* 0.5 Hz: the phase's 2^24 a cycle over 88200 samples */
 extern uint32_t msb_echo[];
 
 struct mfx {
@@ -644,9 +667,34 @@ struct mfx {
     uint32_t ew;                        /* ECO's write place */
     uint32_t filled;                    /* ECO's samples written since the boot (the region is not cleared) */
     int32_t ein;                        /* ECO's input, 0..256 */
-    int32_t zl, zr;                     /* ECO's return low pass */
+    int32_t zl, zr;                     /* ECO's return low pass, 8 bits of fraction */
+    int32_t hl, hr;                     /* its high pass's state, 8 bits of fraction */
+    int32_t vco;                        /* the VCO's phase, 0..2^24 a cycle */
+    int32_t held;                       /* frames ECO's key has been held */
+    int32_t hold_d;                     /* HOLD's delay, whole samples (0: no HOLD) */
 };
-struct mfx mfx_s = { 0, 0, 0, 0, 32767, 0, 0, 0, 0, 0, 0, 0 };
+struct mfx mfx_s = { 0, 0, 0, 0, 32767, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+
+static int32_t sat16(int32_t v)         /* clamped to 16 bits */
+{
+    return v > 32767 ? 32767 : v < -32768 ? -32768 : v;
+}
+
+/* a one-pole step with the state s holding 8 bits of fraction: s += (x - s) a, a in Q15; without them the
+ * step rounds to 0 below a few LSB and the state sticks short of x (a DC left going round ECO's line) */
+static int32_t ema8(int32_t s, int32_t x, int32_t a)
+{
+    int32_t d = (x << 8) - s;
+    return s + ((d >> 8) * a >> 7) + ((d & 255) * a >> 15);
+}
+
+static int32_t soft(int32_t v)          /* the PCM42's limiter, roughly: v - v^3 / 3 (2 % down at a quarter scale) */
+{
+    int32_t c;
+    v = sat16(v);
+    c = (v * v >> 15) * v >> 15;
+    return v - c / 3;
+}
 
 static void mfx_edge(uint32_t edge, int32_t g16)    /* a 16th passed (either 16th path of mu_frame) */
 {
@@ -661,6 +709,19 @@ static int32_t tab_at(const uint16_t *t, int32_t q)
     if (i >= 32)
         return t[32];
     return t[i] + (((int32_t)t[i + 1] - t[i]) * f >> 8);
+}
+
+/* column j of a table of n columns at q, the same way; signed when its values are */
+static int32_t svf_at(const uint16_t *t, int32_t n, int32_t j, int32_t q, int32_t sgn)
+{
+    int32_t i = q >> 8, f = q & 255, v0, v1;
+    if (i >= 32)
+        i = 32, f = 0;
+    v0 = sgn ? (int16_t)t[n * i + j] : t[n * i + j];
+    if (!f)
+        return v0;
+    v1 = sgn ? (int16_t)t[n * (i + 1) + j] : t[n * (i + 1) + j];
+    return v0 + ((v1 - v0) * f >> 8);
 }
 
 /* the place in this 16th at ring time t, 0..255 (the 16ths run on while stopped) */
@@ -678,37 +739,62 @@ static int32_t mfx_phase(uint32_t t)
 static void mfx_eco(volatile uint16_t *tx, int32_t held, int32_t *on)
 {
     struct mfx *f = &mfx_s;
-    int32_t i, d = 3 * mu_s.l16, peak = 0;
-    if (d > EN - 32)
-        d = EN - 32;
+    int32_t i, d = 3 * mu_s.l16, peak = 0, hold;
+    if (d > EN - 64)
+        d = EN - 64;
+    f->held = held ? (f->held < 100000 ? f->held + 1 : f->held) : 0;
+    hold = held && f->held > mu_s.l16;  /* a bar = l16 frames */
+    if (!hold)
+        f->hold_d = 0;
     for (i = 0; i < 16; i++) {
-        uint32_t y = (f->filled >= (uint32_t)d) ? msb_echo[(f->ew - (uint32_t)d) & EMASK] : 0;
-        int32_t yl = (int16_t)(y >> 16), yr = (int16_t)y, xl, xr, vl, vr;
-        f->ein += held ? 4 : -4;
+        int32_t yl = 0, yr = 0, xl, xr, vl, vr, dq, di, fr, v;
+        uint32_t a0, a1;
+        v = f->vco >> 8;                /* a triangle, -32768..32767 */
+        v = v < 32768 ? v * 2 - 32768 : (65535 - v) * 2 - 32768;
+        if (!hold)                      /* HOLD stops the VCO: let go, the read goes on from where it froze */
+            f->vco = (f->vco + VCO_STEP) & 0xffffff;
+        dq = (d << 8) + (v * VCO_DEPTH >> 15);
+        if (hold) {
+            if (!f->hold_d)
+                f->hold_d = (dq + 128) >> 8;  /* HOLD keeps the delay it starts on, whole */
+            dq = f->hold_d << 8;
+        }
+        di = dq >> 8;
+        fr = dq & 255;
+        if (f->filled >= (uint32_t)(di + 2)) {
+            a0 = msb_echo[(f->ew - (uint32_t)di) & EMASK];
+            a1 = msb_echo[(f->ew - (uint32_t)di - 1) & EMASK];
+            yl = (int16_t)(a0 >> 16) + ((((int16_t)(a1 >> 16)) - (int16_t)(a0 >> 16)) * fr >> 8);
+            yr = (int16_t)a0 + ((((int16_t)a1) - (int16_t)a0) * fr >> 8);
+        }
+        f->ein += held && !hold ? 4 : -4;
         if (f->ein > 256) f->ein = 256;
         if (f->ein < 0) f->ein = 0;
-        f->zl += (yl - f->zl) >> 1;
-        f->zr += (yr - f->zr) >> 1;
-        xl = (msb_stash[2 * i] * f->ein) >> 8;
-        xr = (msb_stash[2 * i + 1] * f->ein) >> 8;
-        vl = xl + ((f->zl * ECO_FB) >> 15);
-        vr = xr + ((f->zr * ECO_FB) >> 15);
-        if (vl > 32767) vl = 32767;
-        if (vl < -32768) vl = -32768;
-        if (vr > 32767) vr = 32767;
-        if (vr < -32768) vr = -32768;
+        if (hold) {                     /* round and round, as it is */
+            vl = yl;
+            vr = yr;
+        } else {
+            f->zl = ema8(f->zl, yl, ECO_LP);
+            f->zr = ema8(f->zr, yr, ECO_LP);
+            f->hl = ema8(f->hl, f->zl >> 8, ECO_HP);
+            f->hr = ema8(f->hr, f->zr >> 8, ECO_HP);
+            xl = (msb_stash[2 * i] * f->ein) >> 8;
+            xr = (msb_stash[2 * i + 1] * f->ein) >> 8;
+            vl = sat16(xl + (soft((f->zl - f->hl) >> 8) * ECO_FB >> 15));
+            vr = sat16(xr + (soft((f->zr - f->hr) >> 8) * ECO_FB >> 15));
+        }
         msb_echo[f->ew & EMASK] = (uint32_t)vl << 16 | ((uint32_t)vr & 0xffffu);
         f->ew++;
         if (f->filled < EN)
             f->filled++;
-        tx[50 + 2 * i] = (uint16_t)yl;
-        tx[51 + 2 * i] = (uint16_t)yr;
+        tx[50 + 2 * i] = (uint16_t)(yl * ECO_OUT >> 15);
+        tx[51 + 2 * i] = (uint16_t)(yr * ECO_OUT >> 15);
         if (yl > peak) peak = yl;
         if (-yl > peak) peak = -yl;
         if (yr > peak) peak = yr;
         if (-yr > peak) peak = -yr;
     }
-    *on = held || f->ein || peak > 2;   /* the tail plays out; below 3 LSB it stops */
+    *on = held || f->ein || peak > 4;   /* the tail plays out; below 5 LSB it stops */
 }
 
 /* each frame, after MASHUP's block: the six's words */
@@ -756,10 +842,19 @@ static void mfx_frame(volatile uint16_t *tx, uint32_t t0)
     mfx_eco(tx, (h >> K_ECO) & 1, &eco);
     tx[82] = (uint16_t)f->h;
     tx[83] = (uint16_t)(f->flags | (eco ? FX_ECO : 0));
-    q = f->lp_t * 8192 / l16;           /* LP DOWN: a bar = 16 x l16 samples = l16 frames */
-    tx[84] = (uint16_t)tab_at(lp_tab, q > 8192 ? 8192 : q);
+    q = f->lp_t * 8192 / (2 * l16);     /* LP DOWN: 2 bars (a bar = 16 x l16 samples = l16 frames) */
+    if (q > 8192)
+        q = 8192;
+    tx[84] = (uint16_t)svf_at(&lp_svf[0][0], 3, 0, q, 0);
+    tx[91] = (uint16_t)svf_at(&lp_svf[0][0], 3, 1, q, 0);
+    tx[92] = (uint16_t)svf_at(&lp_svf[0][0], 3, 2, q, 0);
     q = f->hp_t * 8192 / (2 * l16);     /* HP BUILD: 2 bars */
-    tx[85] = (uint16_t)tab_at(hp_tab, q > 8192 ? 8192 : q);
+    if (q > 8192)
+        q = 8192;
+    tx[85] = (uint16_t)svf_at(&hp_svf[0][0], 4, 0, q, 0);
+    tx[93] = (uint16_t)svf_at(&hp_svf[0][0], 4, 1, q, 0);
+    tx[94] = (uint16_t)svf_at(&hp_svf[0][0], 4, 2, q, 0);
+    tx[95] = (uint16_t)svf_at(&hp_svf[0][0], 4, 3, q, 1);
     q = ((f->last16 & 1) << 8) + ph;    /* WAH: a triangle over each 1/8, closed at its start */
     q = q < 256 ? q * 32 : (511 - q) * 32;
     tx[86] = (uint16_t)tab_at(wah_tab, q);
@@ -780,8 +875,13 @@ static void mfx_test(volatile uint16_t *tx)
     }
     tx[82] = (uint16_t)t->h;
     tx[83] = (uint16_t)t->flags;
-    tx[84] = (uint16_t)t->lpa;
-    tx[85] = (uint16_t)t->hpa;
+    tx[84] = (uint16_t)t->lp1;
+    tx[85] = (uint16_t)t->hp1;
+    tx[91] = (uint16_t)t->lp2;
+    tx[92] = (uint16_t)t->lp3;
+    tx[93] = (uint16_t)t->hp2;
+    tx[94] = (uint16_t)t->hp3;
+    tx[95] = (uint16_t)t->hpk;
     tx[86] = (uint16_t)t->wf;
     tx[87] = (uint16_t)t->wq;
     tx[88] = (uint16_t)t->gg;
