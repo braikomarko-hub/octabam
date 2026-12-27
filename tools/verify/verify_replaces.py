@@ -205,6 +205,10 @@ def check_image(name, img, pristine, fails):
         # whose chooser slot is NONE) has a descriptor in stock.py but
         # FX2_IDS[id] == NONE on a stock image.
         want_fx2 = rd32(pristine, FX2_IDS + eid * 4)
+        # With AUX FRAME an effect the remix gives up is dry on FX2 and its page is
+        # NONE, as FX1's is (build_bus.py): its own knobs would do nothing.
+        if "AUX FRAME" in remix.modules and eff.key in _given_up:
+            want_fx2 = FX1_NONE
         got_desc = rd32(img, fx2_ids + eid * 4)
         if got_desc != want_fx2:
             fails.append(
@@ -215,6 +219,11 @@ def check_image(name, img, pristine, fails):
             for kind, nul in ((0, nul_i), (1, nul_p)):
                 got = idspace.dispatch_word(img, tag, kind, eid)
                 want = idspace.dispatch_word(pristine, tag, kind, eid)
+                if "AUX FRAME" in remix.modules and eff.key in _given_up and got != nul:
+                    fails.append(
+                        f"{name}: payload {tag} dispatch[0x{eid:02x}] ({eff.key}) is 0x{got:05x}, not the null "
+                        f"stub 0x{nul:05x} -- with AUX FRAME an effect the remix lacks is dry on every track")
+                    continue
                 if got == want:
                     continue
                 if got == nul and eff.key in _given_up:

@@ -764,6 +764,9 @@ class DspSection:
     r7_latch_slot: int | None = None           # rotation-latch state word
     gate_label: str | None = None              # where the housekeeping gate jumps
     override_markers: tuple[str, ...] = ()     # ";_OVERRIDE" hooks it honours
+    # The `mpy` sites dsp_asm encodes as `mpysu`, as (operands, count) pairs, once each second operand is
+    # shown non-negative. The build refuses a count that differs (build_bus.MPYSU_AUDITED holds the other modules').
+    mpysu_audited: tuple[tuple[str, int], ...] = ()
     # A TABLE the module reads with p:(rN) -- the source's one `$fab1e0`
     # literal is rewritten by the build to wherever it put the words, the
     # reverb's LFOTAB mechanism made declarative (12 Sep 2026: Spectrum's
@@ -785,6 +788,11 @@ class DspSection:
     # X data each block goes into the first run it fits, so a table larger
     # than any one run is declared as two blocks. Requires `ptable`.
     ptable2: tuple[int, ...] = ()
+    # In the shared window, read the tables from X instead of P: the window is
+    # one memory, and an X read is 2 cycles where a P read is 6. The build
+    # rewrites the `p:(` reads as it does for the curve bank. Off, a window
+    # copy reads P as its source says.
+    window_x_tables: bool = False
     # Entries into this section from STOCK code (schema.DspHook). A section
     # with hooks and no MenuEntry is placed on `payloads` only and takes no
     # dispatch entry; one with a menu may carry hooks as well.
@@ -850,6 +858,9 @@ class DspSection:
         if self.tail and (self.pins or self.ptable or self.ptable2):
             raise ValueError(f"{self.asm}: tail places the section whole in a "
                              f"record of its own; it takes no pins and no ptable")
+        if self.window_x_tables and not self.ptable:
+            raise ValueError(f"{self.asm}: window_x_tables without ptable -- "
+                             f"there is no table to read")
         if self.ptable2 and not self.ptable:
             raise ValueError(f"{self.asm}: ptable2 without ptable -- the "
                              f"second block follows the first")
@@ -1214,8 +1225,8 @@ class Gate:
     `once` is for a gate whose subject is the module's own code, the same
     in every carrier (a ColdFire module's panel scenarios under the port):
     it takes a remix name but runs once per run, in the shared half, on
-    the named remix with the fewest modules that carries the module,
-    instead of once per carrying remix (KITS: 29 port scenarios, 371 s
+    octabam when it carries the module, else on the named remix with the
+    fewest modules that does, instead of once per carrying remix (KITS: 29 port scenarios, 371 s
     emulated, on bottleservice AND ok-ms, 6 Oct 2026).
     """
 
@@ -1694,7 +1705,7 @@ class Module:
     conflicts: tuple[tuple[str, str], ...] = ()
     # Module KEYS that must not share an image WITHOUT this one: a bridge for
     # two modules whose claims never overlap but whose behaviours do (MIDI
-    # SCENES' replacement CC loop bypasses MIDI LOOPBACK's routing). The
+    # SCENES' replacement CC loop bypasses MIDI ROUTING's routing). The
     # ledger refuses a selection holding every key here and not this module;
     # registry.remix appends it to such a selection. Each key is also in
     # `requires`.
