@@ -1,5 +1,5 @@
 """acidkits -- acidmash with KITS in CLYPS' place: two hybrid OCTA-303 tracks with dEVILish and DISTORX, MORPH, ONEHANDFILL with FILLER, KITS with DIRECT JUMP KYOTI, the master bus (MASHUP on the tracks you choose, then MOCKTRON on MAIN), FILTER and DARK REV, ATOMIZER loaded on demand."""
-from remix.schema import Remix
+from remix.schema import Pin, Remix
 
 REMIX = Remix(
     name="acidkits",
@@ -9,16 +9,18 @@ REMIX = Remix(
         "Turbo RAT), MORPH, ONEHANDFILL ([PAGE] alone holds FILL) with FILLER (which tracks play FILL, per "
         "pattern), Sam's KITS (255 Kits per project, one per pattern; LOAD KIT and SAVE KIT on PART) with Zac Kyoti's DIRECT JUMP KYOTI, MASHBUS (the master "
         "bus: Robbie's MASHUP on the tracks you choose, beat repeats, scrambles, half time, rolls, backspin and "
-        "flux in DELAY CONTROL's place, with MaMarko's six: LP DOWN, HP BUILD, WAH, GATE, ECO, CRUSH; then "
+        "flux in DELAY CONTROL's place, with MaMarko's LP DOWN and HP BUILD; then "
         "Robbie's MOCKTRON on MAIN: [MIX] twice, YES for the tracks), the stock FILTER, DARK REV and DELAY, "
-        "ATOMIZER loaded on demand, LOAD METER, USB audio out, FRAME GUARD, and Sam's ColdFire fixes: DELAY REST, "
-        "PART SRAM, PART SWITCH FIX, REC CS1 SKIP and RECORDER LOOP FIX.",
+        "ATOMIZER loaded on demand, BRAIN with LOAD METER, USB audio out, FRAME GUARD, and Sam's ColdFire fixes: DELAY REST, "
+        "PART SRAM, PART SWITCH FIX, REC CS1 SKIP, RECORDER LOOP FIX, SAMPLE ADVANCE, SLIDE REST, LOCK SKIP, SCENE REST, "
+        "FRAME LOOPS, LFO REST, LFO RELOAD, TIMER FIX and CLOCK FIX.",
     modules=('OCTA303', 'OCTA303 SEAM', 'ONEHANDFILL', 'FILLER', 'DEVILISH', 'MORPH', 'STORE',
-             'KITS', 'DIRECT_JUMP_KYOTI', 'BATCH_BUGFIXES',
+             'KITS', 'DIRECT_JUMP_KYOTI', 'BRAIN', 'BATCH_BUGFIXES',
              'FRAME GUARD', 'USB', 'MEMORY', 'STEM REC', 'MASHBUS',
              'FILTER', 'DARK REV', 'DELAY', 'ATOMIZER', 'DLPUMP', 'DLCOPY',
              'DISTORX', 'LOAD METER', 'DELAY REST', 'PART SRAM',
-             'PART SWITCH FIX', 'REC CS1 SKIP', 'RECORDER LOOP FIX'),
+             'PART SWITCH FIX', 'REC CS1 SKIP', 'RECORDER LOOP FIX', 'SAMPLE ADVANCE', 'SLIDE REST',
+             'LOCK SKIP', 'SCENE REST', 'FRAME LOOPS', 'LFO REST', 'LFO RELOAD', 'TIMER FIX', 'CLOCK FIX'),
     fx1=('FILTER', 'DEVILISH', 'DISTORX'),
     # the ids MaMarko's saved projects use (aCiDwAvE)
     ids={"DISTORX": 0x06},
@@ -33,9 +35,9 @@ REMIX = Remix(
     # track (docs/contributing/DEMAND_LOADER.md). An AtoMizer on the track whose block holds the code stays dry.
     window_homes=(("ATOMIZER", 0x3F820),),
     window_guard=("DARK REV",),
-    window_loader=0x33E56,
+    window_loader=0x33E68,
     fallback='NONE',
     settings={("octabam.usb", "TRACKS"): "OFF", ("octabam.usb", "MAIN"): 1,
               ("octabam.usb", "CUE"): 0, ("octabam.usb", "MASTER"): 0,
-              ("octabam.usb", "IN"): "OFF", ("octabam.usb", "MIDI"): 1},
+              ("octabam.usb", "IN"): Pin("OFF"), ("octabam.usb", "MIDI"): 1},
 )

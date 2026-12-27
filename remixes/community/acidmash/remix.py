@@ -9,7 +9,7 @@ REMIX = Remix(
         "Turbo RAT), MORPH, ONEHANDFILL ([PAGE] alone holds FILL) with FILLER (which tracks play FILL, per "
         "pattern), Zac Kyoti's CLYPS (clip launcher: [PTN] + [BANK]) with DIRECT JUMP KYOTI, MASHBUS (the master "
         "bus: Robbie's MASHUP on the tracks you choose, beat repeats, scrambles, half time, rolls, backspin and "
-        "flux in DELAY CONTROL's place, with MaMarko's six: LP DOWN, HP BUILD, WAH, GATE, ECO, CRUSH; then "
+        "flux in DELAY CONTROL's place, with MaMarko's LP DOWN and HP BUILD; then "
         "Robbie's MOCKTRON on MAIN: [MIX] twice, YES for the tracks), the stock FILTER, DARK REV and DELAY, "
         "ATOMIZER loaded on demand, LOAD METER, USB audio out, FRAME GUARD, and Sam's ColdFire fixes: DELAY REST, "
         "PART SRAM, PART SWITCH FIX, REC CS1 SKIP and RECORDER LOOP FIX.",
@@ -33,7 +33,7 @@ REMIX = Remix(
     # track (docs/contributing/DEMAND_LOADER.md). An AtoMizer on the track whose block holds the code stays dry.
     window_homes=(("ATOMIZER", 0x3F820),),
     window_guard=("DARK REV",),
-    window_loader=0x33E56,
+    window_loader=0x33E68,
     fallback='NONE',
     settings={("octabam.usb", "TRACKS"): "OFF", ("octabam.usb", "MAIN"): 1,
               ("octabam.usb", "CUE"): 0, ("octabam.usb", "MASTER"): 0,

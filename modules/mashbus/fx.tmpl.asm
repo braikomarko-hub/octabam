@@ -1,96 +1,89 @@
-; ---- the six's F stage, one channel ({C}): T = F(S), S at $7d5c, T in a on return -------------
-; gen.py writes it twice, L with its states at $7df0.., R at $7df8..; it uses a, x0, x1, y0, y1
-; and the stage's value at $7d5e; b (the channel's result) is kept
+; ---- the filters' F stage, one channel ({C}): T = F(S), S at $7d5c, T in a on return ----------
+; gen.py writes it twice, L with its states at $7df0.., R at $7df8..; it uses a, x0, x1, y0, y1;
+; b (the channel's result) is kept. Every cycle here is core 0's, 32 times a frame, so what can stay in
+; a register does.
+; LP DOWN and HP BUILD: each a 2-pole state variable filter (the topology-preserving form, 12 dB/oct,
+; its resonance from the ColdFire's a1..a3), its states ic1, ic2. v3 = in - ic2; v1 = a1 ic1 + a2 v3;
+; v2 = ic2 + a2 ic1 + a3 v3; ic1 = 2 v1 - ic1; ic2 = 2 v2 - ic2; low = v2, high = in - k v1 - v2
 msb_fx{c}:
-        move    x:>$7d5b,a              ; CRUSH: one sample in N, its top bits
-        tst     a
-        beq     {p}01
-        move    x:>$7def,a              ; this sample is taken
-        tst     a
-        beq     {p}02
-        move    x:>$7d5c,a
-        move    x:>$7ded,x0
-        and     x0,a
-        move    a1,x:>{S6}
-{p}02:
-        move    x:>{S6},a
-        bra     {p}03
-{p}01:
-        move    x:>$7d5c,a
-{p}03:
-        asr     #$2,a,a                 ; a quarter: the resonance's headroom
-        move    a,x:>$7d5e
-        move    x:>$7d58,a              ; LP DOWN: two one-poles, s += a (x - s)
+        move    #>$7dea,r5              ; LP's a1, a2, a3, then HP's
+        move    #>{S1},r0
+        move    x:>$7d58,a
         tst     a
         beq     {p}04
-        move    x:>$7d5e,a
-        move    x:>{S0},x0
+        move    x:>$7d5c,a
+        asr     #$3,a,a                 ; an eighth: the resonances' headroom (LP's states reach 4.8 near 16 kHz)
+        move    x:(r0),x0              ; ic2
+        move    (r0)-
         sub     x0,a
-        move    a,x0
-        move    x:>$7de8,y0
-        move    x:>{S0},a
+        move    a,x1                    ; v3
+        move    x:(r0),x0               ; ic1
+        clr     a
+        move    x:(r5)+,y0              ; a1
         mac     y0,x0,a
-        move    a,x:>{S0}
-        move    x:>{S1},x0
+        move    x:(r5)+,y0              ; a2
+        mac     x1,y0,a                 ; v1
+        asl     #$1,a,a
         sub     x0,a
-        move    a,x0
-        move    x:>{S1},a
+        move    a,x:(r0)+
+        move    x:(r0),a
         mac     y0,x0,a
-        move    a,x:>{S1}
-        move    a,x:>$7d5e
-{p}04:
-        move    x:>$7d59,a              ; HP BUILD: two one-pole high passes, x - s, s += a (x - s)
+        move    x:(r5)+,y0              ; a3
+        mac     x1,y0,a                 ; v2: low
+        move    a,y1
+        asl     #$1,a,a
+        move    x:(r0),x0
+        sub     x0,a
+        move    a,x:(r0)
+        move    x:>$7d59,a              ; HP BUILD after it
         tst     a
-        beq     {p}05
-        move    x:>$7d5e,a
-        move    x:>{S2},x0
-        sub     x0,a
-        move    a,x0
-        move    x:>$7de9,y0
-        move    x:>{S2},a
-        mac     y0,x0,a
-        move    a,x:>{S2}
-        move    a,x0
-        move    x:>$7d5e,a
-        sub     x0,a
-        move    a,x:>$7d5e
-        move    x:>{S3},x0
-        sub     x0,a
-        move    a,x0
-        move    x:>{S3},a
-        mac     y0,x0,a
-        move    a,x:>{S3}
-        move    a,x0
-        move    x:>$7d5e,a
-        sub     x0,a
-        move    a,x:>$7d5e
-{p}05:
-        move    x:>$7d5a,a              ; WAH: Chamberlin's state variable filter, its band
+        bne     {p}05
+        move    y1,a                    ; the eighth back
+        asl     #$3,a,a
+        rts
+{p}04:
+        move    #>$7ded,r5
+        move    x:>$7d5c,a              ; HP BUILD alone (or neither: a frame of the ramp)
+        asr     #$3,a,a
+        move    a,y1
+        move    x:>$7d59,a
         tst     a
         beq     {p}06
-        move    x:>{S5},x0              ; low += f band
-        move    x:>$7dea,y0
-        move    x:>{S4},a
-        mac     y0,x0,a
-        move    a,x:>{S4}
-        move    a,x0
-        move    x:>$7d5e,a              ; high = in - low - q band
+{p}05:
+        move    #>{S3},r0
+        move    y1,a
+        nop
+        move    x:(r0),x0
+        move    (r0)-
         sub     x0,a
-        move    x:>{S5},x0
-        move    x:>$7deb,y0
-        mac     y0,x0,a
-        mac     y0,x0,a
-        move    a,x0
-        move    x:>$7dea,y0             ; band += f high
-        move    x:>{S5},a
-        mac     y0,x0,a
-        move    a,x:>{S5}
-        asr     #$1,a,a                 ; half the band: its peak 1.25
-        move    a,x:>$7d5e
-{p}06:
-        move    x:>$7d5e,x0             ; GATE's gain (1 while GATE is off), the quarter back
-        move    x:>$7de2,y0
+        move    a,x1                    ; v3
+        move    x:(r0),x0
         clr     a
+        move    x:(r5)+,y0
         mac     y0,x0,a
-        asl     #$2,a,a
+        move    x:(r5)+,y0
+        mac     x1,y0,a                 ; v1
+        move    a,x:>$7d5d
+        asl     #$1,a,a
+        sub     x0,a
+        move    a,x:(r0)+
+        move    x:(r0),a
+        mac     y0,x0,a
+        move    x:(r5)+,y0
+        mac     x1,y0,a                 ; v2
+        move    a,x1
+        asl     #$1,a,a
+        move    x:(r0),x0
+        sub     x0,a
+        move    a,x:(r0)
+        move    y1,a                    ; high
+        sub     x1,a
+        move    x:>$7d5d,x0
+        move    x:>$7de7,y0
+        mac     y0,x0,a
+        mac     y0,x0,a
+        asl     #$3,a,a                 ; the eighth back
+        rts
+{p}06:
+        move    x:>$7d5c,a
         rts

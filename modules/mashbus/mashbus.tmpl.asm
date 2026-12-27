@@ -1,9 +1,9 @@
 ; ---------------------------------------------------------------------------
-; MASHBUS -- the master bus of payload A (core 0): MASHUP and the six (LP DOWN,
-; HP BUILD, WAH, GATE, ECO, CRUSH) on the tracks you choose, then MOCKTRON, on MAIN. Derived from Robbie's MASHUP and MOCKTRON
+; MASHBUS -- the master bus of payload A (core 0): MASHUP, LP DOWN and
+; HP BUILD on the tracks you choose, then MOCKTRON, on MAIN. Derived from Robbie's MASHUP and MOCKTRON
 ; (GPL-2.0-or-later).
 ;
-; GENERATED from mashbus.tmpl.asm by gen.py, which writes the six's F stage
+; GENERATED from mashbus.tmpl.asm by gen.py, which writes the filters' F stage
 ; (fx.tmpl.asm) twice, L and R, and appends MOCKTRON's own
 ; generated code (modules/mocktron/mocktron.asm) from its message on: its
 ; frame loop (the ring, MASHUP's blend) is replaced by msb_heavy's, its
@@ -31,13 +31,10 @@
 ;   hw 0       g, MASHUP's share at the frame's end, 0..$7fff ($7fff = 1)
 ;   hw 1..32   MASHUP's 16 x (L, R), each a sample's top 16 bits
 ;   hw 33      the tracks MASHUP replaces, bit k = track k + 1
-;   hw 50..81  ECO's wet sound, 16 x (L, R), added to MAIN as it is
 ;   hw 82      h, the F stage's share at the frame's end, 0..$7fff
-;   hw 83      the flags: bit 0 LP DOWN, 1 HP BUILD, 2 WAH, 3 CRUSH, 4 ECO, 5 GATE
-;   hw 84, 85  LP DOWN's and HP BUILD's one-pole a (Q15)
-;   hw 86, 87  WAH's f and -q/2 (Q15, signed)
-;   hw 88      GATE's gain at the frame's end, 0..$7fff
-;   hw 89, 90  CRUSH's hold (samples) and its mask (the top 16 bits)
+;   hw 83      the flags: bit 0 LP DOWN, 1 HP BUILD
+;   hw 84, 85  LP DOWN's and HP BUILD's a1 (Q15; the state variable filters, fx.tmpl.asm)
+;   hw 91, 92  LP DOWN's a2, a3   hw 93, 94  HP BUILD's a2, a3   hw 95  HP BUILD's -k/2 (signed)
 ;   hw 49      $4d42 ('MB'): the block is the ColdFire's; anything else,
 ;              MASHUP is idle (SRAM as the boot left it)
 ; MOCKTRON's settings come as MOCKTRON's do: halfwords $37..$3f of the level
@@ -49,11 +46,10 @@
 ; inputs exactly. MASTER TRACK (MAIN is track 8 alone): the ColdFire plays
 ; no MASHUP; B would be MAIN itself, and is.
 ;
-; The six: S = B + g (M - B), what the chosen tracks play now; T = F(S), CRUSH,
-; a quarter, LP DOWN, HP BUILD, WAH, GATE's gain, four times (fx.tmpl.asm);
-; out = live + g (M - B) + h (T - S) + ECO. h and GATE's gain move a step a
-; sample from their values at the frame's start to the block's; a filter's
-; states are cleared while it is off.
+; The filters: S = B + g (M - B), what the chosen tracks play now; T = F(S), an
+; eighth, LP DOWN, HP BUILD, eight times (fx.tmpl.asm); out = live + g (M - B)
+; + h (T - S). h moves a step a sample from its value at the frame's start to
+; the block's; a filter's states are cleared while it is off.
 ;
 ; Registers. Free at P:$2d5: r0 n0 r1 n1 and the data ALU; m0 is $ffffff
 ; (P:$2d3). Used at P:$2d5 or P:$35d and not kept: r2 r3 r4 r5 r7 n3 n4 n7;
@@ -72,19 +68,14 @@
 ;   $7d40 magic   $7d41 g   $7d42 g's step   $7d43 the tracks' sample pointer
 ;   $7d44 the gains' pointer   $7d45 the MASHUP sample pointer
 ;   $7d46 1 when msb_main copied this frame's gains   $7d49 the mask   $7d4b g at the end
-;   $7d47 unused   $7d48 unused   $7d4a h at either end (0: no F stage)   $7d4d ECO's pointer
-;   $7d4e ECO's share ($7fffff or 0)
+;   $7dea..$7dec  LP's a1, a2, a3   $7ded..$7def  HP's   $7de7  HP's -k/2
+;   $7d5d  HP's v1   $7d4a h at either end (0: no F stage)
 ;   $7d50..$7d57  the mask a track a word (0: not chosen)   $7d5f a scratch word
-;   $7d58..$7d5b  LP DOWN, HP BUILD, WAH, CRUSH on (0: off)   $7d5c S   $7d5e the F stage's value
+;   $7d58, $7d59  LP DOWN, HP BUILD on (0: off)   $7d5c S
 ;   $7d60..$7ddf  the frame's MAIN gains, 16 x 8 (copied while MASHUP or the F stage plays)
-;   $7de0 h   $7de1 h's step   $7de2 GATE's gain   $7de3 its step   $7de4 h at the end
-;   $7de5 GATE's gain at the end   $7de6 the flags   $7de8 LP's a   $7de9 HP's a
-;   $7dea WAH's f   $7deb WAH's -q/2   $7dec CRUSH's hold   $7ded its mask
-;   $7dee CRUSH's count   $7def 1 when this sample is CRUSH's
-;   $7df0..$7df6  L's states: LP 1, 2, HP 1, 2, WAH low, band, CRUSH's sample; R's at $7df8
+;   $7de0 h   $7de1 h's step   $7de4 h at the end   $7de6 the flags
+;   $7df0..$7df3  L's states: LP ic1, ic2, HP ic1, ic2; R's at $7df8
 ; Y:$c00..$c7f   MOCKTRON's two channel blocks (L $c00, R $c40), as MOCKTRON
-; Y:$c22..$c29   a sample's chosen tracks' gains, the others 0: words of L's
-;                block MOCKTRON never reads or writes (its init clears them)
 ; ---------------------------------------------------------------------------
 
 msb_main:
@@ -108,8 +99,6 @@ msb_z:
 msb_iz:
         move    a,x:>$7d58
         move    a,x:>$7d59
-        move    a,x:>$7d5a
-        move    a,x:>$7d5b
         move    a,x:>$7d41
         move    #>$4d4253,x0
         move    x0,x:>$7d40
@@ -194,8 +183,6 @@ msb_heavy:
         move    a,x:>$7d4b              ; g's end: 0 unless the block says
         move    a,x:>$7de4              ; h's end and the flags: the same
         move    a,x:>$7de6
-        move    #>$7fffff,x0            ; GATE's gain: 1
-        move    x0,x:>$7de5
         move    x:>$207,r7
         nop
         nop
@@ -229,53 +216,46 @@ msb_heavy:
         move    #>$7fffff,x0
         teq     x0,a
         move    a1,x:>$7de4
-        move    x:(r7+$378),a           ; hw 88, GATE's gain
-        and     #>$00ffff,a
-        asl     #$8,a,a
-        move    a1,x0
-        move    x0,a
-        move    #>$7fff00,x0
-        cmp     x0,a
-        move    #>$7fffff,x0
-        teq     x0,a
-        move    a1,x:>$7de5
         move    x:(r7+$373),a           ; hw 83, the flags
-        and     #>$00003f,a
+        and     #>$000003,a
         move    a1,x:>$7de6
-        move    x:(r7+$374),a           ; hw 84..87: LP's a, HP's a, WAH's f, its -q/2
-        and     #>$00ffff,a
-        asl     #$8,a,a
-        move    a1,x:>$7de8
-        move    x:(r7+$375),a
-        and     #>$00ffff,a
-        asl     #$8,a,a
-        move    a1,x:>$7de9
-        move    x:(r7+$376),a
+        move    x:(r7+$374),a           ; hw 84, 85: LP's a1, HP's a1
         and     #>$00ffff,a
         asl     #$8,a,a
         move    a1,x:>$7dea
-        move    x:(r7+$377),a
-        and     #>$00ffff,a
-        asl     #$8,a,a
-        move    a1,x:>$7deb
-        move    x:(r7+$379),a           ; hw 89, CRUSH's hold
-        and     #>$00ffff,a
-        move    a1,x:>$7dec
-        move    x:(r7+$37a),a           ; hw 90, its mask
+        move    x:(r7+$375),a
         and     #>$00ffff,a
         asl     #$8,a,a
         move    a1,x:>$7ded
+        move    x:(r7+$37b),a           ; hw 91..95: LP's a2, a3, HP's a2, a3, its -k/2
+        and     #>$00ffff,a
+        asl     #$8,a,a
+        move    a1,x:>$7deb
+        move    x:(r7+$37c),a
+        and     #>$00ffff,a
+        asl     #$8,a,a
+        move    a1,x:>$7dec
+        move    x:(r7+$37d),a
+        and     #>$00ffff,a
+        asl     #$8,a,a
+        move    a1,x:>$7dee
+        move    x:(r7+$37e),a
+        and     #>$00ffff,a
+        asl     #$8,a,a
+        move    a1,x:>$7def
+        move    x:(r7+$37f),a
+        and     #>$00ffff,a
+        asl     #$8,a,a
+        move    a1,x:>$7de7
         move    x:>$7d46,a              ; the gains not copied (the block came after msb_main read
-        tst     a                       ; it): MASHUP and the F stage wait a frame; ECO plays
+        tst     a                       ; it): MASHUP and the F stage wait a frame
         bne     msb_dec
         clr     a
         move    a,x:>$7d4b
         move    a,x:>$7de4
-        move    x:>$7de6,a
-        and     #>$000010,a
-        move    a1,x:>$7de6
+        move    a,x:>$7de6
 msb_dec:
-; ---- the six this frame: each filter on or off, cleared while off; ECO's share; the steps --------
+; ---- the filters this frame: each on or off, cleared while off; h's step ---------------------------
         move    x:>$7de6,a
         and     #>$000001,a
         move    a1,x0
@@ -302,39 +282,6 @@ msb_k1:
         move    a,x:>$7dfa
         move    a,x:>$7dfb
 msb_k2:
-        move    x:>$7de6,a
-        and     #>$000004,a
-        move    a1,x0
-        move    x:>$7d5a,a
-        move    x0,x:>$7d5a
-        tst     a
-        bne     msb_k3
-        clr     a
-        move    a,x:>$7df4
-        move    a,x:>$7df5
-        move    a,x:>$7dfc
-        move    a,x:>$7dfd
-msb_k3:
-        move    x:>$7de6,a
-        and     #>$000008,a
-        move    a1,x0
-        move    x:>$7d5b,a              ; CRUSH comes on: its first sample is taken
-        move    x0,x:>$7d5b
-        tst     a
-        bne     msb_k4
-        clr     a
-        move    a,x:>$7dee
-msb_k4:
-        move    x:>$7de6,a              ; ECO's share
-        and     #>$000010,a
-        move    a1,x0
-        move    x0,a
-        tst     a
-        beq     msb_e0
-        move    #>$7fffff,x0
-        move    x0,a
-msb_e0:
-        move    a1,x:>$7d4e
         move    x:>$7de0,x0             ; h at either end: the F stage runs
         move    x:>$7de4,a
         or      x0,a
@@ -344,18 +291,11 @@ msb_e0:
         sub     x0,a
         asr     #$4,a,a
         move    a1,x:>$7de1
-        move    x:>$7de5,a              ; GATE's gain's step
-        move    x:>$7de2,x0
-        sub     x0,a
-        asr     #$4,a,a
-        move    a1,x:>$7de3
 ; ---- MASHUP this frame: g at either end (msb_main copied the gains if it was last frame) --
-        move    x:>$7d41,x0             ; MASHUP, the F stage or ECO
+        move    x:>$7d41,x0             ; MASHUP or the F stage
         move    x:>$7d4b,a
         or      x0,a
         move    x:>$7d4a,x0
-        or      x0,a
-        move    x:>$7d4e,x0
         or      x0,a
         move    a1,x0
         move    x0,a
@@ -401,6 +341,24 @@ msb_mash:
         move    x:>$7d49,a
         and     #>$000080,a
         move    a1,x:>$7d57
+; a track not chosen: its 16 gains of the frame's copy 0, once, not a test a sample
+        move    #>$7d50,r0
+        move    #>$7d60,r5
+        move    #$8,n4
+        nop
+        do      #<$8,>msb_mk
+        move    r5,r4
+        move    x:(r0)+,a
+        tst     a
+        bne     msb_mn
+        do      #<$10,>msb_mz
+        move    a,x:(r4)+n4             ; a is 0 here
+msb_mz:
+        nop
+msb_mn:
+        move    (r5)+
+        nop
+msb_mk:
         move    x:>$204,a               ; the forwarded blocks: track 1 L of sample 0
         move    a1,x:>$7d43
         move    #>$007d60,a             ; the copied gains of sample 0
@@ -408,9 +366,6 @@ msb_mash:
         move    x:>$207,a
         add     #>$000321,a             ; hw 1, MASHUP's first sample
         move    a1,x:>$7d45
-        move    x:>$207,a
-        add     #>$000352,a             ; hw 50, ECO's first sample
-        move    a1,x:>$7d4d
         move    #>$7d00,r3              ; the live frame
         move    #>$7d20,r2              ; the result
         nop
@@ -422,10 +377,8 @@ msb_smp:
         move    a1,x:>$7d41
 ; ---- MOCKTRON on the result, each sample, then its message ----------------------------------
 msb_mtrn:
-        move    x:>$7de4,x0             ; h and GATE's gain at the frame's end, exactly
+        move    x:>$7de4,x0             ; h at the frame's end, exactly
         move    x0,x:>$7de0
-        move    x:>$7de5,x0
-        move    x0,x:>$7de2
         move    #>$c40,r7               ; its blocks as the boot left Y: cleared, flat (mk_initQ)
         nop
         nop
@@ -435,6 +388,60 @@ msb_mtrn:
         beq     msb_tgo
         bsr     mk_initQ
 msb_tgo:
+; flat (no LOW CUT, LOW and HIGH at 0 dB, no DRIVE, GAIN at 0 dB): a sample under SAFETY's knee is itself,
+; so only one over it goes through the chain
+        move    y:(r7+$5),x0
+        move    y:(r7+$2),a
+        or      x0,a
+        move    y:(r7+$4),x0
+        or      x0,a
+        move    y:(r7+$1c),x0
+        or      x0,a
+        move    a1,x0
+        move    x0,a
+        tst     a
+        bne     msb_full
+        move    y:(r7+$17),a
+        move    #>$200000,x0
+        cmp     x0,a
+        bne     msb_full
+        move    y:(r7+$19),x1           ; the knee, $7fffff with SAFETY off
+        move    y:(r7+$1d),a
+        tst     a
+        bne     msb_ft
+        move    #>$7fffff,x1
+msb_ft:
+        move    #>$7d20,r0
+        nop
+        do      #<$10,>msb_fe
+        move    x:(r0),a
+        abs     a
+        cmp     x1,a
+        ble     msb_fl
+        move    #>$c00,r7
+        move    x:(r0),a
+        nop
+        bsr     mk_chQ
+        move    a,x:(r0)
+        move    y:(r7+$19),x1
+msb_fl:
+        move    (r0)+
+        move    x:(r0),a
+        abs     a
+        cmp     x1,a
+        ble     msb_fr
+        move    #>$c40,r7
+        move    x:(r0),a
+        nop
+        bsr     mk_chQ
+        move    a,x:(r0)
+        move    y:(r7+$19),x1
+msb_fr:
+        move    (r0)+
+        nop
+msb_fe:
+        bra     msb_tend
+msb_full:
         move    #>$7d20,r0
         nop
         do      #<$10,>msb_tlp
@@ -450,6 +457,7 @@ msb_tgo:
         move    a,x:(r0)+
 msb_tlp:
         nop
+msb_tend:
         bsr     mk_msgQ
         move    x:>$207,r0              ; --- displaced ---
         rts
@@ -460,52 +468,21 @@ msb_one:
         move    x:>$7d42,x0
         add     x0,a
         move    a1,x:>$7d41
-        move    x:>$7de0,a              ; h and GATE's gain a sample on
+        move    x:>$7de0,a              ; h a sample on
         move    x:>$7de1,x0
         add     x0,a
         move    a1,x:>$7de0
-        move    x:>$7de2,a
-        move    x:>$7de3,x0
-        add     x0,a
-        move    a1,x:>$7de2
-        clr     a                       ; CRUSH's clock: this sample is taken when its count is 0
-        move    a,x:>$7def
-        move    x:>$7dee,a
-        tst     a
-        bne     msb_cdn
-        move    #>$000001,x0
-        move    x0,x:>$7def
-        move    x:>$7dec,a
-msb_cdn:
-        move    #>$000001,x0
-        sub     x0,a
-        move    a1,x:>$7dee
-; this sample's chosen gains, 8 words at Y:$c22 (a track not chosen: 0)
-        move    x:>$7d44,r4
-        move    #>$c22,r5
-        move    #>$7d50,r0
-        move    #$0,x0
-        nop
-        do      #<$8,>msb_row
-        move    x:(r4)+,y0
-        move    x:(r0)+,a
-        tst     a
-        move    y0,a
-        teq     x0,a
-        move    a,y:(r5)+
-msb_row:
-        move    r4,x:>$7d44             ; the next sample's gains, 8 words on
-        move    x:>$7d4d,r4             ; ECO's sample
+        move    x:>$7d44,r4             ; this sample's gains, 8 words (a track not chosen: 0, msb_mk)
         move    x:>$7d45,r1
 ; L
         move    x:>$7d43,r0
         move    #>$20,n0
-        move    #>$c22,r5
+        nop
         clr     a
-        do      #<$8,>msb_bl
         move    x:(r0)+n0,x0
-        move    y:(r5)+,y0
-        mac     y0,x0,a
+        do      #<$8,>msb_bl
+        move    x:(r4)+,y0
+        mac     y0,x0,a        x:(r0)+n0,x0
 msb_bl:
         asl     #$2,a,a                 ; B, as the mixdown forms MAIN
         move    a,x1                    ; limited as the mixdown's move limits it
@@ -533,14 +510,6 @@ msb_bl:
         move    x:>$7de0,y0
         mac     y0,x0,b
 msb_nfl:
-        move    x:(r4)+,x0              ; + ECO
-        move    x0,a
-        asl     #$8,a,a
-        move    a1,y1
-        move    y1,a
-        move    a,x0
-        move    x:>$7d4e,y0
-        mac     y0,x0,b
         move    b,x:>$7d5f
         move    x:>$7d5f,x0
         move    x0,x:(r2)+
@@ -548,13 +517,13 @@ msb_nfl:
         move    x:>$7d43,a
         add     #>$000001,a
         move    a,r0
-        move    #>$c22,r5
+        move    x:>$7d44,r4             ; the same gains; the next sample's, 8 words on
         nop
         clr     a
-        do      #<$8,>msb_br
         move    x:(r0)+n0,x0
-        move    y:(r5)+,y0
-        mac     y0,x0,a
+        do      #<$8,>msb_br
+        move    x:(r4)+,y0
+        mac     y0,x0,a        x:(r0)+n0,x0
 msb_br:
         asl     #$2,a,a
         move    a,x1
@@ -582,19 +551,11 @@ msb_br:
         move    x:>$7de0,y0
         mac     y0,x0,b
 msb_nfr:
-        move    x:(r4)+,x0              ; + ECO
-        move    x0,a
-        asl     #$8,a,a
-        move    a1,y1
-        move    y1,a
-        move    a,x0
-        move    x:>$7d4e,y0
-        mac     y0,x0,b
         move    b,x:>$7d5f
         move    x:>$7d5f,x0
         move    x0,x:(r2)+
         move    r1,x:>$7d45
-        move    r4,x:>$7d4d
+        move    r4,x:>$7d44
         move    x:>$7d43,a              ; the next sample's track 1 L
         add     #>$000002,a
         move    a1,x:>$7d43

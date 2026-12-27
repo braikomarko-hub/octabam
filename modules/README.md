@@ -11,7 +11,7 @@ A module is one contribution: an effect, a machine, a sequencer or MIDI feature,
 | [**DELAY SERVER**](busdelay/README.md) | [Sam Banks](https://github.com/sambanks) | Multi-mode delay: CLEAN / pitched GRAIN cloud / REVERSE. |
 | [**REVERB SERVER**](busverb/README.md) | [Sam Banks](https://github.com/sambanks) | Eight-line FDN reverb: ROOM/PLATE/BIG, shimmer, gate, mid/side width. |
 | [**FX2 LOCK**](fx2-lock/README.md) | [Sam Banks](https://github.com/sambanks) | Locks each track's FX2 effect: the FX2 chooser cannot change it. |
-| [**MASHBUS**](mashbus/README.md) | [MaMarko](https://github.com/braikomarko-hub) | The master bus: MASHUP and MaMarko's six (LP DOWN, HP BUILD, WAH, GATE, ECO, CRUSH on trig keys 1, 3, 5, 6, 13, 14) on the tracks you choose, then MOCKTRON on MAIN; [MIX] twice for MOCKTRON's page, YES there for the tracks. |
+| [**MASHBUS**](mashbus/README.md) | [MaMarko](https://github.com/braikomarko-hub) | The master bus: MASHUP and MaMarko's two filters (LP DOWN, HP BUILD on trig keys 1, 3) on the tracks you choose, then MOCKTRON on MAIN; [MIX] twice for MOCKTRON's page, YES there for the tracks. |
 | [**MOCKTRON**](mocktron/README.md) | [Robbie](https://github.com/ClaidArremer) | A master stage on MAIN: LOW CUT, LOW and HIGH shelves, DRIVE, GAIN and SAFETY (a soft clipper with a light); [MIX] again from the MIXER for its page. |
 | [**MODE DEFAULTS**](mode-defaults/README.md) | [Sam Banks](https://github.com/sambanks) | Turning a MODE knob resets the knobs around it to that mode's defaults, on FX1 and FX2. |
 | [**RIG HOSTS**](rig-hosts/README.md) | [Sam Banks](https://github.com/sambanks) | A new Part starts with SEND on the FX2 of T1 to T7, so each can feed the bus, and the stock DELAY on T8. |
